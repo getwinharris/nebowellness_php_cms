@@ -661,6 +661,15 @@ visible. On narrow screens let links wrap and keep their targets at least 44px
 high. Paginate long email and session lists after filtering the loaded records.
 Keep all rows available when scripts are off.
 
+### Owner form sections
+
+Use a native section picker on narrow screens and a list of links on wide
+screens. Keep an entire form in the document when switching sections.
+Show which groups share a save action and bring an invalid control into
+view before the browser focuses it. Cashfree, mail tests and AI diagnostics
+have independent actions. Keep alerts and diagnostic results visible.
+Without scripts, native links still reach the complete forms.
+
 ## Customer and sign-in pages
 
 Keep sign-in, registration, recovery and reset feedback next to the page until

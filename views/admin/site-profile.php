@@ -11,8 +11,8 @@
     <?php if (is_array($navigationEditor ?? null) || !empty($navigationError)): ?>
         <p><a href="#site-navigation">Edit the primary menu</a></p>
     <?php endif; ?>
-    <p>Manage the public identity shared by the site header, footer, contact details, default search metadata and app manifest. Logo, favicon and colors remain in <a href="/admin/appearance">Appearance</a>; phone and WhatsApp remain in <a href="/admin/settings">Site Settings</a>.</p>
-    <p>Existing programme content, page bodies, contact form questions and legal text do not change when you publish an identity.</p>
+    <p>Your identity appears in the header, footer, contact details, search results and app. Edit <a href="/admin/appearance">branding</a> or <a href="/admin/settings#contact-channels">phone and WhatsApp</a> separately.</p>
+    <p>Publishing leaves programme content, pages, forms and legal text unchanged.</p>
     <?php if (!empty($profileError)): ?><p class="flash flash--error" role="alert"><?= e($profileError) ?></p><?php endif; ?>
 </div>
 <?php if (is_array($editor)): $state=$editor['state'];$values=$editor['values']; ?>
@@ -24,7 +24,25 @@
             <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
             <input type="hidden" name="profile_revision" value="<?= e($editor['revision']) ?>">
             <div class="site-profile-fields">
-            <?php foreach (\App\Services\SiteProfileService::FIELDS as $key=>[$label,$limit]): ?>
+            <?php
+            $profileGroups = ['' => []];
+            foreach (\App\Services\SiteProfileService::FIELDS as $key=>$definition) {
+                $group = match ($key) {
+                    'description', 'footer_description' => 'Descriptions',
+                    'public_email', 'address', 'locality', 'region', 'country', 'postal_code' => 'Contact and address',
+                    'hours_weekday', 'hours_weekend' => 'Opening hours',
+                    'instagram_url', 'facebook_url', 'youtube_url' => 'Social profiles',
+                    default => '',
+                };
+                $profileGroups[$group][$key] = $definition;
+            }
+            foreach ($profileGroups as $group=>$fields):
+                if ($group !== ''): ?>
+                    <section class="identity-group">
+                        <h3><?= e($group) ?></h3>
+                        <div>
+                <?php endif; ?>
+                <?php foreach ($fields as $key=>[$label,$limit]): ?>
                 <label for="profile-<?= e($key) ?>"><?= e($label) ?>
                     <?php if ($key==='organization_type'): ?>
                         <select id="profile-<?= e($key) ?>" name="profile[<?= e($key) ?>]" required>
@@ -37,6 +55,8 @@
                         <input id="profile-<?= e($key) ?>" name="profile[<?= e($key) ?>]" type="<?= $key==='public_email'?'email':(str_ends_with($key,'_url')?'url':'text') ?>" maxlength="<?= $limit ?>" value="<?= e($values[$key]) ?>" <?= in_array($key,['name','short_name','admin_name'],true)?'required':'' ?>>
                     <?php endif; ?>
                 </label>
+                <?php endforeach; ?>
+                <?php if ($group !== ''): ?></div></section><?php endif; ?>
             <?php endforeach; ?>
             </div>
             <button class="btn btn-primary" name="profile_action" value="save_draft">Save draft</button>
@@ -86,3 +106,4 @@
 </div>
 <?php endif; ?>
 <?php if (is_array($navigationEditor ?? null) || !empty($navigationError)) require __DIR__ . '/_site-navigation.php'; ?>
+<script src="/assets/owner-focus.js?v=<?= filemtime(app_path('assets/owner-focus.js')) ?>" defer></script>

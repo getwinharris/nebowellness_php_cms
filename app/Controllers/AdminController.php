@@ -2,6 +2,11 @@
 namespace App\Controllers;
 use App\Services\{AgentConversation,AuditLogService,MailQueueService,AuthService,BlogDraftService,CampaignPageService,ClinicKnowledgeService,ConsultationService,EnvService,MailStorageService,MarkdownRenderer,MediaService,OrderService,ResourceService,SchemaService,SecretService,SettingsService,StoragePermissionService};
 final class AdminController extends BaseController {
+    public const INTEGRATION_SECTIONS = [
+        'model-settings','mail-settings','google-login','google-reporting','pagespeed-settings',
+        'audience-settings','seo-settings','razorpay-settings','stripe-settings','turn-settings',
+    ];
+
     protected string $layout = 'admin';
     public function __construct(private ?\App\Services\BlogService $blogFixture=null) {
         (new AuthService())->requireAdmin();
@@ -313,7 +318,7 @@ final class AdminController extends BaseController {
             } catch (\Throwable) {
                 $this->flash('The figure could not be saved. Please reload and try again.','error');
             }
-            $this->redirect('/admin/settings');
+            $this->redirectToSection('/admin/settings', 'foundation-settings');
         }
         // Only patch the submitted fields, so an unrelated settings save cannot overwrite the figure.
         $settings = [];
@@ -341,11 +346,11 @@ final class AdminController extends BaseController {
     }
     public function saveAdminCredentials(): void{
         try {(new EnvService())->saveAdminCredentials($_POST);}
-        catch (\DomainException $error) {$this->flash($error->getMessage(),'error');$this->redirect('/admin/settings');}
-        catch (\Throwable) {$this->flash('Could not save administrator settings.','error');$this->redirect('/admin/settings');}
+        catch (\DomainException $error) {$this->flash($error->getMessage(),'error');$this->redirectToSection('/admin/settings', 'admin-login');}
+        catch (\Throwable) {$this->flash('Could not save administrator settings.','error');$this->redirectToSection('/admin/settings', 'admin-login');}
         (new AuditLogService())->record('save','admin-credentials','env');
         $this->flash('Admin credentials saved.','success');
-        $this->redirect('/admin/settings');
+        $this->redirectToSection('/admin/settings', 'admin-login');
     }
     public function integrations(): void {
         $secrets=new SecretService();
@@ -420,7 +425,10 @@ final class AdminController extends BaseController {
         } catch (\Throwable) {
             $this->flash('Integration settings could not be saved. Try again.', 'error');
         }
-        $this->redirect('/admin/integrations');
+        // A section is navigation state only. Never submit it to credential storage.
+        $section = $_GET['section'] ?? '';
+        if (!is_string($section) || !in_array($section, self::INTEGRATION_SECTIONS, true)) $section = 'model-settings';
+        $this->redirectToSection('/admin/integrations', $section);
     }
 
     public function pageSpeed(): void {

@@ -6,7 +6,7 @@ group=${1:-smoke}
 case "$group" in
     smoke) suites=(admin-navigation agent-workspace chat-tools media-selection media-library checkout) ;;
     public) suites=(public-reading support-directory support-sources support-handoff a2ui-readonly) ;;
-    owner) suites=(admin-secondary admin-submit appearance site-profile ai-probe pagespeed) ;;
+    owner) suites=(admin-secondary admin-submit owner-focus appearance site-profile ai-probe pagespeed) ;;
     content) suites=(cms-pages cms-forms cms-images campaign-details blog-editorial blog-revisions) ;;
     accounts) suites=(customer programme-auth cash campaign) ;;
     settings) suites=(navigation handoff) ;;

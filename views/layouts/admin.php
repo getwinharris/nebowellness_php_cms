@@ -240,9 +240,9 @@ $__active = static fn(string $path): string => $__path === $path ? ' class="acti
             if (!in_array($__type, ['success','error','warning','info'], true)) $__type = 'info';
             $__section = $__flash['section'] ?? '';
             $__sections = match ($__path) {
-                '/admin/settings' => ['contact-channels','consultation-catalogue','site-modules'],
+                '/admin/settings' => ['contact-channels','consultation-catalogue','site-modules','foundation-settings','admin-login'],
                 '/admin/site-profile' => ['site-navigation'],
-                '/admin/integrations' => ['cashfree'],
+                '/admin/integrations' => ['cashfree', ...\App\Controllers\AdminController::INTEGRATION_SECTIONS],
                 default => [],
             };
             if (!in_array($__section, $__sections, true)) $__section = '';

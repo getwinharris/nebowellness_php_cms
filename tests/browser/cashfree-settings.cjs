@@ -217,6 +217,17 @@ async function viewport(width){
   assert.equal(await p.locator('#cashfree input[placeholder^="Saved"]').count(),2*(Number(live)+Number(sandbox)));
   await dim(p);
  };
+ stage=width+' return to the active connection on server validation';
+ await go(p,ints+'#google-reporting');
+ const reporting=p.locator('[name=google_reporting_property]');
+ await reporting.fill('0'); // Numeric input is valid HTML, but zero is not a GA4 property.
+ const beforeRejectedSave=writes;
+ await Promise.all([p.waitForEvent('load'),p.locator('[data-owner-shared] button.btn-primary').click()]);
+ assert.equal(new URL(p.url()).hash,'#google-reporting');
+ assert.ok(await reporting.isVisible());
+ assert.match(await toast(p),/GA4 reporting property/);
+ assert.equal(writes,beforeRejectedSave);
+ assert.ok(!db.secrets);
  stage=width+' Cashfree default';await go(p,ints);await cashInputs(p);await dim(p);assert.equal(await revision(p),'new');assert.equal(await modeSelect.inputValue(),'test');
  assert.equal(await p.locator('#cashfree .cashfree-check button').count(),0);
  await savedStatus(false,false,false);
@@ -224,7 +235,7 @@ async function viewport(width){
  db.settings.app_settings.module_campaigns='0';
  await p.reload();
  assert.equal(await p.locator('#cashfree a[href="/admin/campaigns"]').count(),0);
- assert.equal(await p.locator('#cashfree a[href="/admin/settings"]').count(),1);
+ assert.equal(await p.locator('#cashfree a[href="/admin/settings#site-modules"]').count(),1);
  db.settings.app_settings.module_campaigns='1';
  await p.reload();
  stage=width+' native payment feedback';
