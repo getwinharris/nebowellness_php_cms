@@ -233,7 +233,7 @@ if ($__flash):
 <?php endif; ?>
 
 <?php if (!in_array($currentPath, ['/login', '/register'])): ?>
-<button class="support-fab" type="button" aria-controls="support-panel" aria-expanded="false" title="Support">
+<button class="support-fab" type="button" hidden aria-controls="support-panel" aria-expanded="false" title="Support">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/></svg>
     <span class="sr-only">Support</span>
 </button>
@@ -242,38 +242,44 @@ if ($__flash):
     <div class="support-panel__head">
         <div class="support-panel__identity">
             <span class="support-panel__mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/><path d="M8 9h8m-8 4h5"/></svg></span>
-            <div><strong id="support-title"><?= e($__profile['short_name']) ?> Support</strong><span>Information assistant</span></div>
+            <div><strong id="support-title"><?= e($__profile['short_name']) ?> Support</strong><span>Automated assistant</span></div>
         </div>
         <button type="button" class="btn btn-outline btn-sm" id="support-clear" hidden>New chat</button>
         <button type="button" class="support-panel__close" aria-label="Close support">×</button>
     </div>
+    <p class="sr-only" id="support-feedback" role="status"></p>
     <div class="support-panel__body" id="support-log" role="log" aria-label="Conversation" tabindex="0">
-        <p class="support-panel__intro">Hello! How can we help? Ask about programmes or consultations. This is an automated assistant. Please do not share medical records or passwords.</p>
+        <p class="support-panel__intro">Ask about a service or how to get in touch. Keep personal records, passwords and verification codes private.</p>
     </div>
     <form class="support-panel__form" id="support-form">
         <input type="hidden" name="_csrf" value="<?= e($_SESSION['csrf_token'] ?? '') ?>">
         <details id="support-prompts" class="support-prompts" open>
-            <summary>Suggested questions</summary>
-            <div class="support-starters" role="group" aria-label="Suggested questions">
-                <button type="button" class="btn btn-outline btn-sm" data-support-prompt="<?= e(\App\Services\SupportBotService::PROGRAMS_PROMPT) ?>">Explore programs</button>
-                <button type="button" class="btn btn-outline btn-sm" data-support-prompt="<?= e(\App\Services\SupportBotService::CONSULTATION_PROMPT) ?>">Request a consultation</button>
+            <summary>Quick questions</summary>
+            <div class="support-starters" role="group" aria-label="Send a suggested question">
+                <?php if ($__modules['campaigns']): ?>
+                <button type="button" class="btn btn-outline btn-sm" data-support-prompt="<?= e(\App\Services\SupportBotService::PROGRAMS_PROMPT) ?>">Services</button>
+                <?php endif; ?>
+                <button type="button" class="btn btn-outline btn-sm" data-support-prompt="<?= e(\App\Services\SupportBotService::CONSULTATION_PROMPT) ?>">Consultations</button>
                 <?php if (!empty($_SESSION['user']['email'])): ?>
                     <button type="button" class="btn btn-outline btn-sm" data-support-prompt="My support tickets">My tickets</button>
                 <?php endif; ?>
             </div>
         </details>
-        <label for="support-message">Your message</label>
+        <div class="support-panel__label">
+            <label for="support-message">Your message</label>
+            <span id="support-shortcut">Ctrl or ⌘ + Enter to send</span>
+        </div>
         <div class="support-panel__compose">
-            <textarea id="support-message" name="message" rows="2" maxlength="2000" required></textarea>
+            <textarea id="support-message" name="message" rows="2" maxlength="2000" aria-describedby="support-shortcut" aria-keyshortcuts="Control+Enter Meta+Enter" required></textarea>
             <button class="btn btn-primary" type="submit">Send</button>
         </div>
-        <label class="support-archive-consent"><input type="checkbox" name="archive_session" value="1"> Save this conversation for follow-up</label>
-        <small class="support-archive-hint">Sending a ticket shares this chat and tool activity with our team. <a href="/privacy#support-privacy">Privacy</a>.</small>
+        <label class="support-archive-consent"><input type="checkbox" name="archive_session" value="1" aria-describedby="support-archive-hint"> Save chat for follow-up</label>
+        <small id="support-archive-hint" class="support-archive-hint">Saving<?= !empty($_SESSION['user']['email']) ? ' or sending a ticket' : '' ?> shares this chat and tool activity with our team. <a href="/privacy#support-privacy">Privacy</a>.</small>
         <div class="support-panel__links">
             <a href="/contact#contact-form">Contact us</a>
             <?php if ($__clinicChannels['whatsapp']): ?><a href="<?= e(\App\Services\ClinicContactService::whatsappUrl($__clinicChannels['whatsapp'][0])) ?>">WhatsApp</a><?php endif; ?>
             <?php if (!empty($_SESSION['user']['email'])): ?>
-                <button class="support-panel__handoff" type="submit" value="ticket" title="Share this conversation and request with our team">Send to team</button>
+                <button class="support-panel__handoff" type="submit" value="ticket" aria-describedby="support-archive-hint" title="Share this conversation and request with our team">Send to team</button>
             <?php else: ?>
                 <a href="/login">Sign in to track tickets</a>
             <?php endif; ?>

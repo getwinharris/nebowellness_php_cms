@@ -76,8 +76,12 @@ from validated observed tool results. The shared PHP catalog and JavaScript
 renderer use the same bounded component vocabulary and strict tree rules.
 Only the approved role-scoped projections are shown; raw tool payloads and
 model-authored executable content are not passed to the renderer. Text
-answers remain usable without the optional script. No UI actions, dynamic
-bindings or model-negotiated rendering are implemented yet. See
+answers remain usable without the optional script. Enterprise places validated
+cards in a native disclosure. The page provides its own keyboard shortcut
+button to read the latest reply and links to permitted source pages. Saved
+answers can restore these links, but fresh cards require another lookup.
+A2UI action messages, dynamic bindings and model-negotiated rendering remain
+outside the current renderer. See
 [the native catalog contract](research/rea/contracts/a2ui-native-catalog.md).
 
 ## Shared published identity

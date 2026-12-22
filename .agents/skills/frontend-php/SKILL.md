@@ -76,3 +76,15 @@ When work changes a layout contract or reveals a reusable UI check, update this 
 - Support must distinguish genuine model/tool responses, explicit application actions and provider failure. Verify actual native call correlation, scope, consent, and separate telephone/WhatsApp controls. Do not substitute prerecorded answers for unavailable inference.
 
 - Rich-text rendering must use the shared element/attribute allowlist and safe URL validation; never pass raw owner HTML or arbitrary attributes into a public or admin preview. Preserve heading anchors, table alignment, code literals and safe images. Verify stored content and malformed input in an isolated browser.
+
+### Support UI checks
+
+Exercise both launchers, Escape focus return, a typed draft with a quick
+question, Control or Command with Enter, and a plain Enter newline. Include
+a short viewport with the composer visible, signed-out and customer views,
+and disabled campaigns. Simulate rejected and malformed structured replies,
+duplicate sources, archive failure, an unconfirmed ticket and retry with
+the same request ID. Verify that an error restores the draft, closing the
+panel never steals focus on completion, and a new chat clears consent.
+Use isolated responses for delivery tests. Keep live inference, ticket
+acceptance and archive persistence separate from browser fixture evidence.

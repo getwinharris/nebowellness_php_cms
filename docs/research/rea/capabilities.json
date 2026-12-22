@@ -3238,6 +3238,22 @@
         "service-07"
       ],
       "summary": "Add default-off programme pricing and signed-in quote snapshots, protected owner Cashfree settings, approval checks, hosted checkout, verified returns and repeat-safe signed notifications. Cover simulated transport, environment changes, immutable offers, missing private keys, conflicting saves and isolated browser checkout. See the Cashfree service payments contract. Merchant settlement, serving database locking and delivery remain unverified."
+    },
+    {
+      "id": "167-native-chat-presentations",
+      "date": "2026-12-22",
+      "issues": [
+        167,
+        128,
+        82
+      ],
+      "components": [
+        "a2ui-01",
+        "a2ui-05",
+        "a2ui-06",
+        "harness-02"
+      ],
+      "summary": "Improve Enterprise and Support responsive conversations, read-only catalog results, source links, navigation, draft retention, keyboard recovery, consent and archive status. Run tests/browser/a2ui-readonly.cjs and support-chat tests. Synthetic interactions do not establish provider availability, live reply quality or ticket delivery. No permission or protocol expansion."
     }
   ]
 }
