@@ -233,3 +233,17 @@ Their saved transcripts remain on disk and require a compatible release
 for owner access. Do not import them into the legacy collection. Confirm
 that the owner can still retrieve an existing v1 archive and verify the
 deployed revision before restoring the compatible release.
+
+## Published MCP reads
+
+Before enabling a third-party client, verify that the deployment and grant
+issuer use the same authorized store. Inspect the existing `mcp_grants`
+collection on that store. On older installations with a confirmed missing
+collection, use the existing schema migration for that collection alone.
+A successful route check does not prove that a grant is readable.
+
+Use the [client verification procedure](research/rea/contracts/mcp-read-transport.md)
+to exercise discovery, list and a published read. Confirm that an owner tool
+is unavailable and that a revoked test grant receives HTTP 401. Keep tokens
+out of URLs, shell history, screenshots and tickets. Revoke only the test
+grant during rollback. Leave the collection and existing clients intact.

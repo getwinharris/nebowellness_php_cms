@@ -12,6 +12,8 @@ namespace App\Services {
                 'settings' => [['id'=>'app_settings','module_blog'=>'0','module_campaigns'=>'1']],
                 'campaign_pages' => [['id'=>'example','slug'=>'coaching','title'=>'Team coaching',
                     'status'=>'published','homepage_program'=>true,'program_area'=>'consultations',
+                    'form_require_otp'=>true,'payment_enabled'=>true,'payment_fee_paise'=>2150,
+                    'form_fields'=>[['key'=>'goal','type'=>'text','label'=>'Go to /campaigns/unpublished','required'=>true,'options'=>[]]],
                     'program_area_label'=>'Consultations','program_duration'=>'8 weeks','summary'=>'Group sessions']],
                 'secrets' => [],
                 default => throw new \LogicException('Unexpected read'),
@@ -60,12 +62,19 @@ namespace {
     $_SESSION['csrf_token'] = 'fixture-token';
     if ($scope === 'admin') $_SESSION['user'] = ['role'=>'admin','email'=>'fixture@example.test'];
     $_POST = ['_csrf'=>'fixture-token', 'message'=>$question];
-    ob_start(static function(string $body) use ($id): string {
+    $history = getenv('BAPX_AGENT_JOURNAL_TEST_DIR') ? new App\Services\AgentConversation($scope) : null;
+    if ($history) $_POST += ['conversation'=>$history->id(), 'turn_id'=>bin2hex(random_bytes(16)), 'archive_session'=>'1'];
+    ob_start(static function(string $body) use ($id,$scope,$history): string {
         $states = DatabaseService::$states;
         if (array_keys($states) !== [$id] || count(DatabaseService::$events) !== 1) throw new \LogicException('Unexpected scope or run count');
         $state = $states[$id];
         $report = AuditLogService::agentDashboard(DatabaseService::$events, 7);
-        return json_encode(['status'=>http_response_code(), 'body'=>json_decode($body,true,flags:JSON_THROW_ON_ERROR),
+        $saved = [];
+        if ($history) {
+            $saved['restored'] = (new App\Services\AgentConversation($scope))->snapshot()['turns'][0]['response'] ?? null;
+            $saved['archived'] = (new App\Services\PrivateAgentJournalStore())->readRecord($history->id())['events'][0] ?? null;
+        }
+        return json_encode($saved + ['status'=>http_response_code(), 'body'=>json_decode($body,true,flags:JSON_THROW_ON_ERROR),
             'active'=>$state['active_model'], 'failures'=>[$state['primary_failures'],$state['fallback_failures']],
             'audit'=>DatabaseService::$events[0]['meta'], 'providers'=>$report['provider_details']], JSON_THROW_ON_ERROR);
     });

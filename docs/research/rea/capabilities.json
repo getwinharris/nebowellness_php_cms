@@ -1234,7 +1234,7 @@
       "title": "Native ability catalogue",
       "status": "implemented",
       "acceptance": "Stable ability name, typed input/output, annotations and permissions.",
-      "finding": "Thirteen active service/CMS/CRM names have native v1 metadata and typed scoped read contracts, including canonical published site identity. Six retail names retired permanently. No raw settings or draft identity in public output.",
+      "finding": "Fourteen scoped native reads cover eight published abilities including programme forms, five owner operations and session-bound support context. Six retail names retired permanently. No raw settings or draft identity in public output.",
       "issues": [
         121,
         128,
@@ -1354,7 +1354,7 @@
         },
         {
           "path": "tests/native-ability.test.cjs",
-          "anchor": "all thirteen service names have typed native definitions"
+          "anchor": "all fourteen service names have typed native definitions"
         },
         {
           "path": "tests/native-session-ability-integration.php",
@@ -1418,7 +1418,7 @@
       "title": "MCP protocol transport",
       "status": "partial",
       "acceptance": "Version negotiation, initialize, JSON-RPC IDs, tools/list and tools/call.",
-      "finding": "Pinned 2026-07-28 stateless POST JSON subset implements server/discover, tools/list and tools/call and correlates IDs. Legacy initialize, OAuth client onboarding and live compatible-client acceptance remain unverified.",
+      "finding": "Pinned 2026-07-28 stateless POST JSON subset implements server/discover, tools/list and tools/call and correlates IDs. The 2025-11-25 initialize, notification, ping and read flow also passes a loopback client. OAuth onboarding and live client acceptance remain open.",
       "issues": [
         121,
         128,
@@ -1452,6 +1452,10 @@
         {
           "path": "tests/mcp-read-integration.php",
           "anchor": "Pinned discovery"
+        },
+        {
+          "path": "tests/mcp-http.test.cjs",
+          "anchor": "MCP clients negotiate both read protocols"
         }
       ],
       "production": null
@@ -1626,7 +1630,7 @@
         },
         {
           "path": "tests/native-ability.test.cjs",
-          "anchor": "all thirteen service names have typed native definitions"
+          "anchor": "all fourteen service names have typed native definitions"
         },
         {
           "path": "tests/native-session-ability-integration.php",
@@ -3714,6 +3718,23 @@
         "a2ui-05"
       ],
       "summary": "Rework views/admin/agent.php, assets/admin-agent.js, agent-traces.js and band.css around one conversation, editable tasks and a keyboard-accessible attachment palette. Tests in tests/browser/agent-workspace.cjs and a2ui-readonly.cjs exercise restoration, module gates, reply focus and provider failure. No new model permissions or durable thread selection. Live provider and device acceptance remain separate."
+    },
+    {
+      "id": "203-form-and-client-parity",
+      "date": "2026-12-22",
+      "issues": [
+        203,
+        202,
+        128
+      ],
+      "components": [
+        "mcp-01",
+        "mcp-02",
+        "mcp-03",
+        "mcp-04",
+        "mcp-05"
+      ],
+      "summary": "Share all five browser reads through NativeAbilityRegistry with both agents and authorized MCP. Test scoped programme form handoffs, unrelated evidence rejection, dual protocol discovery and delegated reads using tests/mcp-http.test.cjs, tests/fixtures/public-webmcp.php and chat contract tests. Use a verified form summary built from observed fields and fee only. Reject unobserved links and unsupported answers in both agent-failover fixtures. No new write capabilities. Live authenticated external client and provider reliability remain open."
     }
   ]
 }

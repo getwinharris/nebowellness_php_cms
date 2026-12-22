@@ -148,16 +148,21 @@
     function sourceLabel(path) {
         if (typeof path !== 'string' || path.length > 256) return '';
         if (sourceLabels.has(path)) return sourceLabels.get(path);
+        const enquiry = /^\/campaigns\/([a-z0-9]+(?:-[a-z0-9]+)*)#campaign-enquiry$/.exec(path);
+        if (enquiry && form.dataset.programmes === '1') return 'Enquiry form · ' + enquiry[1].replace(/-/g, ' ');
         const match = /^\/(blog|campaigns)\/([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(path);
         if (!match || form.dataset[match[1] === 'blog' ? 'blog' : 'programmes'] !== '1') return '';
         return (match[1] === 'blog' ? 'Article · ' : 'Programme · ') + match[2].replace(/-/g, ' ');
     }
 
     function renderAnswer(target, data, restored = false) {
-        target.innerHTML = renderMarkdown(data.answer || 'No response.');
-        if (data.response_mode !== 'model_with_retrieval') return;
-
-        if (!restored && data.a2ui) window.BapxA2ui?.append(target, data.a2ui);
+        if (data.response_mode === 'verified_form') {
+            target.textContent = 'Verified enquiry form. ' + data.answer;
+        } else {
+            target.innerHTML = renderMarkdown(data.answer || 'No response.');
+            if (data.response_mode !== 'model_with_retrieval') return;
+            if (!restored && data.a2ui) window.BapxA2ui?.append(target, data.a2ui);
+        }
 
         if (!Array.isArray(data.sources)) return;
         const links = document.createElement('div');

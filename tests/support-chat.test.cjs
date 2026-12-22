@@ -192,11 +192,35 @@ test('retrieved text survives without a renderer, source paths are unique and st
     }
 });
 
+test('programme form sources use the verified same-site visitor handoff only', async () => {
+    const path = '/campaigns/team-coaching#campaign-enquiry';
+    const reply = {
+        reply:'Review the form', response_mode:'verified_form',
+        sources:[path,path+'?user_id=other','//outside.invalid'+path,'/campaigns/draft#other'],
+    };
+    const chat = boot({fetch: async () => ({...response(''), json: async () => reply})});
+    chat.panel.dataset.programmes='1';
+    chat.message.value='Enquiry form';
+    await chat.submit();
+    const restored = boot({hasTurns:true,fetch:async () => ({ok:true,json:async () => ({
+        conversation:'1'.repeat(32),turns:[{question:'Enquiry form',response:reply}],
+    })})});
+    restored.panel.dataset.programmes='1';
+    await restored.open();
+    for (const current of [chat,restored]) {
+        const rows=current.log.children[0].children;
+        assert.equal(rows[1].children[0].textContent,'Verified enquiry form:');
+        const links=rows.find(row=>row.className==='support-actions').children;
+        assert.deepEqual(links.map(link=>link.href),[path]);
+        assert.equal(links[0].textContent,'Enquiry form · team coaching');
+    }
+});
+
 test('disabled and absent module flags suppress optional sources without losing the answer', async () => {
     for (const flag of [undefined, '0']) {
         const chat = boot({fetch: async () => ({...response(''), json: async () => ({
             reply: 'Published response', response_mode: 'model_with_retrieval',
-            sources: ['/blog/guide', '/campaigns/sample', '/contact'],
+            sources: ['/blog/guide', '/campaigns/sample', '/campaigns/sample#campaign-enquiry', '/contact'],
         })})});
         if (flag !== undefined) Object.assign(chat.panel.dataset, {blog:flag, programmes:flag});
         chat.message.value = 'Fixture lookup';

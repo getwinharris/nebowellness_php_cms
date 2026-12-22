@@ -55,8 +55,7 @@ final class SupportBotService {
         }
         $evidence=$tools->modelResults();
         $result=$this->finishReply($candidate,'model',$startedAt,$evidence['clinic_context']??$context);
-        $result['response_mode']=$this->trace->hasNativeToolAnswer()?'model_with_retrieval':'model_direct';
-        $result['sources']=$this->trace->hasNativeToolAnswer()?$this->trace->sources():[];
+        $result=array_replace($result,$tools->replyMetadata($this->trace));
         if ($result['response_mode']==='model_with_retrieval' && ($ui=$tools->observedUi($this->trace->id))!==null) $result['a2ui']=$ui;
 
         if ($this->isPrivateAccountQuestion($message)||preg_match('/\b(?:cart|checkout)\b/i',$message)) $result['memory']='none';
@@ -73,9 +72,36 @@ final class SupportBotService {
             !self::matchesRetrievedFacts($question, $candidate, $tools->modelResults()) => 'fact_mismatch',
             default => null,
         };
-        if ($reason === null) return $candidate;
+        if ($reason === null) {
+            if ($trace->usedNativeTool(['published_programme_form'])) {
+                return self::programmeFormReply($tools->modelResults()['published_programme_form']);
+            }
+            return $candidate;
+        }
         $trace->markProviderResponseUnusable($reason);
         return null;
+    }
+
+    /** Use only the schema-checked result. Model prose and custom field text never reach the chat. */
+    private static function programmeFormReply(array $form): string {
+        $required=[];
+        $extra=0;
+        foreach ($form['fields'] as $field) {
+            if (!$field['required']) continue;
+            if ($field['group']==='standard' && in_array($field['key'],['name','email','phone','message'],true)) {
+                $required[]=$field['key'];
+            } else {
+                $extra++;
+            }
+        }
+        if ($extra) $required[]=$extra.' additional '.($extra===1?'question':'questions');
+        $text='Open the enquiry form below. Required fields include '.implode(', ',$required).'.';
+        if ($form['email_verification_required']) $text.=' Verify your email on the form. Never share verification codes in chat.';
+        if ($form['programme_fee_paise']!==null) {
+            $text.=' The programme fee is INR '.ConsultationFeeService::amountInput($form['programme_fee_paise'])
+                .'. Signed-in customers can pay after staff approval and a proposed time.';
+        }
+        return $text.' This chat has not submitted an enquiry, booked a time or taken payment.';
     }
 
     public static function matchesRetrievedFacts(string $question,string $answer,array $evidence): bool {

@@ -106,7 +106,7 @@ test('WebMCP fails safely when a programme becomes unavailable or returns unexpe
     }
 });
 
-test('WebMCP uses real public schemas and agrees with shared MCP and native Support reads', async () => {
+test('WebMCP uses real public schemas and agrees with scoped MCP, guest, customer and admin reads', async () => {
     const {execFileSync} = require('node:child_process');
     const data = execFileSync('php', [join(__dirname,'fixtures/public-webmcp.php')], {
         encoding:'utf8', env:{...process.env, BAPX_TEST_MODE:'1', APP_URL:origin},
@@ -123,6 +123,8 @@ test('WebMCP uses real public schemas and agrees with shared MCP and native Supp
     }
     assert.equal(results.published_programmes.programmes[0].title,'Team coaching');
     assert.equal(results.published_consultation_fees.fees[0].amount_minor,50000);
+    assert.equal(results.published_programme_form.url,'/campaigns/coaching#campaign-enquiry');
+    assert.equal(results.published_programme_form.programme_fee_paise,2150);
     assert.equal(results.published_practitioners.practitioners[0].name,'Alex Example');
     assert.doesNotMatch(data,/Private profile|Private programme|private@example\.test|nebo_mcp_/);
 });

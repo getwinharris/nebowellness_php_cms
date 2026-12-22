@@ -158,7 +158,7 @@ final class PublicDiscoveryService {
         $source = @file_get_contents(app_path('content/ai-assistants.md'));
         if ($source === false || trim($source) === '') throw new \RuntimeException('Assistant guide unavailable.');
         return strtr($source, ['](/' => ']('.SeoService::publicUrl('/'), '{{mcp_url}}' => SeoService::publicUrl('/mcp'),
-            '{{mcp_version}}' => McpReadService::VERSION]);
+            '{{mcp_version}}' => McpReadService::VERSION, '{{mcp_legacy_version}}' => McpReadService::LEGACY_VERSION]);
     }
 
     /** Match the visible home cards without exporting complete practitioner or campaign records. */

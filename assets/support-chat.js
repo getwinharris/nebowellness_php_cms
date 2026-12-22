@@ -312,9 +312,18 @@
         if (links.childElementCount) turn.append(links);
     }
 
+    function replyLabel(mode) {
+        if (mode === 'verified_form') return 'Verified enquiry form';
+        return mode === 'application_action' ? 'Support action' : 'Support AI';
+    }
+
     function appendSources(turn, sources) {
         const paths = Array.isArray(sources) ? [...new Set(sources.filter(isActionPath))].slice(0, 5) : [];
-        appendActions(turn, paths.map(path => ({ path, label: 'Source: ' + path })));
+        appendActions(turn, paths.map(path => ({
+            path, label: path.endsWith('#campaign-enquiry')
+                ? 'Enquiry form · ' + path.slice('/campaigns/'.length, -'#campaign-enquiry'.length).replace(/-/g, ' ')
+                : 'Source: ' + path,
+        })));
     }
 
     function appendArchiveStatus(turn, status) {
@@ -386,9 +395,9 @@
                 const turn = document.createElement('div');
                 turn.className = 'support-turn';
                 appendMessage(turn, 'You', entry.question);
-                latestReply = appendMessage(turn, entry.response.response_mode === 'application_action' ? 'Support action' : 'Support AI', entry.response.reply);
+                latestReply = appendMessage(turn, replyLabel(entry.response.response_mode), entry.response.reply);
                 appendActions(turn, validActions(entry.response.actions));
-                if (entry.response.response_mode === 'model_with_retrieval') appendSources(turn, entry.response.sources);
+                if (['verified_form', 'model_with_retrieval'].includes(entry.response.response_mode)) appendSources(turn, entry.response.sources);
                 appendArchiveStatus(turn, entry.response.archive_status);
 
                 log.append(turn);
@@ -549,7 +558,7 @@
             }
             actions = validActions(result.actions);
             reply = failed ? String(result.error || 'Unable to answer right now.') : result.reply;
-            responseLine = appendMessage(turn, failed ? 'Support unavailable' : result.response_mode === 'application_action' ? 'Support action' : 'Support AI', reply);
+            responseLine = appendMessage(turn, failed ? 'Support unavailable' : replyLabel(result.response_mode), reply);
             appendActions(turn, actions);
             if (!failed && result.response_mode === 'model_with_retrieval') {
                 if (!window.BapxA2ui?.append(turn, result.a2ui)) {
@@ -558,8 +567,8 @@
                     note.textContent = 'AI response using retrieved records';
                     turn.append(note);
                 }
-                appendSources(turn, result.sources);
             }
+            if (!failed && ['verified_form', 'model_with_retrieval'].includes(result.response_mode)) appendSources(turn, result.sources);
             if (!failed && isTicket) {
                 pendingTicket = null;
                 writeStorage(ticketKey, null);
