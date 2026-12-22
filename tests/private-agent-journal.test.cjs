@@ -141,3 +141,62 @@ test('new sessions cannot be resumed by a v1-only rollback and existing remote s
  `);
  assert.deepEqual(result,{rollbackAccepts:false,resumed:true,legacyRetained:true,reset:true});
 });
+
+test('owner JSON projects bounded v1 metadata without migrating historical transcripts',async()=>{
+ const parent=await mkdtemp(path.join(os.tmpdir(),'bapxcms-legacy-export-'));
+ const dir=path.join(parent,'archive');
+ try{
+  const route=(row,role='admin')=>{
+    const response=execFileSync('php',['tests/fixtures/legacy-journal-route.php',parent,'/admin/agent-sessions/'+id+'/json',role],
+       {cwd:root,env:{...env,BAPX_AGENT_JOURNAL_TEST_DIR:dir},input:JSON.stringify(row),encoding:'utf8',maxBuffer:2*1024*1024});
+    const [,status]=response.match(/\nSTATUS:(\d+)$/);
+    const json=response.replace(/\nSTATUS:\d+$/,'');
+    return {status:Number(status),json};
+  };
+  const original=event();
+  delete original.turn_id; // AgentSessionService::event pre-dates mandatory v2 turn IDs.
+  original.trace.steps.push({kind:'provider',name:'openai',outcome:'unusable_response',reason:'fact_mismatch',status:200,output_tokens:14,reasoning:'not retained'});
+  const row=record({schema_version:1,updated_at:original.at,omitted_turns:2,scope:'not retained',unknown:'not retained',
+    events:[original,...Array.from({length:100},(_,i)=>event(i.toString(16).padStart(32,'0')))]});
+  for(const role of ['guest','customer','consultant','staff']){
+   const denied=route(row,role);assert.equal(denied.status,302);assert.doesNotMatch(denied.json,/Visible answer|fixture@example|not retained/);
+  }
+  row.events[1].question = 'Copied cfsk_fixture_sample_value here.';
+  const response=route(row);assert.equal(response.status,200);
+  assert.doesNotMatch(response.json,/synthetic-secret|not retained|"unknown"|"private_payload"|"reasoning"/);
+  const result=JSON.parse(response.json);
+  assert.equal(result.events[1].question,'Copied [redacted credential] here.');
+  assert.equal(result.schema_version,1);assert.equal(result.events.length,100);assert.equal(result.omitted_turns,3);
+  assert.equal(result.events[0].reply,'Visible answer');assert.equal(result.events[0].question,'api_key: [redacted]');
+  assert.ok(!('turn_id' in result.events[0]));assert.equal(result.events[1].turn_id,'0'.repeat(32));
+  assert.equal(result.events[0].trace.steps[1].reason,'fact_mismatch');assert.equal(result.events[0].trace.steps[1].output_tokens,14);
+  assert.equal(route({...row,id:'b'.repeat(32)}).status,503);
+  assert.equal(route({...row,updated_at:'2000-01-01T00:00:00Z'}).status,404);
+  const malformed=JSON.parse(route({...row,events:[null,{...original,http_status:900},original]}).json);
+  assert.equal(malformed.omitted_turns,4);assert.equal(malformed.events.length,1);
+  const large=route({...row,events:row.events.map(e=>({...e,question:'🍂'.repeat(8000),reply:'x'.repeat(8000)}))});
+  assert.equal(large.status,200);assert.ok(Buffer.byteLength(large.json)<=1048576);
+  const bounded=JSON.parse(large.json);assert.ok(bounded.events.length>0&&bounded.events.length<100);
+  assert.equal(bounded.events.length+bounded.omitted_turns,103);
+  assert.ok(!(await readdir(parent)).includes("archive"));
+ }finally{await rm(parent,{recursive:true,force:true});}
+});
+
+test('only fixed provider rejection codes survive archival, including retries across the projection upgrade',async()=>{
+ const parent=await mkdtemp(path.join(os.tmpdir(),'bapxcms-reason-'));const dir=path.join(parent,'archive');
+ try{
+  const provider={kind:'provider',name:'openai',outcome:'unusable_response',status:200};
+  const first=event();first.trace.steps=[provider];first.reply='cfsk_fixture_sample_value';
+  const write=events=>php(persist,[dir,JSON.stringify(record({created_at:first.at,events})),id]);
+  const prior=write([first]);assert.equal(prior.events[0].reply,'[redacted credential]');
+  first.trace.steps=[{...provider,reason:'evidence_rejected'}];
+  assert.deepEqual(write([first]),prior,'An active session retry must preserve a pre-upgrade file');
+  const next=event('e'.repeat(32));next.trace.steps=[{...provider,reason:'evidence_rejected'},
+    {...provider,reason:'free_text'},{...provider,reason:['bad']},{...provider,outcome:'http_ok',reason:'fact_mismatch'},
+    {kind:'tool',name:'lookup',outcome:'ok',reason:'fact_mismatch'}];
+  const saved=write([first,next]);assert.deepEqual(saved.events[0],prior.events[0]);
+  const steps=saved.events[1].trace.steps;
+  assert.equal(steps[0].reason,'evidence_rejected');assert.ok(steps.slice(1).every(step=>!('reason' in step)));
+  assert.deepEqual(write([first,next]),saved);
+ }finally{await rm(parent,{recursive:true,force:true});}
+});

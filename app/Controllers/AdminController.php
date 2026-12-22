@@ -834,7 +834,7 @@ final class AdminController extends BaseController {
         catch (\Throwable) { $this->jsonResponse(['error'=>'Archive unavailable.'],503); }
         if (!$record) $this->jsonResponse(['error'=>'Session not found or expired.'],404);
         header('Content-Type: application/json; charset=utf-8');
-        header('Content-Disposition: attachment; filename="nebo-agent-'.$id.'.json"');
+        header('Content-Disposition: attachment; filename="agent-session-'.$id.'.json"');
         (new AuditLogService())->record('export','agent_sessions',$id);
         echo json_encode($record, JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE|JSON_THROW_ON_ERROR);
         exit;
