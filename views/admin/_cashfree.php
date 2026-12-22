@@ -9,6 +9,7 @@ foreach ($cashfreePairs as $env=>$label) {
 ?>
 <section class="admin-card" id="cashfree" aria-labelledby="cashfree-title">
     <h2 id="cashfree-title">Cashfree Payments</h2>
+    <?= $__feedback['cashfree'] ?? '' ?>
     <?php if ($cashfreeUnavailable): ?>
         <p role="alert">Payment credentials are unavailable. Check private key storage before changing settings.</p>
     <?php else: ?>

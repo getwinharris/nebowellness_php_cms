@@ -399,7 +399,7 @@ final class AdminController extends BaseController {
             $this->flash('Cashfree settings unavailable. '.$reason, 'error');
         }
         (new AuditLogService())->record($action==='save'?'save':'test','integrations','cashfree',['result'=>$outcome]);
-        $this->redirect('/admin/integrations#cashfree');
+        $this->redirectToSection('/admin/integrations', 'cashfree');
     }
 
     public function saveIntegrations(): void {

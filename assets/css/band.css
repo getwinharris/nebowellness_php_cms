@@ -7455,7 +7455,7 @@ main:has(> :is(.campaign-index, .campaign-page)) { padding-block-start: 0; paddi
 #cashfree .cashfree-pair { min-width: 0; margin: 0 0 var(--space-md); padding: var(--space-md); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
 #cashfree legend { font-weight: 600; padding-inline: .4rem; }
 #cashfree .admin-form__row > * { min-width: 0; }
-#cashfree .cashfree-confirm { display: flex; flex-direction: row; text-transform: none; letter-spacing: normal; gap: .6rem; align-items: center; margin-block: var(--space-md); }
+#cashfree .cashfree-confirm { display: flex; min-height: 44px; flex-direction: row; text-transform: none; letter-spacing: normal; gap: .6rem; align-items: center; margin-block: var(--space-md); }
 #cashfree .cashfree-confirm input { width: 1.1rem; height: 1.1rem; flex-shrink: 0; }
 #cashfree .cashfree-status { display: flex; flex-wrap: wrap; border: 1px solid var(--color-border); border-radius: var(--radius-md); overflow: hidden; background: var(--color-border); gap: 1px; }
 #cashfree .cashfree-status > div { flex: 1 1 17rem; min-width: 0; display: grid; align-content: start; justify-items: start; gap: .5rem; background: var(--color-bg); padding: var(--space-md); overflow-wrap: anywhere; }

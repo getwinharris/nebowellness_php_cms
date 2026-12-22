@@ -3573,7 +3573,7 @@
         "service-06",
         "service-07"
       ],
-      "summary": "Show saved environment and both write-only credential states separately. Exercise each status, replacement hints, explicit activation, rollback to Sandbox, and unavailable storage in tests/browser/cashfree-settings.cjs. Connection checks remain owner initiated. Merchant checkout, receipt delivery and settlement remain unverified."
+      "summary": "Show saved environment and both write-only credential states separately. Exercise each status, replacement hints, explicit activation, rollback to Sandbox, unavailable storage and section-specific success and error feedback without scripts in tests/browser/cashfree-settings.cjs. Connection checks remain owner initiated. Merchant checkout, receipt delivery and settlement remain unverified."
     }
   ]
 }
