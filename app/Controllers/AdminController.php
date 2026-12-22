@@ -1009,7 +1009,7 @@ final class AdminController extends BaseController {
             'posts'=>$blog->all(true),'categories'=>$blog->categories(),
             'publicationReport'=>$blog->publicationReport(),
             'history'=>$history,'historySlug'=>$historySlug,'historyError'=>$historyError,'historyPreview'=>$historyPreview,
-            'mediaFiles'=>(new MediaService())->all('blog'),
+            'mediaFiles'=>(new MediaService())->pickerFiles(),
             'currentAuthor'=>$this->currentAuthorName(),
         ]);
     }
@@ -1287,7 +1287,7 @@ final class AdminController extends BaseController {
         return $specifications;
     }
     private function uploadedMedia(string $collection): array { return (new MediaService())->upload($_FILES['media_files'] ?? [], $this->mediaContext($collection)); }
-    private function mediaFor(string $collection): array { return in_array($collection, ['products','campaign_pages','consultants'], true) ? (new MediaService())->all($this->mediaContext($collection)) : []; }
+    private function mediaFor(string $collection): array { return in_array($collection, ['products','campaign_pages','consultants'], true) ? (new MediaService())->pickerFiles() : []; }
     private function mediaContext(string $collection): string { return match($collection){'products'=>'products','campaign_pages'=>'campaigns','consultants'=>'consultants',default=>'shared'}; }
     private function schemaFields(string $collection, array $fallback): array { return (new SchemaService())->adminFields($collection, $fallback); }
 

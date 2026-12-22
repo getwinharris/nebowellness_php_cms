@@ -15,91 +15,98 @@ final class MediaService {
     /** Contexts the library knows about. 'blog' was missing, so blog uploads vanished. */
     private const CONTEXTS = ['shared', 'products', 'campaigns', 'consultants', 'blog'];
 
-    /** Asset folders scanned so images shipped with the site appear alongside uploads. */
-    private const ASSET_DIRS = [
-        'products'    => 'assets/images/products',
-        'campaigns'   => 'assets/images/campaigns',
-        'consultants' => 'assets/images/consultants',
-        'blog'        => 'assets/images/blog',
-        'shared'      => 'assets/images/media',
-    ];
+    /** A private inventory preference, never an upload or an instruction to unlink a file. */
+    private const VISIBILITY = 'library-visibility';
+
+    private static function visibilityId(string $url): string {
+        return 'lib-' . substr(hash('sha256', $url), 0, 32);
+    }
 
     public function all(?string $context = null, bool $includeArchived = false): array {
-        $contexts = $context ? [$context] : self::CONTEXTS;
-        $all = [];
-        foreach ($contexts as $ctx) {
-            $all = array_merge($all, $this->readWithAliases($ctx));
-        }
-        foreach ($this->store->read('media_files') as $record) {
-            if ($context !== null && ($record['context'] ?? '') !== $context) continue;
-            $record['path'] = $record['url'] ?? '';
-            $all[] = $record;
-        }
-        // The catalogue only records files uploaded through the admin, so product and
-        // campaign artwork that ships with the site never appeared in the library and
-        // could not be picked when editing a post. Scan the folders too and merge on
-        // path, with catalogue entries winning so descriptions and usage survive.
         $byPath = [];
-        foreach ($all as $item) {
-            $key = (string)($item['url'] ?? $item['path'] ?? '');
-            if ($key !== '') $byPath[$key] = $item;
+        foreach ($context ? [$context] : self::CONTEXTS as $ctx) {
+            foreach ($this->readWithAliases($ctx) as $item) {
+                $url = $item['url'] ?? $item['path'] ?? '';
+                if ($url !== '') $byPath[$url] = $item;
+            }
         }
-        foreach ($this->scanAssetFiles($context) as $file) {
-            if (!isset($byPath[$file['url']])) $byPath[$file['url']] = $file;
+        $visibility = [];
+        foreach ($this->store->read('media_files') as $record) {
+            $url = $record['url'] ?? '';
+            if (!is_string($url) || $url === '') continue;
+            if (($record['source'] ?? '') === self::VISIBILITY) {
+                if (($record['id'] ?? '') === self::visibilityId($url)) $visibility[$url] = $record;
+                continue;
+            }
+            if ($context !== null && ($record['context'] ?? '') !== $context) continue;
+            unset($record['bundled']);
+            $record['path'] = $url;
+            $byPath[$url] = $record;
+        }
+        foreach ($this->scanAssetFiles() as $url => $file) {
+            if ($context !== null && !isset($byPath[$url]) && $file['context'] !== $context) continue;
+            // Keep descriptions and original names from existing inventory, including legacy YAML.
+            $item = ($byPath[$url] ?? []) + $file;
+            if (!empty($item['archived_at'])) continue;
+            $item['id'] = $file['id'];
+            $item['bundled'] = true;
+            $item['archived_at'] = $visibility[$url]['archived_at'] ?? null;
+            $byPath[$url] = $item;
         }
         $merged = array_values($includeArchived ? $byPath : array_filter($byPath, static fn(array $record) => empty($record['archived_at'])));
-        usort($merged, fn($a, $b) => strcmp((string)($b['created_at'] ?? ''), (string)($a['created_at'] ?? '')));
+        usort($merged, static fn($a,$b) => strcmp((string)($b['created_at']??''),(string)($a['created_at']??'')) ?: strcmp($a['url']??'', $b['url']??''));
         return $merged;
+    }
+
+    /** All authoring screens share one inventory. Only offer supported local image formats. */
+    public function pickerFiles(): array {
+        return array_values(array_filter($this->all(), static function(array $item): bool {
+            $url = $item['url'] ?? '';
+            if (!is_string($url) || !CmsSectionRegistry::imagePath($url)) return false;
+            $path = app_path($url);
+            return realpath($path) === $path && is_file($path) && is_readable($path);
+        }));
     }
 
     /** Files the page renderer can display. Never expose upload metadata to the editor. */
     public function pageImages(): array {
         $images = [];
-        $root = realpath(app_path('assets/images'));
-        if ($root === false) return [];
-        foreach ($this->all() as $item) {
+        foreach ($this->pickerFiles() as $item) {
             $url = $item['url'] ?? $item['path'] ?? '';
-            if (!is_string($url) || strlen($url) > CmsSectionRegistry::LIMITS['image_url']
-                || !CmsSectionRegistry::imagePath($url)) continue;
-            $file = realpath(app_path($url));
-            if ($file === false || !str_starts_with($file, $root . DIRECTORY_SEPARATOR)
-                || !is_file($file) || !is_readable($file)) continue;
+            if (strlen($url) > CmsSectionRegistry::LIMITS['image_url']) continue;
             $name = $item['original_name'] ?? '';
             $images[$url] = is_string($name) && trim($name) !== '' ? mb_substr(trim($name), 0, 160) : basename($url);
         }
         return $images;
     }
 
-    /** Image files present on disk, as library entries. */
-    private function scanAssetFiles(?string $context = null): array {
-        $dirs = $context ? array_intersect_key(self::ASSET_DIRS, [$context => true]) : self::ASSET_DIRS;
+    /** Scan the public artwork tree, excluding private, linked and inventory-owned paths. */
+    private function scanAssetFiles(): array {
+        $root = app_path('assets/images');
+        if (!is_dir($root) || realpath($root) !== $root) return [];
+        $files = new \RecursiveCallbackFilterIterator(
+            new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS),
+            static function(\SplFileInfo $file) use ($root): bool {
+                if ($file->isLink() || str_starts_with($file->getFilename(), '.') || !$file->isReadable()) return false;
+                return !in_array($file->getPathname(), [$root.'/media/uploads', $root.'/brand'], true);
+            }
+        );
+        $reference = SiteProfileService::referenceEnabled();
         $out = [];
-        foreach ($dirs as $ctx => $relative) {
-            $dir = app_path($relative);
-            if (!is_dir($dir)) continue;
-            $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS));
-            $paths = [];
-            foreach ($iterator as $file) {
-                if (!$file->isFile()) continue;
-                if (!in_array(strtolower($file->getExtension()), ['jpg','jpeg','png','webp','gif','svg'], true)) continue;
-                $paths[] = $file->getPathname();
-            }
-            sort($paths, SORT_STRING);   // stable order across platforms
-            foreach ($paths as $path) {
-                $url = '/' . ltrim(str_replace(app_path(), '', $path), '/');
-                if (str_starts_with($url, '/assets/images/media/uploads/')) continue;  // MySQL owns managed uploads, including archived ones.
-                $out[] = [
-                    'id'          => 'file:' . $url,
-                    'url'         => $url,
-                    'path'        => $url,
-                    'filename'    => basename($path),
-                    'context'     => $ctx,
-                    'description' => '',
-                    'size'        => @filesize($path) ?: 0,
-                    'created_at'  => date('c', @filemtime($path) ?: time()),
-                    'source'      => 'file',
-                ];
-            }
+        foreach (new \RecursiveIteratorIterator($files) as $file) {
+            if (!$file->isFile()) continue;
+            $relative = substr($file->getPathname(), strlen($root)+1);
+            if (!preg_match('~^(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_.-]+\.(?:jpe?g|png|gif|webp|svg|ico|avif)$~iD', $relative)) continue;
+            // A fresh installation must not offer clinic artwork in @mentions or pickers.
+            if (!$reference && preg_match('~^(?:editorial/)?nebo-~i',$relative)) continue;
+            $url = '/assets/images/'.$relative;
+            $folder = str_contains($relative,'/') ? explode('/', $relative, 2)[0] : 'site';
+            $out[$url] = [
+                'id'=>self::visibilityId($url), 'url'=>$url, 'path'=>$url,
+                'filename'=>$file->getFilename(), 'context'=>$folder==='media' ? 'shared' : $folder,
+                'description'=>'', 'size'=>$file->getSize(), 'created_at'=>date('c',$file->getMTime()),
+                'source'=>'file', 'bundled'=>true,
+            ];
         }
         return $out;
     }
@@ -179,8 +186,9 @@ final class MediaService {
                 $item['used_in'] = array_values(array_filter($item['used_in'] ?? [], static fn(array $usage): bool =>
                     isset($current[$usage['type'] ?? ''][$usage['id'] ?? ''])));
             }
+            $item['managed'] = $managed;
             $item['in_use'] = $managed ? $current !== [] : !empty($item['used_in']);
-            $item['selectable'] = $managed && ($archived || !$item['in_use']);
+            $item['selectable'] = !empty($item['bundled']) || ($managed && ($archived || !$item['in_use']));
         }
         return $items;
     }
@@ -208,7 +216,7 @@ final class MediaService {
 
     public static function archiveIds(array $ids): array {
         $ids=array_values(array_unique(array_filter($ids,'is_string')));
-        if (!$ids||count($ids)>50) throw new \InvalidArgumentException('Select between one and 50 uploads.');
+        if (!$ids||count($ids)>50) throw new \InvalidArgumentException('Select between one and 50 images.');
         return $ids;
     }
 
@@ -219,13 +227,30 @@ final class MediaService {
     /** Internal serving-database operation; DatabaseService holds the CMS/media lock. */
     public function archiveWhileLocked(array $ids, bool $archive): array {
         $ids=self::archiveIds($ids);
-        $references = $archive ? $this->references() : [];
+        $siteIds = array_filter($ids, static fn($id) => str_starts_with($id, 'lib-'));
+        $artwork = $siteIds ? array_column($this->scanAssetFiles(), null, 'id') : [];
+        $references = $archive && count($ids) > count($siteIds) ? $this->references() : [];
         $changed = [];
         $blocked = 0;
         $failed = 0;
         foreach ($ids as $id) {
             try {
                 $record = $this->store->find('media_files', $id);
+                if (isset($artwork[$id])) {
+                    // Resolve the ID from the current server inventory, never from a submitted path.
+                    $url = $artwork[$id]['url'];
+                    if (($record && (($record['source']??'') !== self::VISIBILITY || ($record['url']??'') !== $url))
+                        || $archive === !empty($record['archived_at'])) {
+                        ++$blocked;
+                        continue;
+                    }
+                    $change = ['id'=>$id,'source'=>self::VISIBILITY,'url'=>$url,'archived_at'=>$archive ? date('c') : null];
+                    if ($record) $this->store->upsertIfRevision('media_files',$change,ResourceService::revision($record));
+                    else $this->store->upsert('media_files',$change);
+                    $changed[] = $id;
+                    continue;
+                }
+                if (str_starts_with($id,'lib-')) { ++$blocked; continue; }
                 if (!$record || !self::isManagedUpload($record) || $archive === !empty($record['archived_at'])
                     || ($archive && isset($references[$record['url']]))) {
                     ++$blocked;

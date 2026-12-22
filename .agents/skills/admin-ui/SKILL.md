@@ -144,10 +144,12 @@ Update when an admin route, sidebar group, or CRUD form contract changes. The si
   working reference links and explicit confirmation for eligible uploads.
 
 - Run the media selection browser fixture on a library containing only
-  bundled images as well as a mixed selection. Protected images can copy
+  site images as well as a mixed selection. Protected uploads can copy
   links but cannot submit IDs. Changing selection clears confirmation.
-  Deleting an eligible upload moves it to the archive. Verify restoration
-  and that existing image URLs still work.
+  Run node tests/browser/media-library.cjs for filters, selection and preview.
+  Verify archived site images disappear from authoring pickers while existing
+  image URLs work. Restore the selection and check that it appears once.
+  Compare rendered public image paths with the library at phone and desktop widths.
 
 - In Cashfree settings use a separate form and hidden action for each save
   or probe. The shared submit guard disables submit buttons before form data

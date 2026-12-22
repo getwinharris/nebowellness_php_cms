@@ -3687,6 +3687,19 @@
         "a2ui-01"
       ],
       "summary": "Separate retrieved programme prices from consultation fees in ConsultationFeeService. Project currency codes in A2uiCatalogService and guide both agents to use displayed units. tests/run.php covers independent evidence, conflicting units and card projection. Provider availability remains open."
+    },
+    {
+      "id": "244-site-media-library",
+      "date": "2026-12-22",
+      "issues": [
+        244,
+        85
+      ],
+      "components": [
+        "cms-08",
+        "cms-06"
+      ],
+      "summary": "MediaService discovers site artwork and preserves original links through separate reversible visibility records. The remote collection contract checks archive and restore on a disposable tree. Media selection and library browser suites cover filters, preview, keyboard, native controls and protected uploads."
     }
   ]
 }

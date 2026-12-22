@@ -102,7 +102,7 @@
             <strong>Article image</strong>
             <div class="be-media__row">
                 <input type="file" id="be-upload" accept="image/png,image/jpeg,image/webp,image/gif">
-                <button type="button" class="btn btn-sm btn-outline" id="be-pick">Choose from uploads</button>
+                <button type="button" class="btn btn-sm btn-outline" id="be-pick">Choose from library</button>
             </div>
             <div class="be-media__grid" id="be-library" hidden>
                 <?php foreach (($mediaFiles ?? []) as $__m): $__p = $__m['url'] ?? $__m['path'] ?? ''; if (!$__p) continue; ?>
@@ -110,7 +110,7 @@
                         <img src="<?= e($__p) ?>" alt="" loading="lazy">
                     </button>
                 <?php endforeach; ?>
-                <?php if (empty($mediaFiles)): ?><p class="be-hint">No uploads yet. Use the file picker above.</p><?php endif; ?>
+                <?php if (empty($mediaFiles)): ?><p class="be-hint">No images in the library yet. Upload an image above.</p><?php endif; ?>
             </div>
         </div>
 

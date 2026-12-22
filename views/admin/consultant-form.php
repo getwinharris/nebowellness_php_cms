@@ -88,7 +88,7 @@
                     <div class="admin-media-grid">
                         <?php foreach($mediaFiles as $media): ?>
                             <div class="admin-media-tile">
-                                <img src="<?= e($media['url'] ?? $media['path']) ?>" alt="<?= e($media['original_name'] ?? $media['filename'] ?? 'Media') ?>">
+                                <img loading="lazy" src="<?= e($media['url'] ?? $media['path']) ?>" alt="<?= e($media['original_name'] ?? $media['filename'] ?? 'Media') ?>">
                                 <small><?= e(substr((string)($media['created_at'] ?? ''), 0, 10)) ?></small>
                                 <button type="button" class="btn btn-sm btn-ghost use-media" data-path="<?= e($media['url'] ?? $media['path']) ?>">Add</button>
                             </div>

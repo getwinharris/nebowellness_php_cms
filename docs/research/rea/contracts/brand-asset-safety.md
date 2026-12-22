@@ -64,3 +64,21 @@ Check the real-transport loopback in tests/remote-collection-contract.cjs,
 tests/site-profile.test.cjs, tests/brand-assets.test.cjs and the isolated
 tests/browser/appearance.cjs. Confirm successful publication separately
 before enabling public access on a new host.
+
+### Library visibility and reference artwork (#244)
+
+Following the native rea-blueprint and rea-wp-interactivity-api guidance,
+the media list combines existing local artwork and legacy labels by URL.
+Managed upload and brand paths rely on their original media_files records.
+Hidden directories, symbolic links and unregistered managed files stay out.
+For a bundled image, a stable ID identifies a library-visibility preference
+in media_files. The serving operation resolves the ID against its own scan
+under the existing media lock. An unknown ID or conflicting row cannot
+change a file. Existing page references and uploaded source records remain
+intact. The archive and restore commands only affect inventory visibility.
+The shared authoring pickers select active compatible local files.
+
+Run the remote collection contract with a disposable application tree to
+verify root, editorial, legacy and icon inventory, linked file rejection,
+repeated archive, restoration and original bytes. Run both browser media
+suites for keyboard, preview, filters, mobile layouts and protected choices.

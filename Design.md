@@ -681,3 +681,14 @@ Use the published three-letter currency code with the amount in Contact cards,
 selected fees, page sections and owner summaries. Keep the selected amount on
 one line. Programme prices use INR. A consultation selection starts an enquiry
 and makes no charge. An enquiry-only programme has no visible payment price.
+
+### Media Library and image selection
+
+Show search, source and folder filters before the image grid. Keep upload
+available without pushing browsing below a full form. Each thumbnail has
+a labelled selection control and preview. Show paths, dates and usage in
+Details. Selection counts and confirmation stay within reach on a phone.
+Changing selection resets confirmation. Clear hidden selections when filtering.
+Show the reason an upload is protected. Removing a site image hides it from
+the library and pickers while the file stays at its public address. Offer
+Restore in the archive. Only offer compatible images in content editors.
