@@ -2888,9 +2888,44 @@ $tests['editorial scroll choreography preserves content and owner headings'] = f
     assertTrue(str_contains(file_get_contents(app_path('views/public/campaign.php')), 'data-program-outline'), 'Programme outline is progressive enhancement');
 };
 
+$tests['programme cover artwork distinguishes services within the same care area'] = function (): void {
+    $render = static function (string $area, string $slug): string {
+        $program = compact('area', 'slug');
+        $careIcon = 'program-cover';
+        ob_start();
+        require app_path('views/partials/care-icon.php');
+        return trim(ob_get_clean());
+    };
+    $covers = [
+        $render('gut', 'gut-restoration'),
+        $render('metabolic', 'metabolic-reset'),
+        $render('fertility', 'fertility-preconception'),
+        $render('fertility', 'maternal-vitality'),
+        $render('lifestyle', 'lifestyle-transformation'),
+    ];
+    assertSame(5, count(array_unique($covers)), 'Each reference programme has distinct artwork');
+    assertSame($covers[0], $render('gut', 'new-service'), 'New programmes inherit the published area artwork');
+    $fallback = $render('custom', 'custom-programme');
+    assertTrue(!in_array($fallback, $covers, true), 'Unknown categories have a neutral fallback');
+    foreach ([...$covers, $fallback] as $svg) {
+        assertTrue(str_starts_with($svg, '<svg ') && str_contains($svg, 'aria-hidden="true"') && str_contains($svg, 'stroke="currentColor"'), 'Covers are decorative and inherit the card palette');
+    }
+};
+
+$tests['workplace gallery retains both workshops and the corporate enquiry link'] = function (): void {
+    $home = fileRead('views/public/home.php');
+    assertSame(1, preg_match('~<section class="nebo-practice-gallery".*?</section>~s', $home, $matches), 'Workplace gallery present');
+    $gallery = $matches[0];
+    assertSame(2, substr_count($gallery, '<figure>'), 'Workplace gallery has two cards');
+    foreach (['Office yoga', 'Sound healing workshops', 'href="/contact?subject=corporate#contact-form"'] as $needle) {
+        assertTrue(str_contains($gallery, $needle), 'Workplace gallery retains ' . $needle);
+    }
+    assertTrue(!str_contains($gallery, 'sound-bath') && stripos($gallery, 'group sound baths') === false, 'No retired workshop or hidden image request');
+};
+
 $tests['reference composition uses published data and functional team indicators'] = function (): void {
     $home = file_get_contents(app_path('views/public/home.php'));
-    assertTrue(str_contains($home,'program-slide__cover') && str_contains($home,"match (\$program"), 'Program cover derives from existing category');
+    assertTrue(str_contains($home,'program-slide__cover') && str_contains($home,"\$careIcon = 'program-cover'"), 'Program covers use the shared icon renderer');
     assertTrue(str_contains($home,'data-team-index') && str_contains($home,'data-team-position'), 'Team pagination is rendered from practitioners');
     $team = file_get_contents(app_path('assets/team-showcase.js'));
     assertTrue(str_contains($team,"dot.addEventListener('click', () => select(index))"),'Indicators select real records');

@@ -6437,7 +6437,7 @@ main:has(> :is(.campaign-index, .campaign-page)) { padding-block-start: 0; paddi
 .nebo-practice-gallery__heading p { max-width: 48ch; margin: 0; color: var(--color-text-muted); }
 .nebo-practice-gallery__images {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
     gap: 14px clamp(12px, 2vw, 24px);
 }
@@ -6463,9 +6463,7 @@ main:has(> :is(.campaign-index, .campaign-page)) { padding-block-start: 0; paddi
 }
 .nebo-practice-gallery__actions .btn { min-height: 44px; text-align: center; white-space: normal; }
 @media (max-width: 743px) {
-    .nebo-practice-gallery__images { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .nebo-practice-gallery figure:first-child { grid-column: 1 / -1; }
-    .nebo-practice-gallery figure:not(:first-child) img { aspect-ratio: 5 / 4; }
+    .nebo-practice-gallery__images { grid-template-columns: minmax(0, 1fr); }
 }
 .nebo-resource-split__media img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 68% center; }
 

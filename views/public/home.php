@@ -112,10 +112,7 @@ $consultationSteps = [
                     <div class="program-slide__media">
                         <img src="<?= e($image) ?>" alt="" width="<?= $width ?>" height="<?= $height ?>" loading="lazy" decoding="async">
                         <span class="program-slide__cover" aria-hidden="true">
-                            <?php $careIcon = match ($program['area']) {
-                                'gut' => 'digestive', 'metabolic' => 'metabolic',
-                                'fertility' => 'maternal', 'lifestyle' => 'habits', default => 'focus',
-                            }; require __DIR__ . '/../partials/care-icon.php'; ?>
+                            <?php $careIcon = 'program-cover'; require __DIR__ . '/../partials/care-icon.php'; ?>
                         </span>
                     </div>
                     <div class="program-slide__body">
@@ -280,15 +277,11 @@ $consultationSteps = [
             <div class="nebo-practice-gallery__images">
                 <figure>
                     <img src="/assets/images/editorial/nebo-workplace-yoga.webp" alt="" width="1020" height="680" loading="lazy" decoding="async">
-                    <figcaption>Workplace yoga <span>Guided movement and breathing for desk-based teams.</span></figcaption>
+                    <figcaption>Office yoga <span>Guided movement and breathing for desk-based teams.</span></figcaption>
                 </figure>
                 <figure>
                     <img src="/assets/images/editorial/nebo-workplace-sound-healing.webp" alt="" width="1020" height="680" loading="lazy" decoding="async">
                     <figcaption>Sound healing workshops <span>A guided introduction to singing bowls and sound.</span></figcaption>
-                </figure>
-                <figure>
-                    <img src="/assets/images/editorial/nebo-workplace-sound-bath.webp" alt="" width="1020" height="680" loading="lazy" decoding="async">
-                    <figcaption>Group sound baths <span>A shared listening session with time to pause.</span></figcaption>
                 </figure>
             </div>
             <p class="nebo-practice-gallery__credit">Images are illustrative.</p>
