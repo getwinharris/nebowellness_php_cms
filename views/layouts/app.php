@@ -5,6 +5,16 @@ $__referenceSite = \App\Services\SiteProfileService::referenceEnabled();
 $__logo=$__profile['logo_url'];
 $__favicon=$__profile['favicon_url'];
 $__faviconMime=\App\Services\SiteProfileService::faviconMime($__favicon);
+$__authPage=in_array($view ?? '', ['public/login','public/register','public/forgot-password','public/reset-password'],true);
+$__accountTitle=[
+    'account/therapy'=>'Therapy requests','account/therapy-checkout'=>'Session payment',
+    'account/orders'=>'Past receipts','account/order'=>'Order details',
+    'account/invoice'=>'Tax invoice','account/install'=>'Install app',
+][$view ?? ''] ?? '';
+if ($__accountTitle !== '') {
+    // Keep names, order numbers and submission data out of browser history titles.
+    $pageTitle=$seo['og_title']=$seo['twitter_title']=$__accountTitle.' – '.$__profile['name'];
+}
 ?>
 <!doctype html>
 <html lang="en" class="public-site<?= $__referenceSite ? ' reference-site' : '' ?>">
@@ -198,9 +208,13 @@ if ($__flash):
     $__msg = is_array($__flash) ? $__flash['message'] : $__flash;
     $__type = is_array($__flash) ? ($__flash['type'] ?? 'info') : 'info';
     unset($_SESSION['flash']);
+    if ($__authPage || $__accountTitle !== ''):
+        if (!in_array($__type,['success','warning','error','info'],true)) $__type='info';
 ?>
+    <p class="flash flash--<?= e($__type) ?> account-feedback" role="<?= $__type==='error'?'alert':'status' ?>"><?= e((string)$__msg) ?></p>
+<?php else: ?>
 <script>document.addEventListener('DOMContentLoaded',function(){showToast(<?= json_encode($__msg) ?>,<?= json_encode($__type) ?>);});</script>
-<?php endif; ?>
+<?php endif; endif; ?>
 <?php require $viewFile; ?>
 </main>
 
@@ -213,7 +227,7 @@ if ($__flash):
 </a>
 <?php endif; ?>
 
-<?php if (!in_array($currentPath, ['/login', '/register'])): ?>
+<?php if (!$__authPage): ?>
 <button class="support-fab" type="button" hidden aria-controls="support-panel" aria-expanded="false" title="Support">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/></svg>
     <span class="sr-only">Support</span>
@@ -305,7 +319,7 @@ $__handoff = (new \App\Services\ClinicContactService())->supportHandoff();
 </section>
 <?php endif; ?>
 
-<?php if (!in_array($currentPath, ['/login', '/register'])): ?>
+<?php if (!$__authPage): ?>
 <footer class="site-footer site-footer--contact" role="contentinfo" aria-label="<?= e($__profile['name']) ?> information">
     <div class="container">
         <div class="footer-contact">

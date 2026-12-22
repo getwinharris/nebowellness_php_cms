@@ -3607,6 +3607,19 @@
         "harness-08"
       ],
       "summary": "Add native per-page shortcuts and focus targets to the existing owner shell. Keep list pagination client-side, test filtered and empty results, UTF-8 email previews, customer and ticket navigation, and editor keyboard controls. No new storage or server pagination."
+    },
+    {
+      "id": "233-customer-account-views",
+      "date": "2026-12-22",
+      "issues": [
+        233,
+        199
+      ],
+      "components": [
+        "service-07",
+        "cms-07"
+      ],
+      "summary": "Improve account navigation, auth feedback and payment form readability with responsive, printable historical receipts. Exercise the real routes with disposable identities and denied cross-account documents. No provider or settlement change."
     }
   ]
 }

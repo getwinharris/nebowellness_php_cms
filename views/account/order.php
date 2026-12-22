@@ -9,12 +9,12 @@
  */
 $__raw = (string)($order['status'] ?? 'pending');
 $__map = [
-    'pending'    => ['Order placed', 'default', 'We have your order and are getting it ready.'],
-    'confirmed'  => ['Order placed', 'default', 'We have your order and are getting it ready.'],
-    'processing' => ['Processing', 'default', 'We are packing your order now.'],
-    'shipped'    => ['Shipped', 'success', 'Your parcel is on its way.'],
-    'delivered'  => ['Delivered', 'success', 'Your order has arrived. We hope it brings you blessings.'],
-    'cancelled'  => ['Cancelled', 'error', 'This order was cancelled. Nothing further will be charged.'],
+    'pending'    => ['Order placed', 'default', ''],
+    'confirmed'  => ['Order placed', 'default', ''],
+    'processing' => ['Processing', 'default', ''],
+    'shipped'    => ['Shipped', 'success', ''],
+    'delivered'  => ['Delivered', 'success', 'Your order has been delivered.'],
+    'cancelled'  => ['Cancelled', 'error', 'This order was cancelled.'],
 ];
 [$__label, $__tone, $__note] = $__map[$__raw] ?? [ucfirst($__raw), 'default', ''];
 $__country = strtolower(trim((string)($order['shipping_country'] ?? 'india')));
@@ -24,8 +24,7 @@ $__window = ($__country === '' || str_contains($__country, 'india'))
 $__name = trim((string)($order['customer_name'] ?? ''));
 $__first = $__name !== '' ? explode(' ', $__name)[0] : '';
 ?>
-<div class="section" style="padding-top:var(--space-xl);">
-    <div class="account-layout">
+<div class="account-layout">
         <?php require __DIR__ . '/_nav.php'; ?>
         <div class="account-content">
 
@@ -58,10 +57,8 @@ $__first = $__name !== '' ? explode(' ', $__name)[0] : '';
                     </div>
                 </div>
             <?php else: ?>
-                <p style="margin:0 0 var(--space-sm);">
-                    <a href="/account/dashboard/orders" style="font-size:0.85rem; font-weight:600;">&larr; Back to my orders</a>
-                </p>
-                <h1 style="margin:0 0 var(--space-xs);">Order</h1>
+                <a class="account-back" href="/account/dashboard/orders">Back to past receipts</a>
+                <h1>Order details</h1>
             <?php endif; ?>
 
             <div class="order-card">
@@ -70,7 +67,7 @@ $__first = $__name !== '' ? explode(' ', $__name)[0] : '';
                         <span class="order-card__label">Order ID</span>
                         <code class="order-card__id"><?= e((string)($order['id'] ?? '')) ?></code>
                     </div>
-                    <div style="text-align:right;">
+                    <div class="order-card__status">
                         <span class="badge badge--<?= e($__tone) ?>"><?= e($__label) ?></span>
                         <?php if ($__note !== ''): ?>
                             <p class="order-card__note"><?= e($__note) ?></p>
@@ -80,7 +77,7 @@ $__first = $__name !== '' ? explode(' ', $__name)[0] : '';
 
                 <div class="order-grid">
                     <div>
-                        <span class="order-card__label">Delivering to</span>
+                        <span class="order-card__label">Delivery address</span>
                         <p class="order-card__value">
                             <?php if ($__name !== ''): ?><strong><?= e($__name) ?></strong><br><?php endif; ?>
                             <?= e((string)($order['shipping_address'] ?? 'Not recorded')) ?><br>
@@ -93,7 +90,7 @@ $__first = $__name !== '' ? explode(' ', $__name)[0] : '';
                         <p class="order-card__value">
                             <?php if (!empty($order['shipped_at'])): ?>
                                 Shipped <?= e(date('d M Y', strtotime((string)$order['shipped_at']))) ?><br>
-                                Arrives in <?= e($__window) ?>
+                                <?php if ($__raw === 'shipped'): ?>Arrives in <?= e($__window) ?><?php endif; ?>
                                 <?php if (!empty($order['courier_name'])): ?>
                                     <br>Courier: <?= e((string)$order['courier_name']) ?>
                                 <?php endif; ?>
@@ -102,32 +99,32 @@ $__first = $__name !== '' ? explode(' ', $__name)[0] : '';
                                 <?php endif; ?>
                                 <?php if (!empty($order['tracking_url'])): ?>
                                     <br><a href="<?= e((string)$order['tracking_url']) ?>" target="_blank" rel="noopener noreferrer"
-                                           style="font-weight:600;">Track parcel &rarr;</a>
+                                           class="account-track">Track parcel</a>
                                 <?php endif; ?>
                             <?php else: ?>
-                                Not shipped yet.<br>Once it ships, delivery takes <?= e($__window) ?>.
+                                No shipping date recorded.
                             <?php endif; ?>
                         </p>
                     </div>
                 </div>
 
                 <h2 class="order-card__heading">Items</h2>
-                <div class="table-wrap">
+                <div class="table-wrap" tabindex="0" role="region" aria-label="Order items">
                     <table>
-                        <thead><tr><th>Product</th><th>Qty</th><th style="text-align:right;">Total</th></tr></thead>
+                        <thead><tr><th>Product</th><th>Qty</th><th class="order-amount">Total</th></tr></thead>
                         <tbody>
                         <?php foreach (($order['items'] ?? []) as $item): ?>
                             <tr>
                                 <td><?= e((string)($item['name'] ?? $item['slug'] ?? 'Product')) ?></td>
                                 <td><?= e((string)($item['qty'] ?? 1)) ?></td>
-                                <td style="text-align:right;">₹<?= e((string)($item['line_total'] ?? 0)) ?></td>
+                                <td class="order-amount">INR <?= e((string)($item['line_total'] ?? 0)) ?></td>
                             </tr>
                         <?php endforeach; ?>
                         </tbody>
                         <tfoot>
                             <tr>
-                                <th colspan="2" style="text-align:right;">Total paid</th>
-                                <th style="text-align:right; color:var(--color-maroon);">₹<?= e((string)($order['total'] ?? 0)) ?></th>
+                                <th colspan="2" class="order-amount">Total paid</th>
+                                <th class="order-amount">INR <?= e((string)($order['total'] ?? 0)) ?></th>
                             </tr>
                         </tfoot>
                     </table>
@@ -141,5 +138,4 @@ $__first = $__name !== '' ? explode(' ', $__name)[0] : '';
                 </div>
             </div>
         </div>
-    </div>
 </div>

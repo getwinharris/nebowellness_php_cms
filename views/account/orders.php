@@ -1,30 +1,30 @@
-<div class="section" style="padding-top:var(--space-xl);">
-    <div class="account-layout">
+<div class="account-layout">
         <?php require __DIR__ . '/_nav.php'; ?>
         <div class="account-content">
             <h1>Past receipts</h1>
             <?php if(empty($orders)): ?>
-                <div style="text-align:center; padding:var(--space-2xl);">
-                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--color-gold)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin:0 auto var(--space-md);"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
-                    <h3 style="font-family:var(--font-serif); margin:0 0 var(--space-sm);">No historical receipts</h3>
-                    <p style="color:var(--color-text-muted); margin-bottom:var(--space-lg);">Receipts from earlier purchases remain available here. For current service requests, explore our programs or contact our team.</p>
+                <div class="receipt-empty">
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--color-gold)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+                    <h2>No past receipts</h2>
+                    <p>Receipts for earlier purchases appear here. To check an enquiry, open Therapy requests or contact our team.</p>
+                    <div class="receipt-empty__actions">
                     <?php if ($__modules['campaigns']): ?><a href="/campaigns" class="btn btn-primary">Explore services</a><?php endif; ?>
-                    <a href="/contact" class="btn btn-secondary" style="margin-left:var(--space-sm);">Contact our team</a>
+                    <a href="/contact" class="btn btn-outline">Contact our team</a>
+                    </div>
                 </div>
             <?php else: ?>
-                <div class="table-wrap">
-                    <table>
-                        <thead><tr><th>Order ID</th><th>Status</th><th>Total</th><th>Delivery Address</th><th>Shipped At</th><th>Invoice</th></tr></thead>
-                        <tbody>
+                <p>These receipts cover earlier purchases. For service enquiries, open Therapy requests.</p>
+                <div class="table-wrap" tabindex="0" role="region" aria-label="Past receipt details">
+                    <table role="table" class="receipt-list">
+                        <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Order ID</th><th role="columnheader" scope="col">Status</th><th role="columnheader" scope="col">Total</th><th role="columnheader" scope="col">Delivery Address</th><th role="columnheader" scope="col">Shipped At</th><th role="columnheader" scope="col">Invoice</th></tr></thead>
+                        <tbody role="rowgroup">
                         <?php foreach($orders as $order): ?>
-                            <tr>
-                                <td>
-                                    <code style="font-size:0.8rem; background:var(--color-bg-alt); padding:0.2rem 0.5rem; border-radius:var(--radius-sm);"><?= e(substr($order['id'] ?? '', 0, 12)) ?></code>
-                                    <?php // The table shows a status but never the order itself. ?>
-                                    <a href="/account/orders/<?= e((string)($order['id'] ?? '')) ?>" class="btn btn-sm"
-                                       style="display:block; margin-top:0.4rem; padding:0.3rem 0.6rem; font-size:0.75rem; text-align:center;">View order</a>
-                                </td>
-                                <td>
+                            <tr role="row">
+                                <td role="cell"><span class="receipt-label" aria-hidden="true">Order ID</span><div>
+                                    <code><?= e(substr($order['id'] ?? '', 0, 12)) ?></code>
+                                    <a href="/account/orders/<?= e((string)($order['id'] ?? '')) ?>" class="btn btn-sm">View order</a>
+                                </div></td>
+                                <td role="cell"><span class="receipt-label" aria-hidden="true">Status</span><div>
                                     <?php
                                     // Customer-facing wording. "confirmed" means paid and queued, which
                                     // reads as "Order placed" to a shopper.
@@ -40,13 +40,13 @@
                                     [$__label, $__tone] = $__map[$__raw] ?? [ucfirst($__raw), 'default'];
                                     ?>
                                     <span class="badge badge--<?= e($__tone) ?>"><?= e($__label) ?></span>
-                                </td>
-                                <td style="font-weight:600; color:var(--color-maroon);">₹<?= e((string)($order['total'] ?? 0)) ?></td>
-                                <td style="font-size:0.85rem; color:var(--color-text-muted);">
+                                </div></td>
+                                <td role="cell" class="order-amount"><span class="receipt-label" aria-hidden="true">Total</span><div>INR <?= e((string)($order['total'] ?? 0)) ?></div></td>
+                                <td role="cell"><span class="receipt-label" aria-hidden="true">Delivery address</span><div>
                                     <?= e($order['shipping_address'] ?? 'Not recorded') ?><br>
                                     <?= e($order['shipping_city'] ?? '') ?> <?= e($order['shipping_pincode'] ?? '') ?>
-                                </td>
-                                <td style="font-size:0.85rem; color:var(--color-text-muted);">
+                                </div></td>
+                                <td role="cell"><span class="receipt-label" aria-hidden="true">Shipped at</span><div>
                                     <?php if (!empty($order['shipped_at'])): ?>
                                         <?= e(date('d M Y', strtotime((string)$order['shipped_at']))) ?>
                                         <?php
@@ -55,25 +55,25 @@
                                             ? \App\Services\OrderService::DELIVERY_DAYS_DOMESTIC
                                             : \App\Services\OrderService::DELIVERY_DAYS_INTERNATIONAL;
                                         ?>
-                                        <br><span style="font-size:0.78rem;">Arrives in <?= e($__window) ?></span>
+                                        <?php if ($__raw === 'shipped'): ?><br>Arrives in <?= e($__window) ?><?php endif; ?>
                                         <?php if (!empty($order['tracking_id'])): ?>
-                                            <br><span style="font-size:0.78rem;">Tracking: <code><?= e((string)$order['tracking_id']) ?></code></span>
+                                            <br>Tracking: <code><?= e((string)$order['tracking_id']) ?></code>
                                         <?php endif; ?>
                                         <?php if (!empty($order['tracking_url'])): ?>
                                             <br><a href="<?= e((string)$order['tracking_url']) ?>" target="_blank" rel="noopener noreferrer"
-                                                   style="font-size:0.78rem; font-weight:600;">Track parcel &rarr;</a>
+                                                   class="account-track">Track parcel</a>
                                         <?php endif; ?>
                                     <?php else: ?>
-                                        <span>Not shipped yet</span>
+                                        <span>Not recorded</span>
                                     <?php endif; ?>
-                                </td>
-                                <td>
+                                </div></td>
+                                <td role="cell"><span class="receipt-label" aria-hidden="true">Invoice</span><div>
                                     <?php if (!empty($order['invoice_number'])): ?>
-                                        <a href="/account/orders/<?= e($order['id']) ?>/invoice" class="btn btn-sm" style="padding:0.3rem 0.6rem; font-size:0.75rem;">View Invoice</a>
+                                        <a href="/account/orders/<?= e($order['id']) ?>/invoice" class="btn btn-sm">View Invoice</a>
                                     <?php else: ?>
-                                        <span style="color:var(--color-text-muted); font-size:0.8rem;">Pending</span>
+                                        Not available
                                     <?php endif; ?>
-                                </td>
+                                </div></td>
                             </tr>
                         <?php endforeach; ?>
                         </tbody>
@@ -81,5 +81,4 @@
                 </div>
             <?php endif; ?>
         </div>
-    </div>
 </div>

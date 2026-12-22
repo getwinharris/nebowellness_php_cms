@@ -5,7 +5,7 @@
     </div>
     <div class="auth-form-container">
         <div class="auth-card">
-            <h1>Forgot Password</h1>
+            <h1>Forgot your password?</h1>
             <p>Enter your account email to request a reset link.</p>
             <form method="post" action="/forgot-password" class="auth-form">
                 <?php $csrf = $_SESSION['csrf_token'] ??= bin2hex(random_bytes(16)); ?>
@@ -14,10 +14,10 @@
                     <label for="recovery-email">Email address</label>
                     <input id="recovery-email" autocomplete="email" type="email" name="email" required placeholder="your@email.com">
                 </div>
-                <button class="btn btn-primary btn-block">Send Reset Link</button>
+                <button class="btn btn-primary btn-block">Send reset link</button>
             </form>
             <div class="auth-footer">
-                <p>Remembered your password? <a href="/login">Sign in here</a></p>
+                <a href="/login">Back to sign in</a>
             </div>
         </div>
     </div>
