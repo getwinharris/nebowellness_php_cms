@@ -18,7 +18,7 @@
             const summary = document.createElement('summary');
             summary.textContent = 'On this page';
             outline.append(summary, document.createElement('ul'));
-            const intro = body.querySelector(':scope > .document-page__header, :scope > .cms-document-description')
+            const intro = body.querySelector(':scope > .document-page__header, :scope > .container > .document-page__header, :scope > .cms-document-description')
                 || body.querySelector(':scope > .cms-document-title');
             if (intro) intro.after(outline);
             else body.prepend(outline);

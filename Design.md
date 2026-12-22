@@ -463,6 +463,14 @@ program leads in a wide feature, followed by smaller program cards below. Use
 the configured campaign image when supplied, with subject-specific Nebo artwork
 for programs that still use the legacy shared image.
 
+When multiple services are published, put a native service directory before
+the cards. Keep the availability link usable when the directory is closed.
+Show the configured duration and enabled programme fee beside the matching
+service. Keep consultation fees separate and link to them from Contact when
+published. On phones, wrap the programme outline into rows, allow space for
+Support and link back to the overview from the enquiry form. Reading outlines
+follow the page title. Highlight the current destination in the menu.
+
 ### Mobile homepage reading order
 
 At widths below 744px, use a shorter hero hold and allow the statement to wrap

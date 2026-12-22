@@ -3,7 +3,21 @@
     <header class="campaign-index__intro">
       <h1><?= $__referenceSite ? 'Therapy Services' : 'Services' ?></h1>
       <?php if (!empty($pages)): ?>
-        <p>Explore <?= count($pages) ?> <?= count($pages) === 1 ? 'service' : 'services' ?> from <?= e($__profile['name']) ?> and <a href="/contact#contact-form">ask about availability</a>.</p>
+        <div class="campaign-index__actions">
+          <?php if (count($pages) > 1): ?>
+            <details class="service-directory">
+              <summary>All services (<?= count($pages) ?>)</summary>
+              <nav aria-label="All services">
+                <?php foreach ($pages as $service): ?>
+                  <a href="/campaigns/<?= e(rawurlencode($service['slug'])) ?>">
+                    <?= e($service['title']) ?><span class="action-arrow" aria-hidden="true"></span>
+                  </a>
+                <?php endforeach; ?>
+              </nav>
+            </details>
+          <?php endif; ?>
+          <a href="/contact#contact-form">Ask about availability <span class="action-arrow" aria-hidden="true"></span></a>
+        </div>
       <?php endif; ?>
     </header>
     <?php if (empty($pages)): ?>

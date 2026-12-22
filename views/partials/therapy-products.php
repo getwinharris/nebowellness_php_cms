@@ -1,5 +1,11 @@
 <?php
 use App\Services\CampaignPageService;
+$serviceFacts = static function (array $service): string {
+    $duration = !empty($service['homepage_program']) ? trim((string)($service['program_duration'] ?? '')) : '';
+    $fee = CampaignPageService::paymentFee($service);
+    $price = $fee ? \App\Services\ConsultationFeeService::price(['amount_minor'=>$fee, 'currency'=>'INR'], currencyCode: true) : '';
+    return implode(' · ', array_filter([$duration, $price]));
+};
 $featuredProduct = $therapyProducts[0];
 $isCatalog = !empty($therapyCatalogPage);
 $cardTag = $isCatalog ? 'a' : 'article';
@@ -19,6 +25,7 @@ $featuredUrl = '/campaigns/' . rawurlencode($featuredProduct['slug']);
                 <h3><a href="<?= e($featuredUrl) ?>"><?= e($featuredProduct['title']) ?></a></h3>
             <?php endif; ?>
             <p><?= e($featuredProduct['summary'] ?? '') ?></p>
+            <?php if (($facts = $serviceFacts($featuredProduct)) !== ''): ?><p class="therapy-facts"><?= e($facts) ?></p><?php endif; ?>
             <?php if ($isCatalog): ?>
                 <span class="therapy-product__link">View service <span class="action-arrow" aria-hidden="true"></span></span>
             <?php else: ?>
@@ -52,6 +59,7 @@ $featuredUrl = '/campaigns/' . rawurlencode($featuredProduct['slug']);
                                 <h3><a href="<?= e($serviceUrl) ?>"><?= e($product['title']) ?></a></h3>
                             <?php endif; ?>
                             <p><?= e($product['summary'] ?? '') ?></p>
+                            <?php if (($facts = $serviceFacts($product)) !== ''): ?><p class="therapy-facts"><?= e($facts) ?></p><?php endif; ?>
                             <?php if ($isCatalog): ?>
                                 <span class="therapy-product__link">View service <span class="action-arrow" aria-hidden="true"></span></span>
                             <?php else: ?>

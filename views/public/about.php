@@ -19,7 +19,10 @@ require app_path('config/nebo-foundation-copy.php'); ?>
                 <span class="eyebrow">Our story</span>
                 <h1>About Nebo Lifestyle Clinic</h1>
                 <p>We bring naturopathy, functional medicine and lifestyle care together for individuals and families in Kanyakumari and across South India.</p>
-                <a class="btn btn-primary" href="/contact#contact-form">Request a consultation</a>
+                <div class="about-paths">
+                    <a class="btn btn-primary" href="/contact#contact-form">Request a consultation</a>
+                    <?php if ($__modules['campaigns']): ?><a class="therapy-product__link" href="/campaigns">Explore services <span class="action-arrow" aria-hidden="true"></span></a><?php endif; ?>
+                </div>
             </div>
             <figure class="nebo-about-photo">
                 <img src="/assets/images/nebo-garden.webp" width="1672" height="941" alt="Tropical garden and shaded terrace" fetchpriority="high">

@@ -45,11 +45,16 @@ if ($feeId!==''&&!array_key_exists('message',$contactValues)) {
                 <p class="lede"><?= $__referenceSite ? 'Talk to our team about consultations, wellness programs or a session for your workplace.' : 'Tell us what you need, ask about our services or request a consultation.' ?></p>
                 <div class="contact-intro__actions">
                     <a class="btn btn-primary" href="#contact-form">Send an enquiry <span aria-hidden="true">↓</span></a>
+                    <?php if (!empty($consultationCatalogue['fees'])): ?>
+                        <a class="contact-text-link contact-fees-link" href="#consultation-fees">View fees <span aria-hidden="true">↓</span></a>
+                    <?php endif; ?>
+                    <?php if ($clinicChannels['phones'] || $clinicChannels['whatsapp'] || $contactProfile['public_email'] !== ''): ?>
                     <div class="contact-intro__channels" aria-label="Direct contact">
                         <?php if ($clinicChannels['phones']): ?><a class="contact-text-link" href="tel:<?= e($clinicChannels['phones'][0]) ?>" aria-label="Call us"><?php $careIcon='phone'; require __DIR__.'/../partials/care-icon.php'; ?> Call</a><?php endif; ?>
                         <?php if ($clinicChannels['whatsapp']): ?><a class="contact-text-link" href="<?= e(\App\Services\ClinicContactService::whatsappUrl($clinicChannels['whatsapp'][0])) ?>" aria-label="Message us on WhatsApp"><?php $careIcon='message'; require __DIR__.'/../partials/care-icon.php'; ?> WhatsApp</a><?php endif; ?>
                         <?php if ($contactProfile['public_email']!==''): ?><a class="contact-text-link" href="mailto:<?= e($contactProfile['public_email']) ?>" aria-label="Email us"><?php $careIcon='mail'; require __DIR__.'/../partials/care-icon.php'; ?> Email</a><?php endif; ?>
                     </div>
+                    <?php endif; ?>
                 </div>
             </div>
             <?php if ($__referenceSite): ?>
