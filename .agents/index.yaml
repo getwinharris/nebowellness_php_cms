@@ -42,14 +42,14 @@ query_examples:
   - "rg -n -B4 -A12 'type: \"skill\"' .agents/index.yaml"
   - "rg -n '<term>' docs/project-index.json .agents/map.mmd .agents/index.yaml"
 summary:
-  concepts: 382
-  relationships: 350
+  concepts: 383
+  relationships: 351
   by_type:
     blog: 5
     controller: 14
     doc: 59
     image: 40
-    route: 127
+    route: 128
     schema: 27
     service: 78
     skill: 32
@@ -1436,6 +1436,21 @@ concepts:
       - "TherapySessionService"
       - "AuthService"
     view: "account/therapy"
+  - id: "route:get__account_therapy__id__receipt"
+    type: "route"
+    title: "GET /account/therapy/{id}/receipt"
+    description: "account.therapy.receipt"
+    resource: "app/routes.php"
+    tags:
+      - "code"
+      - "route"
+    method: "GET"
+    path: "/account/therapy/{id}/receipt"
+    controller: "TherapyController@receipt"
+    services:
+      - "TherapySessionService"
+      - "AuthService"
+    view: "account/therapy-receipt"
   - id: "route:get__admin"
     type: "route"
     title: "GET /admin"
@@ -4911,6 +4926,9 @@ relationships:
     to: "controller:TherapyController"
     relation: "handled_by"
   - from: "route:get__account_therapy__id__cashfree_return"
+    to: "controller:TherapyController"
+    relation: "handled_by"
+  - from: "route:get__account_therapy__id__receipt"
     to: "controller:TherapyController"
     relation: "handled_by"
   - from: "route:get__admin"

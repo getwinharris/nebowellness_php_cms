@@ -7,11 +7,11 @@ flowchart LR
   classDef arch fill:#f1f5f9,stroke:#475569,color:#1e293b
   classDef nav fill:#fff7ed,stroke:#c2410c,color:#7c2d12
 
-  subgraph ARCH["Architecture Overview — 127 routes, 14 controllers, 78 services, 70 views, 0 data files, 22 tools"]
-    arch_routes["> Routes: 127 (Public + Auth + Payment + Admin + Support)"]:::arch
+  subgraph ARCH["Architecture Overview — 128 routes, 14 controllers, 78 services, 71 views, 0 data files, 22 tools"]
+    arch_routes["> Routes: 128 (Public + Auth + Payment + Admin + Support)"]:::arch
     arch_ctrl["> Controllers: 14"]:::arch
     arch_svc["> Services: 78"]:::arch
-    arch_views["> Views: 70"]:::arch
+    arch_views["> Views: 71"]:::arch
     arch_data["> Collections: 27 schema | 0 files"]:::arch
     arch_tools["> Tools: 22"]:::arch
     arch_gaps["> Gaps: 23"]:::arch
@@ -59,6 +59,7 @@ flowchart LR
     route_get_account_dashboard_sessions["GET /account/dashboard/sessions — Retired session URL — redirects to orders"]:::route
     route_get_account_dashboard_install["GET /account/dashboard/install — Install App — customer installation guidance"]:::route
     route_get_account_therapy["GET /account/therapy"]:::route
+    route_get_account_therapy_id_receipt["GET /account/therapy/{id}/receipt"]:::route
     route_post_account_therapy_id_pay["POST /account/therapy/{id}/pay"]:::route
     route_post_account_therapy_id_verify["POST /account/therapy/{id}/verify"]:::route
     route_get_account_therapy_id_cashfree_return["GET /account/therapy/{id}/cashfree-return"]:::route
@@ -275,6 +276,7 @@ flowchart LR
     view_account_orders["account/orders"]:::code
     view_account_therapy["account/therapy"]:::code
     view_account_therapy_checkout["account/therapy-checkout"]:::code
+    view_account_therapy_receipt["account/therapy-receipt"]:::code
     view_admin_campaign_details["admin/_campaign-details"]:::code
     view_admin_campaign_fields["admin/_campaign-fields"]:::code
     view_admin_cashfree["admin/_cashfree"]:::code
@@ -670,6 +672,10 @@ flowchart LR
   controller_therapycontroller --> service_therapysessionservice
   controller_therapycontroller --> service_authservice
   controller_therapycontroller -. renders .-> view_account_therapy
+  route_get_account_therapy_id_receipt --> controller_therapycontroller
+  controller_therapycontroller --> service_therapysessionservice
+  controller_therapycontroller --> service_authservice
+  controller_therapycontroller -. renders .-> view_account_therapy_receipt
   route_post_account_therapy_id_pay --> controller_therapycontroller
   controller_therapycontroller --> service_therapysessionservice
   controller_therapycontroller --> service_secretservice

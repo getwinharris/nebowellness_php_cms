@@ -37,6 +37,8 @@ module.exports = async function customerPages({browser, base, width, customer, g
                     return r.left >= 0 && r.right <= innerWidth + 1 && r.height >= 44;
                 })));
         };
+        await load('/account/therapy/sample/receipt');
+        assert.equal(new URL(page.url()).pathname, '/login');
         await load('/account/therapy');
         assert.equal(new URL(page.url()).pathname, '/login');
         for (const path of ['/register', '/forgot-password', '/reset-password', '/login']) {
@@ -119,11 +121,71 @@ module.exports = async function customerPages({browser, base, width, customer, g
         const phone = page.getByLabel('Indian mobile number for Cashfree');
         assert.ok((await phone.boundingBox()).height >= 44);
         assert.ok(await phone.evaluate(input => input.required && !!document.getElementById(input.getAttribute('aria-describedby'))));
+        const therapy = '/account/therapy';
+        const payment = (id, overrides = {}) => {
+            const user = overrides.user_id ?? 'sample';
+            return {...db.therapy_sessions.sample, id, user_id: user, campaign_title: 'Private programme ' + id,
+                payment_status: 'paid', payment_provider: 'cashfree', payment_mode: 'live', payment_id: '7654321234',
+                order_id: 'cf_' + require('node:crypto').createHash('sha256').update(id + ':' + user).digest('hex').slice(0,32),
+                created_at: '2026-01-01', fee_paise: 123405, fee_description: 'Sensitive description', ...overrides};
+        };
+        const pending = {payment_status: 'pending', payment_id: ''};
+        db.therapy_sessions = {
+            pending: payment('pending', pending), expired: payment('expired', {...pending, starts_at: 1}),
+            waiting: payment('waiting'), cancelled: payment('cancelled', {status: 'cancelled'}),
+            test: payment('test', {payment_mode: 'test', status: 'confirmed'}),
+            private: payment('private', {user_id: 'another'}), invalid: payment('invalid', {order_id: 'unknown'})
+        };
+        await load(therapy + '/pending/cashfree-return?payment_status=SUCCESS');
+        const article = id => page.locator('article.therapy-request').filter({hasText: 'Private programme ' + id});
+        assert.match(await article('pending').innerText(), /Awaiting payment verification/);
+        assert.equal(await article('pending').getByRole('button',{name: 'Resume checkout'}).count(), 1);
+        assert.equal(await article('expired').locator('form[action$="/pay"]').count(), 0);
+        assert.equal(await article('expired').locator('form[action$="/verify"]').count(), 1);
+        assert.equal(await article('waiting').locator('form').count(), 0);
+        assert.match(await article('waiting').innerText(), /Awaiting a confirmed time/);
+        assert.equal(await article('cancelled').locator('[href$="/receipt"]').count(), 1);
+        assert.equal(await article('invalid').locator('[href$="/receipt"]').count(), 0);
+        assert.equal(await article('private').count(), 0);
+        assert.doesNotMatch(await page.content(), /7654321234|cf_[0-9a-f]{32}/);
+        const verify = article('pending').getByRole('button',{name: 'Check payment status'});
+        await Promise.all([page.waitForEvent('load'),verify.press('Enter')]);
+        assert.match(await page.locator('.account-feedback').innerText(), /awaiting verification/);
+        assert.equal(db.therapy_sessions.pending.payment_status, 'pending');
+        for (const id of ['pending','private','invalid']) {
+            const response = await page.goto(base + therapy + '/' + id + '/receipt?payment_status=paid');
+            assert.equal(response.status(),404);
+        }
+        await load(therapy);
+        for (const id of ['waiting','test']) {
+            const path = therapy + '/' + id + '/receipt';
+            const [response] = await Promise.all([page.waitForResponse(base + path),
+                navigate('.therapy-request a[href="' + path + '"]', path)]);
+            assert.match(response.headers()['cache-control'], /private/);
+            assert.match(response.headers()['cache-control'], /no-store/);
+            await account('Service payment receipt', therapy);
+            const sheet = await page.locator('.invoice-sheet').innerText();
+            assert.match(sheet, /INR 1,234.05/);
+            assert.match(sheet, /Ending in 1234/);
+            assert.equal(sheet.includes('Sandbox simulation'), id === 'test');
+            assert.doesNotMatch(await page.content(), /7654321234|cf_[0-9a-f]{32}|Private programme|Sensitive description/);
+            assert.equal(await print.isVisible(), javaScriptEnabled);
+            if (javaScriptEnabled) {
+                await page.evaluate(() => { window.print = () => { window.printRequested = true; }; });
+                await print.press('Enter');
+                assert.ok(await page.evaluate(() => window.printRequested));
+            }
+            await page.emulateMedia({media:'print'});
+            assert.equal(await page.locator('.invoice-page .no-print:visible, .account-nav:visible, .site-header:visible, .support-panel:visible').count(), 0);
+            assert.ok(await page.locator('.invoice-totals').isVisible());
+            await page.emulateMedia({media:'screen'});
+            await navigate('.invoice-sheet .account-back', therapy);
+        }
         for (const suffix of ['', '/invoice']) {
             const response = await page.goto(base + '/account/orders/private' + suffix);
             assert.equal(response.status(), 404);
         }
         await page.context().close();
     }
-    console.log(width, 'PASS authentication, customer navigation, receipt ownership, invoice, installation and phone input with and without scripts');
+    console.log(width, 'PASS authentication, customer navigation, payment recovery, private service receipts, invoice, installation and phone input with and without scripts');
 };

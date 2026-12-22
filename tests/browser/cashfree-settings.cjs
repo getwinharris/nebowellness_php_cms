@@ -4,6 +4,7 @@
  * node tests/browser/cashfree-settings.cjs handoff  (Support contact settings only)
  * node tests/browser/cashfree-settings.cjs customer  (read-only account and auth UI)
  * node tests/browser/cashfree-settings.cjs programme-auth  (synthetic sign-in, registration and welcome queue)
+ * node tests/browser/cashfree-settings.cjs checkout  (simulated payment and receipt lifecycle)
  * All data, sessions and the private Cashfree key are disposable. No user environment
  * secrets are forwarded. PHP's HTTP transport is locked to the loopback DB fixture.
  */
@@ -30,7 +31,7 @@ if(preg_match('~^/assets/[a-zA-Z0-9_./-]+[.](css|js|woff2|svg|png|webp|jpg)$~D',
     if (!is_file(__DIR__.$path)) { http_response_code(404);exit; }
     return false;
 }
-if (!preg_match('~^/(admin/settings(?:/save)?|admin/site-profile(?:/save)?|contact|support/ask|admin/campaigns|admin/campaign_pages/save|admin/integrations(?:/save)?|campaigns/(?:demo|details)-[0-9]+|login|register|auth/google(?:/callback)?|forgot-password|reset-password|account/(?:therapy|dashboard(?:/orders|/install)?|orders/(?:fixture|private)(?:/invoice)?))$~D',$path)) {http_response_code(404);exit;}
+if (!preg_match('~^/(admin/therapy|payment/therapy/cashfree/webhook/test|admin/settings(?:/save)?|admin/site-profile(?:/save)?|contact|support/ask|admin/campaigns|admin/campaign_pages/save|admin/integrations(?:/save)?|campaigns/(?:demo|details)-[0-9]+|login|register|auth/google(?:/callback)?|forgot-password|reset-password|account/(?:therapy(?:/[a-z]+/(?:receipt|cashfree-return|pay|verify))?|dashboard(?:/orders|/install)?|orders/(?:fixture|private)(?:/invoice)?))$~D',$path)) {http_response_code(404);exit;}
 if (getenv('BAPX_DB_MODE')!=='remote'||!preg_match('~^http://localhost:[0-9]+/remotedb$~D',getenv('BAPX_REMOTE_DB_URL'))) exit;
 function curl_exec($handle) {
     $url=curl_getinfo($handle,CURLINFO_EFFECTIVE_URL);
@@ -48,9 +49,14 @@ function curl_exec($handle) {
     curl_multi_remove_handle($multi,$handle);
     return $result;
 }
+if (getenv('QA_CHECKOUT')==='1') require __DIR__.'/fake.php';
 require __DIR__.'/app/bootstrap.php';
 if (realpath(app_path())!==__DIR__) exit;
 if (hash_equals(getenv('QA_OWNER_TOKEN'),$_COOKIE['owner_fixture']??'')) {
+    if (getenv('QA_CHECKOUT')==='1' && $path==='/admin/integrations' && $_SERVER['REQUEST_METHOD']==='POST') {
+        (new App\Services\SecretService())->saveCashfree(['cashfree_revision'=>'new','cashfree_mode'=>'test','cashfree_test_app_id'=>'synthetic_app','cashfree_test_secret_key'=>'synthetic_test_key012345678']);
+        echo 'ready'; exit;
+    }
     $_SESSION['user']=['role'=>'admin','sub'=>'fixture-owner','name'=>'Fixture owner','email'=>'owner@example.test'];
 }
 if (getenv('QA_CUSTOMER_TOKEN') && hash_equals(getenv('QA_CUSTOMER_TOKEN'),$_COOKIE['client_fixture']??'')) {
@@ -70,7 +76,11 @@ function store(req,res) {
  const ok=extra=>respond(res,200,{success:true,...extra});
  if(!body.action){
   let sql=body.query;
-  if(['customer','programme-auth'].includes(mode) && body.params?.[0]==='sample'){
+  if(mode==='checkout' && sql.startsWith("SELECT id FROM therapy_sessions WHERE JSON_UNQUOTE")) {
+    return ok({data:Object.values(db.therapy_sessions).filter(d=>d.order_id===body.params[0]&&d.payment_mode===body.params[1]&&d.payment_provider==='cashfree').map(d=>({id:d.id}))});
+  }
+
+  if(['customer','checkout','programme-auth'].includes(mode) && body.params?.[0]==='sample'){
    if(sql==="SELECT _data FROM contact_submissions WHERE JSON_UNQUOTE(JSON_EXTRACT(_data,'$.customer_id')) = ?")return ok({data:[]});
    if(sql==='SELECT _data FROM therapy_sessions WHERE _owner = ?')return ok({data:Object.values(db.therapy_sessions).filter(r=>r.user_id==='sample').map(r=>({_data:JSON.stringify(r)}))});
   }
@@ -86,6 +96,16 @@ function store(req,res) {
   return require('./programme-auth.cjs').mutation({body,db,ok,reject});
  }
  if(mode==='customer')return reject();
+ if(mode==='checkout'&&body.action==='therapy_update'&&body.collection==='therapy_sessions'&&body.id==='example'&&['start_order','attach_order','capture'].includes(body.actionName)){
+   const row=db.therapy_sessions[body.id];
+   let out;
+   try {
+    out=JSON.parse(execFileSync('php',['-r',String.raw`require 'app/Services/TherapySessionService.php'; require 'integrations/cashfree/CashfreeClient.php'; $in=json_decode(stream_get_contents(STDIN),true);try{$result=App\Services\TherapySessionService::update($in['row'],$in['action'],$in['values'],static fn()=>true,time(),123405);echo json_encode($result);}catch(DomainException $e){echo json_encode(['error'=>$e->getMessage()]);}`],{input:JSON.stringify({row,action:body.actionName,values:body.values}),env:{PATH:process.env.PATH}}));
+   } catch(e){return reject()}
+   if(out.error)return respond(res,409,{error:out.error});
+   db.therapy_sessions[body.id]=out;
+   return ok({record:out});
+ }
  writes++;
  const c=body.collection,r=body.record;
  if(!schema.has(c)||!(['navigation','handoff'].includes(mode)?['settings','audit_events']:['secrets','audit_events','campaign_pages']).includes(c)||body.action!=='upsert'||typeof r?.id!=='string')return reject();
@@ -104,11 +124,32 @@ async function start() {
  for(const dir of ['web/app','web/storage','sessions'])fs.mkdirSync(path.join(tmp,dir),{recursive:true,mode:0o700});
  fs.copyFileSync('app/bootstrap.php',path.join(web,'app/bootstrap.php'));
  for(const f of ['app/Services','app/Controllers','app/Router.php','app/routes.php','assets','views','integrations','storage/schema','config'])fs.symlinkSync(path.join(repo,f),path.join(web,f));
+ if(mode==='checkout') fs.writeFileSync(path.join(web,'fake.php'),String.raw`<?php namespace App\Integrations\Cashfree;
+function curl_getinfo($ch,$code) {
+    if ($code !== CURLINFO_HTTP_CODE) throw new \RuntimeException('Unexpected HTTP metadata');
+    return 200;
+}
+function curl_exec($ch) {
+    $id='cf_'.substr(hash('sha256','example:sample'),0,32);
+    $url=\curl_getinfo($ch,CURLINFO_EFFECTIVE_URL);
+    $match='https://sandbox.cashfree.com/pg/orders';
+    if (!in_array($url,[$match,$match.'/'.$id,$match.'/'.$id.'/payments'],true)) {
+        file_put_contents(dirname(__DIR__).'/blocked','unexpected provider URL');
+        throw new \RuntimeException('Provider traffic disabled');
+    }
+    $state=trim(file_get_contents(dirname(__DIR__).'/fake-state'));
+    file_put_contents(dirname(__DIR__).'/fake-calls',$url===$match?'C':(str_ends_with($url,'/payments')?'P':'O'),FILE_APPEND);
+    if(str_ends_with($url,'/payments')) {
+       return json_encode([['order_id'=>$id,'cf_payment_id'=>'987654321','payment_amount'=>$state==='wrong'?1234.04:1234.05,'payment_status'=>'SUCCESS','payment_currency'=>'INR','is_captured'=>true]]);
+    }
+    return json_encode(['order_id'=>$id,'order_currency'=>'INR','order_amount'=>1234.05,'customer_details'=>['customer_id'=>'customer_'.substr(hash('sha256','sample'),0,32)],'order_status'=>$state==='active'?'ACTIVE':'PAID','payment_session_id'=>'test_only_session']);
+}
+`);
  fs.writeFileSync(path.join(web,'fixture.php'),script,{mode:0o600});
  dbServer=http.createServer(store);dbServer.listen(0,'127.0.0.1');await once(dbServer,'listening');
  const tmpPort=net.createServer();tmpPort.listen(0,'127.0.0.1');await once(tmpPort,'listening');const port=tmpPort.address().port;await new Promise(resolve=>tmpPort.close(resolve));
  base='http://127.0.0.1:'+port;
- php=spawn('php',['-d','disable_functions=sodium_crypto_secretbox,sodium_crypto_secretbox_open,curl_exec,mail,fsockopen,pfsockopen,stream_socket_client','-d','allow_url_fopen=0','-d','display_errors=0','-S','127.0.0.1:'+port,'fixture.php'],{cwd:web,env:{PATH:process.env.PATH,QA_OWNER_TOKEN:owner,QA_CUSTOMER_TOKEN:mode==='customer'?customer:'',APP_URL:'https://test-site.example.test',BAPX_DB_MODE:'remote',BAPX_REMOTE_DB_URL:'http://localhost:'+dbServer.address().port+'/remotedb',BAPX_MYSQL_PASS:fixtureAuth,SECRET_STORAGE_KEY:key,ALL_PROXY:'http://127.0.0.1:1',NO_PROXY:'localhost,127.0.0.1'}});
+ php=spawn('php',['-d','disable_functions=sodium_crypto_secretbox,sodium_crypto_secretbox_open,curl_exec,mail,fsockopen,pfsockopen,stream_socket_client','-d','allow_url_fopen=0','-d','display_errors=0','-S','127.0.0.1:'+port,'fixture.php'],{cwd:web,env:{PATH:process.env.PATH,QA_OWNER_TOKEN:owner,QA_CHECKOUT:mode==='checkout'?'1':'0',QA_CUSTOMER_TOKEN:['customer','checkout'].includes(mode)?customer:'',APP_URL:'https://test-site.example.test',BAPX_DB_MODE:'remote',BAPX_REMOTE_DB_URL:'http://localhost:'+dbServer.address().port+'/remotedb',BAPX_MYSQL_PASS:fixtureAuth,SECRET_STORAGE_KEY:key,ALL_PROXY:'http://127.0.0.1:1',NO_PROXY:'localhost,127.0.0.1'}});
  php.stderr.on('data',v=>logs+=v);php.stdout.on('data',v=>logs+=v);
  browser=await chromium.launch({channel:'chrome',headless:true});
 }
@@ -349,9 +390,15 @@ async function viewport(width){
 }
 (async()=>{
  try{
-  await start();for(const width of [375,390,1440])await viewport(width);
+  await start();
+  for(const width of [375,390,1440]){
+   if(mode==='checkout'){
+    reset();
+    await require('./cashfree-lifecycle.cjs')({width,tmp,base,owner,customer,browser,db,setStage:label=>{stage=label}});
+   } else await viewport(width);
+  }
   assert.equal(unexpected,0,'unhandled remoteDB calls');
-  if(['navigation','handoff','customer','programme-auth'].includes(mode))assert.ok(!fs.existsSync(path.join(tmp,'blocked')),'unexpected external operation requested');
+  if(['navigation','handoff','customer','checkout','programme-auth'].includes(mode))assert.ok(!fs.existsSync(path.join(tmp,'blocked')),'unexpected external operation requested');
   else if(mode!=='campaign'){assert.ok(revisionWrites>=6);assert.equal(fs.readFileSync(path.join(tmp,'blocked'),'utf8'),'probe\n'.repeat(3),'unexpected external operation requested');}
   safe(logs);assert.ok(!/PHP (Warning|Fatal|Parse error)|\[unhandled\]/.test(logs),'PHP warning or error');
   console.log('PASS isolated real Router, no PHP/JS errors, no external provider request completed');

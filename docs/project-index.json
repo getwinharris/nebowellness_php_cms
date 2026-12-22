@@ -3,10 +3,10 @@
     "source": "App\\Services\\ProjectMapService::scan()",
     "note": "Authoritative inventory of what exists. If it is not here, it does not exist — do not assume, add it first.",
     "summary": {
-        "routes": 127,
+        "routes": 128,
         "controllers": 14,
         "services": 78,
-        "views": 70,
+        "views": 71,
         "collections": 27
     },
     "routes": [
@@ -152,6 +152,17 @@
             "services": [
                 "TherapySessionService",
                 "SecretService",
+                "AuthService"
+            ]
+        },
+        {
+            "method": "GET",
+            "path": "/account/therapy/{id}/receipt",
+            "name": "account.therapy.receipt",
+            "controller": "TherapyController@receipt",
+            "view": "account/therapy-receipt",
+            "services": [
+                "TherapySessionService",
                 "AuthService"
             ]
         },
@@ -1692,6 +1703,7 @@
         "account/orders",
         "account/therapy",
         "account/therapy-checkout",
+        "account/therapy-receipt",
         "admin/_campaign-details",
         "admin/_campaign-fields",
         "admin/_cashfree",

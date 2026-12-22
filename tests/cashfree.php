@@ -5,6 +5,7 @@ use App\Services\TherapySessionService;
 $tests['Cashfree provider mode, webhook signature and non-customer probe are isolated'] = function (): void {
     routeExists('/payment/therapy/cashfree/webhook/{mode}');
     routeExists('/account/therapy/{id}/cashfree-return');
+    routeExists('/account/therapy/{id}/receipt');
     foreach (['live'=>'test','test'=>'live'] as $mode=>$other) {
         assertSame($mode, CashfreeClient::checkoutMode(['payment_status'=>'offered'], $mode), 'A new order uses the active environment');
         foreach (['ordering','pending'] as $state) {
@@ -117,6 +118,21 @@ $tests['Cashfree programme fee, idempotent order recovery and provider settlemen
     $refuse(fn()=> $capture($pending,['provider'=>'razorpay']+$payment));
     $paid = $capture($pending,$payment);
     assertSame('confirmed',$paid['status'],'Verified available session');
+    $receipt = ['provider'=>'Cashfree','test'=>true,'fee_paise'=>1205,'reference_suffix'=>'3456'];
+    assertSame($receipt, TherapySessionService::paymentReceipt($paid), 'Only the exact amount, provider, environment and masked reference are printable');
+    foreach ([$approved,$ordering,$pending] as $row) {
+        assertSame(null, TherapySessionService::paymentReceipt($row), 'A payment attempt does not create a receipt');
+    }
+    foreach (['fee_paise'=>'1205','payment_mode'=>'','payment_provider'=>'other','order_id'=>'different','payment_id'=>'bad','user_id'=>'other'] as $field=>$value) {
+        assertSame(null, TherapySessionService::paymentReceipt([$field=>$value]+$paid), 'Malformed or mismatched capture record');
+    }
+    $waiting = TherapySessionService::update($pending,'capture',['payment'=>$payment],static fn()=>false,$now);
+    assertSame('approved', $waiting['status'], 'A lost time stays unconfirmed');
+    assertSame($receipt, TherapySessionService::paymentReceipt($waiting), 'A captured fee is acknowledged even if the time is unavailable');
+    assertSame($receipt, TherapySessionService::paymentReceipt($capture(['status'=>'cancelled']+$pending,$payment)), 'Late capture has an acknowledgement');
+    $legacy = ['payment_mode'=>'live','order_id'=>'order_original','payment_id'=>'pay_original6789']+$paid;
+    unset($legacy['payment_provider']);
+    assertSame(['provider'=>'Razorpay','test'=>false,'fee_paise'=>1205,'reference_suffix'=>'6789'], TherapySessionService::paymentReceipt($legacy), 'Preserve captured legacy service payments');
     assertSame($paid,$capture($paid,$payment),'Browser and webhook delivery are idempotent');
     $refuse(fn()=> $capture($paid,['id'=>'123457']+$payment));
     assertSame('cancelled',$capture(['status'=>'cancelled']+$pending,$payment)['status'],'Late capture never reopens a cancellation');

@@ -8,6 +8,8 @@ $test = $request['payment_mode'] === 'test';
     <section class="account-content account-checkout">
         <h1>Pay for your therapy session</h1>
         <p><?= e($request['campaign_title']) ?> · <?= e($request['fee_description']) ?></p>
+        <p>Proposed time · <?= e((new DateTimeImmutable('@'.$request['starts_at']))->setTimezone(new DateTimeZone($request['timezone']))->format('d M Y, g:i a T')) ?></p>
+        <p>We confirm your session after payment if the time is still available. Otherwise our team will arrange a new time with you.</p>
         <p><strong>Total · INR <?= e(number_format($request['fee_paise']/100,2)) ?></strong></p>
         <?php if ($test): ?><p>Test checkout. Use <?= e($provider) ?> test payment details only.</p><?php endif; ?>
         <form data-therapy-checkout method="post" action="/account/therapy/<?= e(rawurlencode($request['id'])) ?>/verify"

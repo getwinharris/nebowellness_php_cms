@@ -6,17 +6,30 @@
             <p>Requests submitted while signed in appear here. For a guest enquiry, contact our team for an update.</p>
             <a class="btn btn-outline" href="/contact">Contact our team</a>
         <?php endif; ?>
-        <?php foreach ($requests as $r): ?>
+        <?php foreach ($requests as $r):
+            $paid = $r['payment_status'] === 'paid';
+            $pending = $r['payment_status'] === 'pending' && ($r['payment_provider'] ?? '') === 'cashfree';
+            $paymentLabel = match ($r['payment_status']) {
+                'paid' => !empty($r['test_payment']) ? 'Test payment received' : 'Paid',
+                'pending' => 'Awaiting payment verification',
+                'ordering' => 'Checkout started',
+                default => 'Unpaid',
+            };
+        ?>
         <article class="therapy-request">
             <h2><?= e($r['campaign_title']) ?></h2>
-            <p><?= e($r['payment_status'] === 'paid' && $r['status'] === 'approved' ? 'Payment received. Our team will contact you to confirm an available time.' : ucfirst(str_replace('_', ' ', $r['status']))) ?></p>
-            <?php if ($r['status'] === 'cancelled' && $r['payment_status'] === 'paid'): ?><p>Please contact our team to arrange a refund or an alternative session.</p><?php endif; ?>
+            <p><?= e($paid && $r['status'] === 'approved' ? 'Awaiting a confirmed time. Our team will contact you to arrange your session. No further payment is needed.' : ucfirst(str_replace('_', ' ', $r['status']))) ?></p>
+            <?php if ($r['status'] === 'cancelled' && $paid && empty($r['test_payment'])): ?><p>Please contact our team to arrange a refund or an alternative session.</p><?php endif; ?>
             <?php if (!empty($r['starts_at'])): ?>
                 <p><?= $r['status'] === 'approved' ? 'Proposed time' : 'Session time' ?> · <?= e((new DateTimeImmutable('@'.$r['starts_at']))->setTimezone(new DateTimeZone($r['timezone']))->format('d M Y, g:i a T')) ?></p>
             <?php endif; ?>
             <?php if (!empty($r['fee_paise'])): ?>
-                <p><?= e($r['fee_description']) ?> · INR <?= e(number_format($r['fee_paise']/100, 2)) ?> · <?= e($r['payment_status'] === 'paid' ? 'Paid' : 'Unpaid') ?></p>
-                <?php if ($r['payment_status'] === 'pending' && ($r['payment_provider'] ?? '') === 'cashfree'): ?>
+                <p><?= e($r['fee_description']) ?> · INR <?= e(number_format($r['fee_paise']/100, 2)) ?> · <?= e($paymentLabel) ?></p>
+                <?php if (!empty($r['receipt_available'])): ?>
+                    <a class="btn btn-outline" href="/account/therapy/<?= e(rawurlencode($r['id'])) ?>/receipt"><?= !empty($r['test_payment']) ? 'View test receipt' : 'View payment receipt' ?></a>
+                <?php endif; ?>
+                <?php if ($pending): ?>
+                    <p>If you were charged, check the status and <a href="/contact">contact our team</a> if it is still pending. Do not pay again.</p>
                     <form method="post" action="/account/therapy/<?= e(rawurlencode($r['id'])) ?>/verify">
                         <input type="hidden" name="_csrf" value="<?= e($_SESSION['csrf_token']) ?>">
                         <button type="submit" class="btn">Check payment status</button>
@@ -39,7 +52,7 @@
                             <small id="payment-note-<?= e($r['id']) ?>">We share this number with Cashfree to process your payment.</small>
                         </div>
                     <?php endif; ?>
-                    <button type="submit" class="btn btn-primary">Continue to payment</button>
+                    <button type="submit" class="btn btn-primary"><?= $pending ? 'Resume checkout' : 'Continue to payment' ?></button>
                 </form>
                 <?php endif; ?>
                 <?php endif; ?>

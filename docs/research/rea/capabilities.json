@@ -3748,6 +3748,19 @@
         "a2ui-01"
       ],
       "summary": "Grouped the owner workspace by task and raised Enterprise Agent beside Dashboard. Native disclosures, keyboard finder ordering, mobile focus, optional modules, responsive controls and all static destinations are exercised by tests/browser/admin-navigation.cjs. No new abilities or server pagination inferred."
+    },
+    {
+      "id": "199-service-acknowledgement",
+      "date": "2026-12-22",
+      "issues": [
+        199,
+        63
+      ],
+      "components": [
+        "service-07",
+        "service-06"
+      ],
+      "summary": "Private printable capture receipt, distinct payment and schedule states and same-order resume. Browser checkout mode exercises the real router with a local SDK, provider and loopback storage. Full live capture and delivery remain open."
     }
   ]
 }

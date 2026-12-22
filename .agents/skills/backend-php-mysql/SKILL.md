@@ -92,3 +92,13 @@ When checking chat prices, test the same question on both surfaces. Compare
 the retrieved amount and currency, rendered answer and A2UI metric. Include
 a separate programme price in the test. Distinguish a retrieved fact mismatch
 from provider timeouts and failed attempts using the owner diagnostics.
+
+### Service payments and receipts
+
+Run `node tests/browser/cashfree-settings.cjs checkout` for the loopback
+order, SDK and signed webhook rehearsal. Also run the `customer`, `cash` and
+`campaign` modes for ownership, write-only credentials and fee controls.
+Keep the customer session and capture checks server-side. A browser return
+or a paid label alone cannot authorize a receipt. Protect against duplicate
+capture, a changed amount, and exposure of clinical answers and provider IDs.
+Record merchant connectivity, live settlement and inbox delivery separately.

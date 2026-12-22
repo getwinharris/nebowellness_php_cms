@@ -2121,7 +2121,8 @@ nav a:hover { color: var(--color-maroon); }
 .invoice-totals small { color: var(--color-text-muted); }
 .invoice-sheet .invoice-guide[hidden] { display: none; }
 @media print {
-    body:has(.invoice-page) :is(.site-header, .site-footer, .support-fab, .account-feedback, .account-nav, .no-print, #toast-container) { display: none; }
+    body:has(.invoice-page) > :not(main),
+    .invoice-page :is(.account-nav, .no-print), body:has(.invoice-page) .account-feedback { display: none !important; }
     .account-layout.invoice-page { display: block; margin: 0; padding: 0; }
     .invoice-page .invoice-sheet { border: none; padding: 0; box-shadow: none; }
     .invoice-sheet .table-wrap { overflow: visible; }
