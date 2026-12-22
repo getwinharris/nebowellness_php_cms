@@ -3328,6 +3328,21 @@
         "mcp-02"
       ],
       "summary": "Isolate CLI validation from operator configuration and protect direct PHP test runs. Move the OpenAPI no-store header to the controller so contract rendering does not emit warnings. Check fresh source imports without credentials and document initial revision requirements and payment verification."
+    },
+    {
+      "id": "82-support-published-directory",
+      "date": "2026-12-22",
+      "issues": [
+        82,
+        128,
+        167
+      ],
+      "components": [
+        "a2ui-01",
+        "a2ui-05",
+        "a2ui-06"
+      ],
+      "summary": "Separate explicit, anonymous public directory reads from Support inference and ticket submission. Preserve drafts and retry identity, explain conflicts and reject unavailable replies. Verify with tests/browser/support-directory.cjs, tests/support-chat.test.cjs and the existing public GET contract. Actual provider reliability remains a separate acceptance check."
     }
   ]
 }

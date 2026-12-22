@@ -534,3 +534,13 @@ records a readable surface with wrapping sources. Keep save consent beside
 the sharing explanation and show the recorded archive result separately
 from ticket delivery. Enter adds a line. Control or Command with Enter sends
 the question. Escape returns focus to the launcher.
+
+### Support during provider outages
+
+Keep the automated assistant and the published directory distinct. Display
+the directory in the conversation area so it can scroll independently of
+the composer. A visitor can inspect published programmes, fees or team
+profiles before asking a question and after a failed request. Give the
+selected topic an expanded state, keep source links visible, and preserve
+drafts when switching topics. Only label a message Retry when the identical
+failed question can be resubmitted. Never replace a user edit with a starter.

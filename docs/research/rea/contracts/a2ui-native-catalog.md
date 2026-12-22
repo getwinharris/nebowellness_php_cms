@@ -95,3 +95,25 @@ Run `node --test tests/support-chat.test.cjs tests/a2ui-catalog.test.cjs`
 for keyboard behavior, retry identity, source filtering, archive results
 and renderer validation. Provider inference, ticket delivery and archive
 persistence require their own verified endpoints.
+
+### Published information during outages
+
+Support offers explicit programme, fee and team lookups using the existing
+[public read operations](webmcp-published-reads.md). The native
+`rea-wp-interactivity-api` and `rea-wp-rest-api` adaptations keep the enabled
+topics in the server template. The browser manages expansion, pending requests,
+retries and cancellation. The public ability registry enforces publication and
+module access on each request. This is ordinary site navigation and grants no
+renderer, provider or write permissions.
+
+Only a click or keyboard activation starts a lookup. The selected read omits
+credentials, referrer and query text, rejects redirects and renders bounded
+literal fields plus approved local paths. Switching topics, sending a request
+or clearing chat discards the previous read. An unavailable response stays
+visible as an error. Directory results never become chat turns, provider
+evidence, tickets or payment offers. An unchanged failed message may reuse
+its turn for retry. A typed or edited draft cannot be replaced by a suggestion.
+
+Exercise `tests/browser/support-directory.cjs` with isolated fixtures,
+including invalid destinations, disabled campaigns, stale responses and
+failure recovery. Test provider retrieval and the directory independently.
