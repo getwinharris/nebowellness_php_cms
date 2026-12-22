@@ -2380,10 +2380,11 @@
       "title": "Durable execution journal",
       "status": "partial",
       "acceptance": "Append start/step/call/result/end milestones and recover interrupted turns.",
-      "finding": "Private final-event archive exists; full incremental journal absent.",
+      "finding": "Versioned private JSON archive for new conversations, atomic append-preserving snapshots, correlated turn/trace replay deduplication and legacy v1 compatibility. Request-start/step checkpoints and interrupted inference recovery remain absent. Failed authorized v2 archive retries freeze the original event scope on accepted-turn replay, without repeating inference or including newer unshared messages.",
       "issues": [
         134,
-        128
+        128,
+        192
       ],
       "references": [
         {
@@ -2399,9 +2400,22 @@
         {
           "path": "app/Services/AgentSessionService.php",
           "anchor": "function persist("
+        },
+        {
+          "path": "app/Services/PrivateAgentJournalStore.php",
+          "anchor": "public function persist("
         }
       ],
-      "tests": [],
+      "tests": [
+        {
+          "path": "tests/private-agent-journal.test.cjs",
+          "anchor": "private JSON journals are atomic"
+        },
+        {
+          "path": "tests/agent-session.test.cjs",
+          "anchor": "Force a real filesystem failure"
+        }
+      ],
       "production": null
     },
     {
@@ -2497,9 +2511,10 @@
       "title": "Private history and CRM projections",
       "status": "partial",
       "acceptance": "Owner-only bounded history, export, notes, retention and owner live acceptance.",
-      "finding": "Session archive and CRM exist; authenticated acceptance pending.",
+      "finding": "Private file-backed new transcripts, bounded owner metadata/export and explicit expired-file cleanup; historical remoteDB transcripts retained and source outages distinguished. Both actual agent fixtures and loopback legacy read tested; authenticated hosted acceptance remains pending. Retention and recent ordering validate stored timestamps independently of restored filesystem mtime; large inventory scans fail explicitly at bounded budget.",
       "issues": [
-        134
+        134,
+        192
       ],
       "references": [
         {
@@ -2515,12 +2530,20 @@
         {
           "path": "app/Services/AgentSessionService.php",
           "anchor": "function get("
+        },
+        {
+          "path": "app/Services/PrivateAgentJournalStore.php",
+          "anchor": "public function persist("
         }
       ],
       "tests": [
         {
           "path": "tests/crm-integration.php",
           "anchor": "Durable session readback"
+        },
+        {
+          "path": "tests/private-agent-journal.test.cjs",
+          "anchor": "private JSON journals are atomic"
         }
       ],
       "production": null
@@ -2562,11 +2585,12 @@
       "title": "Task budget and interrupted recovery",
       "status": "partial",
       "acceptance": "Bounded loop, durable cancellation/checkpoints and safe resume.",
-      "finding": "Round/deadline bounds exist; persistent task recovery missing.",
+      "finding": "Round and deadline bounds exist. Accepted-turn replay can retry a failed private archive write without new inference. A rollback starts a fresh conversation for file-backed sessions. Durable task checkpoints, cancellation and interrupted inference recovery remain missing.",
       "issues": [
         82,
         134,
-        128
+        128,
+        192
       ],
       "references": [
         {
@@ -2578,9 +2602,26 @@
         {
           "path": "app/Services/AiClient.php",
           "anchor": "tool execution budget exhausted"
+        },
+        {
+          "path": "app/Services/AgentConversation.php",
+          "anchor": "function archiveRetrySnapshot("
+        },
+        {
+          "path": "app/Controllers/BaseController.php",
+          "anchor": "$chat->archiveRetrySnapshot($turnId)"
         }
       ],
-      "tests": [],
+      "tests": [
+        {
+          "path": "tests/agent-session.test.cjs",
+          "anchor": "Force a real filesystem failure"
+        },
+        {
+          "path": "tests/private-agent-journal.test.cjs",
+          "anchor": "new sessions cannot be resumed"
+        }
+      ],
       "production": null
     }
   ],
@@ -3063,6 +3104,71 @@
         "cms-04"
       ],
       "summary": "Review fixes in AdminController, BlogRevisionStore, blog-image and assets/blog-editor.js. Isolate campaign and blog module guards, publish new files without replacing existing bytes, and reset create-only fields. tests/blog-revision.test.cjs and tests/browser/blog-revisions.cjs cover collisions and edit cancellation. No coverage promotion or hosted write claim."
+    },
+    {
+      "id": "192-private-agent-journals",
+      "date": "2026-11-27",
+      "issues": [
+        192,
+        134,
+        186
+      ],
+      "components": [
+        "harness-05",
+        "harness-08"
+      ],
+      "summary": "Private v2 JSON archive outside document root for newly started authorized conversations; bounded event projection, identity binding, lock/atomic write, replay deduplication, expiry and explicit file-only cleanup. Existing in-flight v1 archives retain authority until reset; historic remoteDB records are neither copied nor deleted. Both real chat fixture paths and legacy remoteDB wire contract tested; no local database server. Hosted write permissions, authenticated owner acceptance and incremental interrupted-turn checkpoints remain separate; no coverage promotion."
+    },
+    {
+      "id": "192-journal-replay-recovery",
+      "date": "2026-11-27",
+      "issues": [
+        192,
+        134
+      ],
+      "components": [
+        "harness-05"
+      ],
+      "summary": "Resolve PR #193 review: cached turns preserve archive status; authorized failed persistence retries on replay without provider calls or new sharing permission. Both real route fixtures reproduce unsafe directory mode, failed replay, restored permission, exactly one archived turn and stable saved replay. No new database or production mutation."
+    },
+    {
+      "id": "192-journal-replay-consent-fence",
+      "date": "2026-11-27",
+      "issues": [
+        192,
+        134
+      ],
+      "components": [
+        "harness-05",
+        "harness-08"
+      ],
+      "summary": "Self-review narrowed archive retry to the exact originally authorized v2 event references, retained within the bounded replay window. Later unshared Support turns cannot be archived by a failed older retry; v1 full-record retry is disabled to avoid overwriting subsequent remoteDB state. Existing failure status remains visible. Real chat route regression added."
+    },
+    {
+      "id": "192-journal-retention-timestamps",
+      "date": "2026-11-27",
+      "issues": [
+        192,
+        134
+      ],
+      "components": [
+        "harness-08"
+      ],
+      "summary": "Address Codex review: private journal listing and confirmed cleanup classify records by validated updated_at rather than filesystem mtime, including restored backups. Candidate scan is bounded and completes before cleanup deletes any; expired copied record and current backdated-mtime fixture verify behavior. Very large inventory pagination remains separate."
+    },
+    {
+      "id": "192-journal-cleanup-rollback",
+      "date": "2026-12-22",
+      "issues": [
+        192,
+        134
+      ],
+      "components": [
+        "harness-05",
+        "harness-08",
+        "harness-10"
+      ],
+      "summary": "Separate the PHP session format for new file-backed conversations so a pre-file rollback cannot rearchive their messages in remoteDB. Preserve active v1 identity. Audit the actual removal count and completion flag after a partially failed owner cleanup. Synthetic route coverage includes authorization, confirmation, CSRF, interruption and retry. No coverage promotion, remote deletion or claim of hosted acceptance."
     }
   ]
 }
