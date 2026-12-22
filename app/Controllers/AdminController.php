@@ -262,7 +262,23 @@ final class AdminController extends BaseController {
         $this->flash('Campaign page deleted.', 'info');
         $this->redirect('/admin/campaigns');
     }
-    public function settings(): void{$this->render('admin/settings',['pageTitle' => 'Settings', 'title' => 'Site Settings', 'settings'=>(new SettingsService())->public(), 'adminCredentials'=>(new EnvService())->adminCredentials()]);}
+    public function settings(): void {
+        // All three guarded forms must hash the same full row as the write path.
+        // The public projection deliberately omits private menu drafts.
+        $this->render('admin/settings', [
+            'pageTitle'=>'Settings', 'title'=>'Site Settings',
+            'settings'=>(new SettingsService())->admin(),
+            'adminCredentials'=>(new EnvService())->adminCredentials(),
+        ]);
+    }
+
+    private function redirectToSection(string $path, string $section): never {
+        // Fragments are not sent back to PHP. Keep the message beside the form
+        // after the redirect, including when browser scripts are unavailable.
+        if (is_array($_SESSION['flash'] ?? null)) $_SESSION['flash']['section'] = $section;
+        $this->redirect($path . '#' . $section);
+    }
+
     public function saveSettings(): void{
         // The settings page posts several independent forms to this one action, so only
         // apply the fields actually submitted. Defaulting absent keys would blank out
@@ -275,7 +291,7 @@ final class AdminController extends BaseController {
                 $this->flash('Consultation catalogue saved.','success');
             } catch (\InvalidArgumentException | \DomainException $error) { $this->flash($error->getMessage(),'error'); }
             catch (\Throwable) { $this->flash('Could not save the consultation catalogue.','error'); }
-            $this->redirect('/admin/settings#consultation-catalogue');
+            $this->redirectToSection('/admin/settings', 'consultation-catalogue');
         }
         if (array_key_exists('clinic_phones', $_POST) || array_key_exists('clinic_whatsapp', $_POST) || array_key_exists('support_whatsapp', $_POST)) {
             try {
@@ -284,7 +300,7 @@ final class AdminController extends BaseController {
                 $this->flash('Contact channels saved.','success');
             } catch (\InvalidArgumentException | \DomainException $error) { $this->flash($error->getMessage(),'error'); }
             catch (\Throwable) { $this->flash('Could not save contact channels.','error'); }
-            $this->redirect('/admin/settings');
+            $this->redirectToSection('/admin/settings', 'contact-channels');
         }
         if (array_key_exists('foundation_customers_min', $_POST)) {
             try {
@@ -655,7 +671,6 @@ final class AdminController extends BaseController {
     private function saveNavigation(): never {
         $action = is_string($_POST['navigation_action']??null) ? $_POST['navigation_action'] : '';
         $revision = is_string($_POST['navigation_revision']??null) ? $_POST['navigation_revision'] : '';
-        $target = '/admin/site-profile#site-navigation';
         try {
             if (array_key_exists('profile_action',$_POST)) throw new \InvalidArgumentException('Save one change at a time.');
             $input = null;
@@ -672,11 +687,11 @@ final class AdminController extends BaseController {
             (new \App\Services\SiteNavigationService())->save($action,$revision,$input);
         } catch (\DomainException | \InvalidArgumentException $error) {
             $this->flash($error->getMessage(),'error');
-            $this->redirect($target);
+            $this->redirectToSection('/admin/site-profile', 'site-navigation');
         } catch (\Throwable $error) {
             error_log('Menu write unavailable: '.get_class($error));
             $this->flash('Menu change could not be confirmed. Reload before trying again.','error');
-            $this->redirect($target);
+            $this->redirectToSection('/admin/site-profile', 'site-navigation');
         }
         try { (new AuditLogService())->record($action,'site-navigation','primary'); }
         catch (\Throwable) { error_log('Menu audit unavailable after confirmed save'); }
@@ -686,7 +701,7 @@ final class AdminController extends BaseController {
             'discard'=>'Menu draft discarded.',
             'restore'=>'Previous menu restored.',
         },'success');
-        $this->redirect($target);
+        $this->redirectToSection('/admin/site-profile', 'site-navigation');
     }
 
     public function saveSiteProfile(): void{

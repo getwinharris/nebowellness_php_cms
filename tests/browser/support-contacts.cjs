@@ -6,6 +6,9 @@ module.exports = async function supportContacts({browser, p, base, owner, width,
     const path = '/admin/settings', endpoint = path + '/save';
     const a = '+12025550101', b = '+12025550102', c = '+12025550103', phone = '+12025550104';
     const record = () => db.settings.app_settings;
+    const menu = {version: 1, draft: [{key:'home',label:'Private draft label',group:'',visible:true,footer:false}],
+        published:null, previous:null, can_restore:false};
+    record().site_navigation = structuredClone(menu);
     const picker = '#support-whatsapp', channels = '#clinic-whatsapp', form = '#contact-channels form';
     const read = page => page.locator(form).evaluate(el => Object.fromEntries(new FormData(el)));
     const load = async (page, selected) => {
@@ -27,6 +30,8 @@ module.exports = async function supportContacts({browser, p, base, owner, width,
         assert.equal(record().support_whatsapp, expected);
         assert.deepEqual(record().clinic_phones, [phone]);
         assert.equal(record().module_blog, '1');
+        assert.deepEqual(record().site_navigation, menu);
+        assert.ok(!(await page.content()).includes('Private draft label'));
         assert.equal(await page.inputValue(picker), expected);
     };
     const reject = async fields => {
@@ -131,16 +136,32 @@ module.exports = async function supportContacts({browser, p, base, owner, width,
     const native = await context.newPage();
     native.on('pageerror', e => errors.push(e.message));
     await load(native, '');
+    const before = writes();
+    await native.selectOption(picker, a);
+    await native.fill(channels, b);
+    await Promise.all([native.waitForEvent('load'), native.locator(form + ' button[type=submit]').click()]);
+    assert.match(await native.locator('#contact-channels [role=alert]').innerText(), /listed WhatsApp/);
+    assert.equal(writes(), before);
     await native.selectOption(picker, a);
     await save(native, a);
+    assert.equal(await native.locator('#contact-channels [role=status].flash').innerText(), 'Contact channels saved.');
     await native.selectOption(picker, '');
     await native.fill(channels, b);
     await save(native, '');
     assert.deepEqual(record().clinic_whatsapp, [b]);
+    stage('guarded settings share the canonical revision with the private menu');
+    await native.fill('#fee-shared-inclusions', 'Synthetic consultation');
+    await Promise.all([native.waitForEvent('load'), native.getByRole('button',{name:'Save general inclusions'}).click()]);
+    assert.deepEqual(record().consultation_inclusions, ['Synthetic consultation']);
+    assert.equal(await native.locator('#consultation-catalogue .flash').innerText(), 'Consultation catalogue saved.');
+    await native.fill('#foundation-customers-min', '42');
+    await Promise.all([native.waitForEvent('load'), native.getByRole('button',{name:'Save Foundation figure'}).click()]);
+    assert.equal(record().foundation_customers_min, 42);
+    assert.deepEqual(record().site_navigation, menu);
     await context.close();
     const events = Object.values(db.audit_events || {});
-    assert.equal(events.filter(e=>e.event==='settings.save').length,4);
+    assert.equal(events.filter(e=>e.event==='settings.save').length,6);
     assert.equal(events.filter(e=>e.event==='agent.run').length,2);
-    assert.equal(events.length,6);
+    assert.equal(events.length,8);
     console.log(width, 'PASS owner Support destination, keyboard, mobile layout, no-JS, removal, explicit off and revision guards');
 };

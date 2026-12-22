@@ -3427,6 +3427,19 @@
         "a2ui-06"
       ],
       "summary": "Give the owner a Support-specific contact choice. Validate the approved topic and destination on explicit continuation, with a local review and a contact fallback. Test real loopback settings, permission and click checks in tests/browser/support-contacts.cjs and intercepted browser navigation in tests/browser/support-handoff.cjs. Native chat actions do not add model function RPC or confirm message delivery."
+    },
+    {
+      "id": "125-menu-settings-revisions",
+      "date": "2026-12-22",
+      "issues": [
+        125,
+        128
+      ],
+      "components": [
+        "cms-07",
+        "cms-11"
+      ],
+      "summary": "Use the canonical owner settings snapshot for revision checks across contact channels, consultation fees and the Foundation figure. Keep private navigation out of public form fields. Render section feedback even without scripts. Exercise drafts, saves, stale revisions and native validation in tests/browser/support-contacts.cjs. No scope or coverage change."
     }
   ]
 }

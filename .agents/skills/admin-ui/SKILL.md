@@ -177,3 +177,10 @@ For contact changes, check the saved Support choice by value after a
 reorder. Test unlisted, removed and disabled numbers, stale forms and
 native no-script saves with the isolated handoff browser scenario.
 Keep telephone and public WhatsApp visibility independent of Support.
+
+For settings that share a row, exercise a complete admin snapshot with an
+unpublished menu draft. Hash the canonical record before projecting fields
+for display. Run `node tests/browser/cashfree-settings.cjs handoff` to verify
+that contact, fee and Foundation saves preserve the draft and reject stale
+edits. Check validation and success beside the redirected section without
+JavaScript and a single toast when scripts load.

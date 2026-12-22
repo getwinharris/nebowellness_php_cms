@@ -96,3 +96,14 @@ Run tests/run.php and the isolated browser command
 CSRF, group ordering, page and team dependencies, published links, footer
 visibility, native no-script disclosure, confirmation and rollback. A real
 site can exercise unsaved controls without replacing the published menu.
+
+### Saving other settings while a menu draft exists
+
+The signed-in Settings editor hashes the full admin snapshot, including
+private navigation state. Contact channels, consultation fees and the
+Foundation figure compare that revision before writing only their own fields.
+A concurrent change still requires a reload. Keep the draft out of public
+settings and rendered form fields. The owner receives an inline result at
+the redirected section even when scripts cannot run. The deferred feedback
+script upgrades it to one toast. Run the handoff browser suite with a menu
+draft present and verify the original navigation record after each save.
