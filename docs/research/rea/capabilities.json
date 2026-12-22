@@ -3182,6 +3182,19 @@
         "service-01"
       ],
       "summary": "Apply rea-wp-patterns to existing public home programme artwork and Workplace wellness. views/partials/care-icon.php uses the service area and published slug without changing persisted data. tests/run.php verifies distinct icons, fallback and two remaining figures. Synthetic browser checks cover 375, 390, 743, 744 and desktop. No coverage change or owner content migration."
+    },
+    {
+      "id": "85-owner-workspace-navigation",
+      "date": "2026-12-22",
+      "issues": [
+        85,
+        121
+      ],
+      "components": [
+        "cms-07",
+        "cms-12"
+      ],
+      "summary": "views/layouts/admin.php, dashboard, media and assets/admin-navigation.js use exact current paths, gated destinations and accessible narrow controls. tests/run.php checks routed destinations and retired links. Synthetic Chromium covered owner GET pages and media states. No media removal, permission change, persistence or capability promotion."
     }
   ]
 }

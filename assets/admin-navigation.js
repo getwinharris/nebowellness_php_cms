@@ -17,7 +17,7 @@
     function adaptGroups() {
         groups.forEach((button) => {
             const submenu = document.getElementById(button.getAttribute('aria-controls'));
-            setGroup(button, !mobile.matches || Boolean(submenu?.querySelector('.active')));
+            setGroup(button, !mobile.matches || Boolean(submenu?.querySelector('[aria-current="page"]')));
         });
     }
     function setOpen(open) {
@@ -26,14 +26,17 @@
         toggle.setAttribute('aria-expanded', String(open));
         main.inert = open;
         sidebar.inert = mobile.matches && !open;
-        if (open) (sidebar.querySelector('a.active') || close).focus();
+        if (open) {
+            const active = sidebar.querySelector('[aria-current="page"]');
+            (active?.getClientRects().length ? active : close).focus();
+        }
         else if (mobile.matches && hadFocus) toggle.focus();
     }
 
     groups.forEach((button) => {
         button.addEventListener('click', () => setGroup(button, button.getAttribute('aria-expanded') !== 'true', true));
     });
-    sidebar.querySelectorAll('a.active').forEach((link) => link.setAttribute('aria-current', 'page'));
+    sidebar.dataset.enhanced = 'true';
     toggle.addEventListener('click', () => setOpen(true));
     close.addEventListener('click', (event) => {
         event.preventDefault();
@@ -60,8 +63,10 @@
         }
     });
     mobile.addEventListener('change', () => {
+        const toggleFocused = document.activeElement === toggle;
         setOpen(false);
         adaptGroups();
+        if (!mobile.matches && toggleFocused) (sidebar.querySelector('[aria-current="page"]') || sidebar.querySelector('a.admin-nav-top')).focus();
     });
     adaptGroups();
     sidebar.inert = mobile.matches;

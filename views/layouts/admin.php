@@ -1,6 +1,9 @@
 <?php $_SESSION['csrf_token'] ??= bin2hex(random_bytes(16)); $csrf = $_SESSION['csrf_token'];
 $__modules = (new \App\Services\SettingsService())->modules();
-$__profile=(new \App\Services\SiteProfileService())->published(); ?>
+$__profile=(new \App\Services\SiteProfileService())->published();
+$__path = rtrim((string)parse_url($_SERVER['REQUEST_URI'] ?? '/admin', PHP_URL_PATH), '/');
+$__active = static fn(string $path): string => $__path === $path ? ' class="active" aria-current="page"' : '';
+?>
 <!doctype html>
 <html lang="en">
 <head>
@@ -32,48 +35,52 @@ $__profile=(new \App\Services\SiteProfileService())->published(); ?>
             <small>Admin Panel</small>
         </div>
         <a class="admin-nav-close" href="#main-content" data-admin-menu-close>Close navigation</a>
-        <nav aria-label="Clinic administration" class="admin-sidebar__nav" id="admin-nav">
-            <a href="/admin" class="admin-nav-top <?= ($_SERVER['REQUEST_URI'] === '/admin' ? 'active' : '') ?>">
+        <nav aria-label="Administration" class="admin-sidebar__nav" id="admin-nav">
+            <a href="/admin" class="admin-nav-top"<?= $__path === '/admin' ? ' aria-current="page"' : '' ?>>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
                 Dashboard
             </a>
             <button type="button" class="admin-nav-toggle" aria-controls="menu-clinic" aria-expanded="true">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 000 20 14.5 14.5 0 000-20"/><path d="M2 12h20"/></svg>
-                Clinic
+                Services
                 <svg class="admin-nav-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
             </button>
             <div class="admin-submenu" id="menu-clinic">
-                <a href="/admin/consultants" class="<?= (strpos($_SERVER['REQUEST_URI'], '/admin/consultants') === 0 ? 'active' : '') ?>">Consultants</a>
-                <a href="/admin/appointments" class="<?= (strpos($_SERVER['REQUEST_URI'], '/admin/appointments') === 0 ? 'active' : '') ?>">Sessions</a>
-                <a href="/admin/consultation-analytics" class="<?= (strpos($_SERVER['REQUEST_URI'], '/admin/consultation-analytics') === 0 ? 'active' : '') ?>">Analytics</a>
+                <a href="/admin/consultants"<?= $__active('/admin/consultants') ?>>Consultants</a>
+                <a href="/admin/appointments"<?= $__active('/admin/appointments') ?>>Sessions</a>
+                <a href="/admin/consultation-analytics"<?= $__active('/admin/consultation-analytics') ?>>Session analytics</a>
+                <a href="/admin/search-performance"<?= $__active('/admin/search-performance') ?>>Search performance</a>
+                <a href="/admin/pagespeed"<?= $__active('/admin/pagespeed') ?>>PageSpeed Insights</a>
             </div>
             <button type="button" class="admin-nav-toggle" aria-controls="menu-content" aria-expanded="true"><?php $careIcon='program'; require __DIR__.'/../partials/care-icon.php'; ?> Content <svg class="admin-nav-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></button>
-            <div class="admin-submenu" id="menu-content"><a href="/admin/pages" class="<?= str_starts_with($_SERVER['REQUEST_URI'], '/admin/pages')?'active':'' ?>">Pages</a><?php if ($__modules['blog']): ?><a href="/admin/blog" class="<?= (strpos($_SERVER['REQUEST_URI'], '/admin/blog') === 0 ? 'active' : '') ?>">Blog</a><?php endif; ?><?php if ($__modules['campaigns']): ?><a href="/admin/campaigns" class="<?= (strpos($_SERVER['REQUEST_URI'], '/admin/campaigns') === 0 ? 'active' : '') ?>">Campaign Pages</a><?php endif; ?></div>
-            <?php if ($__modules['shop']): ?><button type="button" class="admin-nav-toggle" aria-controls="menu-commerce" aria-expanded="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
-                Commerce
-                <svg class="admin-nav-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
-            </button>
-            <div class="admin-submenu" id="menu-commerce">
-                <a href="/admin/products" class="<?= (strpos($_SERVER['REQUEST_URI'], '/admin/products') === 0 ? 'active' : '') ?>">Products</a>
-                <a href="/admin/categories" class="<?= (strpos($_SERVER['REQUEST_URI'], '/admin/categories') === 0 ? 'active' : '') ?>">Categories</a>
-                <a href="/admin/coupons" class="<?= (strpos($_SERVER['REQUEST_URI'], '/admin/coupons') === 0 ? 'active' : '') ?>">Coupons</a>
-                <a href="/admin/orders" class="<?= (strpos($_SERVER['REQUEST_URI'], '/admin/orders') === 0 ? 'active' : '') ?>">Orders</a>
-                <a href="/admin/shipping" class="<?= (strpos($_SERVER['REQUEST_URI'], '/admin/shipping') === 0 ? 'active' : '') ?>">Shipping</a>
-                <a href="/admin/tax-report" class="<?= (strpos($_SERVER['REQUEST_URI'], '/admin/tax-report') === 0 ? 'active' : '') ?>">Tax Report</a>
+            <div class="admin-submenu" id="menu-content">
+                <a href="/admin/pages"<?= $__active('/admin/pages') ?>>Pages</a>
+                <?php if ($__modules['blog']): ?>
+                <a href="/admin/blog"<?= $__active('/admin/blog') ?>>Blog</a>
+                <?php endif; ?>
+                <?php if ($__modules['campaigns']): ?>
+                <a href="/admin/campaigns"<?= $__active('/admin/campaigns') ?>>Campaign Pages</a>
+                <?php endif; ?>
             </div>
-            <?php endif; ?>
             <button type="button" class="admin-nav-toggle" aria-controls="menu-enquiries" aria-expanded="true"><?php $careIcon='message'; require __DIR__.'/../partials/care-icon.php'; ?> Enquiries <svg class="admin-nav-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></button>
-            <div class="admin-submenu" id="menu-enquiries"><a href="/admin/customers" class="<?= str_starts_with($_SERVER['REQUEST_URI'], '/admin/customers')?'active':'' ?>">Customers</a><a href="/admin/agent-sessions" class="<?= str_starts_with($_SERVER['REQUEST_URI'], '/admin/agent-sessions')?'active':'' ?>">Agent sessions</a><a href="/admin/contact-submissions" class="<?= (strpos($_SERVER['REQUEST_URI'], '/admin/contact-submissions') === 0 ? 'active' : '') ?>">Contacts</a><a href="/admin/therapy" class="<?= str_starts_with($_SERVER['REQUEST_URI'], '/admin/therapy') ? 'active' : '' ?>">Therapy requests</a><a href="/admin/support-tickets" class="<?= (strpos($_SERVER['REQUEST_URI'], '/admin/support-tickets') === 0 ? 'active' : '') ?>">Support</a><a href="/admin/email-inbox" class="<?= (strpos($_SERVER['REQUEST_URI'], '/admin/email-inbox') === 0 ? 'active' : '') ?>">Email Inbox</a><a href="/admin/email-outbox" class="<?= (strpos($_SERVER['REQUEST_URI'], '/admin/email-outbox') === 0 ? 'active' : '') ?>">Email Outbox</a></div>
+            <div class="admin-submenu" id="menu-enquiries">
+                <a href="/admin/customers"<?= $__active('/admin/customers') ?>>Customers</a>
+                <a href="/admin/agent-sessions"<?= $__active('/admin/agent-sessions') ?>>Agent sessions</a>
+                <a href="/admin/contact-submissions"<?= $__active('/admin/contact-submissions') ?>>Contacts</a>
+                <a href="/admin/therapy"<?= $__active('/admin/therapy') ?>>Therapy requests</a>
+                <a href="/admin/support-tickets"<?= $__active('/admin/support-tickets') ?>>Support</a>
+                <a href="/admin/email-inbox"<?= $__active('/admin/email-inbox') ?>>Email Inbox</a>
+                <a href="/admin/email-outbox"<?= $__active('/admin/email-outbox') ?>>Email Outbox</a>
+            </div>
             <button type="button" class="admin-nav-toggle" aria-controls="menu-appearance" aria-expanded="true">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
                 Appearance
                 <svg class="admin-nav-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
             </button>
             <div class="admin-submenu" id="menu-appearance">
-                <a href="/admin/media" class="<?= (strpos($_SERVER['REQUEST_URI'], '/admin/media') === 0 ? 'active' : '') ?>">Media Library</a>
-                <a href="/admin/site-profile" class="<?= str_starts_with($_SERVER['REQUEST_URI'], '/admin/site-profile')?'active':'' ?>">Site profile</a>
-                <a href="/admin/appearance" class="<?= (strpos($_SERVER['REQUEST_URI'], '/admin/appearance') === 0 ? 'active' : '') ?>">Logo & Favicon</a>
+                <a href="/admin/media"<?= $__active('/admin/media') ?>>Media Library</a>
+                <a href="/admin/site-profile"<?= $__active('/admin/site-profile') ?>>Site profile</a>
+                <a href="/admin/appearance"<?= $__active('/admin/appearance') ?>>Logo & Favicon</a>
             </div>
             <button type="button" class="admin-nav-toggle" aria-controls="menu-settings" aria-expanded="true">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
@@ -81,9 +88,9 @@ $__profile=(new \App\Services\SiteProfileService())->published(); ?>
                 <svg class="admin-nav-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
             </button>
             <div class="admin-submenu" id="menu-settings">
-                <a href="/admin/integrations" class="<?= (strpos($_SERVER['REQUEST_URI'], '/admin/integrations') === 0 ? 'active' : '') ?>">Integrations</a>
-                <a href="/admin/agent" class="<?= (strpos($_SERVER['REQUEST_URI'], '/admin/agent') === 0 ? 'active' : '') ?>">Enterprise Agent</a>
-                <a href="/admin/settings" class="<?= (strpos($_SERVER['REQUEST_URI'], '/admin/settings') === 0 ? 'active' : '') ?>">Site Settings</a>
+                <a href="/admin/integrations"<?= $__active('/admin/integrations') ?>>Integrations</a>
+                <a href="/admin/agent"<?= $__active('/admin/agent') ?>>Enterprise Agent</a>
+                <a href="/admin/settings"<?= $__active('/admin/settings') ?>>Site Settings</a>
             </div>
         </nav>
         <div class="admin-sidebar__footer">
@@ -109,7 +116,7 @@ $__profile=(new \App\Services\SiteProfileService())->published(); ?>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>
             <span>Find a module</span>
         </button>
-                <a href="/" class="btn btn-sm btn-ghost" target="_blank">
+                <a href="/" class="btn btn-sm btn-ghost" target="_blank" rel="noopener" aria-label="View site in a new tab">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
                     View Site
                 </a>
@@ -119,17 +126,16 @@ $__profile=(new \App\Services\SiteProfileService())->published(); ?>
                 </a>
             </div>
         </div>
+        <?php if ($__path !== '/admin'): ?>
         <nav aria-label="Breadcrumb" class="admin-breadcrumb">
             <a href="/admin">Dashboard</a>
             <?php
-            $__path = parse_url($_SERVER['REQUEST_URI'] ?? '/admin', PHP_URL_PATH);
             $__segments = array_values(array_filter(explode('/', $__path)));
             $__crumb = '/admin';
             $__labelMap = [
-                'products'=>'Products','categories'=>'Categories','coupons'=>'Coupons',
-                'orders'=>'Orders','shipping'=>'Shipping','tax-report'=>'Tax Report','consultants'=>'Consultants',
+                'consultants'=>'Consultants',
                 'appointments'=>'Sessions','therapy'=>'Therapy requests','agent'=>'Enterprise Agent','search-performance'=>'Search performance','pagespeed'=>'PageSpeed Insights',
-                'consultation-analytics'=>'Analytics','campaigns'=>'Campaign Pages',
+                'consultation-analytics'=>'Session analytics','campaigns'=>'Campaign Pages',
                 'settings'=>'Site Settings','integrations'=>'Integrations',
                 'backups'=>'Backups','audit-log'=>'Audit Log',
                 'contact-submissions'=>'Contacts','support-tickets'=>'Support',
@@ -150,6 +156,7 @@ $__profile=(new \App\Services\SiteProfileService())->published(); ?>
                     <a href="<?= e($__crumb) ?>"><?= e($__label) ?></a>
             <?php endif; endforeach; ?>
         </nav>
+        <?php endif; ?>
         <div class="admin-body">
         <?php
         $__flash = $_SESSION['flash'] ?? null;

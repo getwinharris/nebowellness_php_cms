@@ -1786,7 +1786,7 @@ $tests['both chat surfaces share accessible bounded request status'] = function 
     assertTrue(str_contains($css, '.ai-request-status summary:focus-visible') && str_contains($css, 'prefers-reduced-motion'), 'Status needs focus and reduced-motion behavior');
     $controller = file_get_contents(app_path('app/Controllers/AdminController.php'));
     assertTrue(str_contains($controller, "'The model could not answer.") && str_contains($controller, "'missing'=>\$attachments['missing']],502"), 'Provider failures must return safe guidance with a non-success status');
-    assertTrue(str_contains($css, '.admin-main { background: var(--color-bg-alt); min-height: 100vh; min-width: 0; }') && preg_match('/\.admin-topbar\s*\{[^}]*flex-wrap:\s*wrap/', $css) === 1, 'Admin grid and mobile header must shrink without horizontal overflow');
+    assertTrue(str_contains($css, '.admin-main { padding: 0; background: var(--color-bg-alt); min-height: 100vh; min-width: 0; }') && preg_match('/\.admin-topbar\s*\{[^}]*flex-wrap:\s*wrap/', $css) === 1, 'Admin grid and mobile header must shrink without horizontal overflow');
 };
 
 $tests['ticket tracking isolates owners and traces exclude chat content'] = function (): void {
@@ -2056,23 +2056,15 @@ $tests['admin product and consultant forms expose editable owner fields'] = func
 
 $tests['admin sidebar exposes every admin menu'] = function (): void {
     $layout = file_get_contents(app_path('views/layouts/admin.php'));
-    foreach ([
-        '/admin',
-        '/admin/products',
-        '/admin/categories',
-        '/admin/coupons',
-        '/admin/consultants',
-        '/admin/appointments',
-        '/admin/campaigns',
-        '/admin/orders',
-        '/admin/contact-submissions',
-        '/admin/support-tickets',
-        '/admin/media',
-        '/admin/settings',
-        '/admin/integrations',
-        '/admin/shipping',
-    ] as $path) {
+    $routes = require app_path('app/routes.php');
+    foreach ($routes as $route) {
+        $path = $route['path'];
+        if ($route['method'] !== 'GET' || !str_starts_with($path, '/admin') ||
+            str_contains($path, '{') || $path === '/admin/manifest.json') continue;
         assertTrue(str_contains($layout, 'href="' . $path . '"'), "Admin sidebar should link {$path}");
+    }
+    foreach (['products', 'categories', 'coupons', 'orders', 'shipping', 'tax-report'] as $retired) {
+        assertTrue(!str_contains($layout, 'href="/admin/' . $retired . '"'), "No retired {$retired} link in navigation");
     }
 };
 
@@ -2622,10 +2614,13 @@ $tests['campaign custom forms and module controls are wired through schema and U
     assertTrue(isset($schema['collections']['contact_submissions']['fields']['form_data']), 'Custom answers have a canonical storage field');
     assertSame('Campaign landing pages', App\Services\SettingsService::MODULES['campaigns'], 'Campaign pages have their own module switch');
     $layout = file_get_contents(app_path('views/layouts/admin.php'));
-    assertTrue(str_contains($layout, "if (\$__modules['shop'])"), 'Commerce navigation is controlled by ecommerce module');
+    assertTrue(!str_contains($layout, 'menu-commerce'), 'Retired commerce navigation stays absent');
+    foreach (['blog','campaigns'] as $module) {
+        assertTrue(str_contains($layout, "if (\$__modules['{$module}'])"), "Admin navigation respects the {$module} switch");
+    }
     $publicLayout = file_get_contents(app_path('views/layouts/app.php'));
     assertTrue(str_contains($publicLayout, "\$__modules['shop'] && !in_array(\$currentPath, ['/cart', '/login', '/register'], true)"), 'Mobile cart tray respects ecommerce and pages without mobile navigation');
-    foreach (['menu-clinic','menu-content','menu-enquiries','menu-commerce','menu-appearance','menu-settings'] as $group) {
+    foreach (['menu-clinic','menu-content','menu-enquiries','menu-appearance','menu-settings'] as $group) {
         assertTrue(str_contains($layout, $group), 'Admin sidebar includes the expected ' . $group . ' group');
     }
     assertTrue(str_contains($layout, 'menu-enquiries'), 'Contacts and support have a separate admin group');
