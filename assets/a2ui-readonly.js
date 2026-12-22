@@ -71,8 +71,12 @@
             }
             const wrapper=node('section','a2ui-readonly');
             wrapper.setAttribute('aria-label','Retrieved records');
-            wrapper.append(node('p','a2ui-source','Retrieved records'),render('root'));
-            target.append(wrapper);
+            wrapper.append(render('root'));
+            // A local disclosure surrounds the validated records only. Answers and links stay usable.
+            const records=node('details','agent-records');
+            records.open=true;
+            records.append(node('summary','a2ui-source','Retrieved records'),wrapper);
+            target.append(records);
             return true;
         } catch {
             // Existing text reply stays visible if the optional structured surface is invalid.

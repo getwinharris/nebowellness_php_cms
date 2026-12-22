@@ -87,6 +87,12 @@ SMTP acceptance alone cannot confirm that a message reached the inbox.
 
 ## Agent operations
 
+Choose **Retrieved records** to collapse a long result in Support or
+Enterprise. The answer and its source links stay visible. Expand the same
+records without running the request again. If Enterprise receives an
+incomplete answer, choose **Retry request** on that message. Text you have
+started typing for your next question stays in the composer.
+
 Enterprise Agent → Recent agent runs shows up to 12 recorded runs across customer support and the Enterprise Agent. Filter by agent and distinguish failed provider attempts from failed runs. A retry or fallback can produce an answer after a provider attempt fails. Use the trace ID to correlate an event with the dashboard. The explorer shows operational metadata and excludes chat content, tool inputs, and tool results.
 
 Open **Integrations → Verify the AI connection** and select a saved model

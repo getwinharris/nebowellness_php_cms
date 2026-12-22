@@ -128,3 +128,18 @@ A custom menu can omit an enabled destination. Preserve prior answer text.
 The destination route checks publication and access when opened. The
 browser fixture tests/browser/support-sources.cjs covers hidden modules,
 custom menus and rejected destinations.
+
+## Record disclosure and incomplete responses
+
+Issue #167 uses rea-wp-abilities-audit and rea-wp-abilities-verify with
+the pinned protocol and custom function boundaries above. The local
+details control wraps an already validated snapshot. It is not a renderer
+function or a new event sent to PHP. Only the literal records collapse.
+Filtered sources and the answer remain outside the disclosure. A fresh
+Enterprise response requires a nonblank answer or a supported blog draft
+envelope. Missing answers cannot promote a snapshot into a successful
+conversation turn. Retry retains the turn identity and any new composer text.
+Use tests/browser/a2ui-readonly.cjs to exercise both surfaces at desktop
+and phone widths with valid, unavailable, malformed and empty replies.
+No provider or catalogue permission changes. Negotiation and lifecycle
+coverage are still partial.

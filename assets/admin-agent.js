@@ -113,15 +113,7 @@
         target.innerHTML = renderMarkdown(data.answer || 'No response.');
         if (data.response_mode !== 'model_with_retrieval') return;
 
-        if (!restored && data.a2ui) {
-            const records = document.createElement('details');
-            records.className = 'agent-records';
-            records.open = true;
-            const toggle = document.createElement('summary');
-            toggle.textContent = 'Retrieved records';
-            records.append(toggle);
-            if (window.BapxA2ui?.append(records, data.a2ui)) target.append(records);
-        }
+        if (!restored && data.a2ui) window.BapxA2ui?.append(target, data.a2ui);
 
         if (!Array.isArray(data.sources)) return;
         const links = document.createElement('div');
@@ -367,26 +359,34 @@
                 credentials: 'same-origin',
                 signal: abort.signal
             });
-            const data = await resp.json().catch(() => ({ error: 'The server returned an unreadable response.' }));
+            const data = await resp.json().catch(() => null);
             traceId = resp.headers.get('X-Agent-Trace');
-            if (!resp.ok || data.error) {
+            // Draft forms have no text answer. A model snapshot alone cannot establish success.
+            const draft = data?.draft;
+            const completeDraft = draft?.kind === 'blog' && draft.action === '/admin/blog/save' &&
+                ['manual', 'generated', 'unavailable'].includes(draft.mode) && Array.isArray(draft.fields);
+            const incomplete = !data || data.response_mode === 'unavailable' ||
+                (draft ? !completeDraft : typeof data.answer !== 'string' || !data.answer.trim());
+            if (!resp.ok || data?.error || incomplete) {
                 failed = true;
-                retry = resp.status >= 500;
+                retry = resp.status >= 500 || (resp.ok && incomplete && !data?.error);
                 thinking.className = 'agent-bubble agent-bubble--error';
-                response.textContent = data.error || 'The request failed. Please try again.';
+                response.textContent = data?.error || (incomplete && resp.ok
+                    ? 'No complete answer was available. Please try again.'
+                    : 'The request failed. Please try again.');
             } else if (data.draft) {
                 mode = data.draft.mode;
                 response.appendChild(buildDraftForm(data.draft));
             } else {
                 renderAnswer(response, data);
             }
-            if (data.archive_status || data.response_mode === 'model_with_retrieval') {
+            if (!failed && (data.archive_status || data.response_mode === 'model_with_retrieval')) {
                 const info = document.createElement('small');
                 info.className = 'crm-muted';
                 info.textContent = [data.response_mode === 'model_with_retrieval' ? 'AI response using retrieved records' : '', data.archive_status === 'saved' ? 'Session archived' : data.archive_status === 'unavailable' ? 'Session archive unavailable' : ''].filter(Boolean).join(' · ');
                 response.append(info);
             }
-            const missing = data.missing ?? data.draft?.missing;
+            const missing = data?.missing ?? data?.draft?.missing;
             if (Array.isArray(missing) && missing.length) {
                 const warning = document.createElement('p');
                 warning.textContent = 'Attachments not found: ' + missing.map(name => '@' + name).join(', ') + '. Type @ to see available items.';

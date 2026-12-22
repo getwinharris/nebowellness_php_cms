@@ -3534,6 +3534,21 @@
         "service-08"
       ],
       "summary": "Bind enquiry_form sections to a stable published campaign ID. Share the public PHP form and session-scoped submission validation across pages. Require fresh programme terms and field definitions. Test multiple sections, hidden and missing sources, inert previews, scoped OTP and key changes in tests/browser/cms-forms.cjs and tests/cms-pages.test.cjs. No live test page or delivery."
+    },
+    {
+      "id": "167-collapsible-records-and-incomplete-turns",
+      "date": "2026-12-22",
+      "issues": [
+        167,
+        128,
+        82
+      ],
+      "components": [
+        "a2ui-01",
+        "a2ui-05",
+        "a2ui-06"
+      ],
+      "summary": "Both chat clients expose a native disclosure around validated read-only records. The owner UI rejects incomplete replies without displaying stale cards or source links. tests/browser/a2ui-readonly.cjs verifies keyboard, touch, no network on collapse, source access, malformed input, retry identity and draft preservation. No protocol or permission change."
     }
   ]
 }
