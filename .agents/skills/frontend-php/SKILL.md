@@ -141,3 +141,13 @@ empty and populated receipts, detail, invoice and another customer's denied
 record. Exercise keyboard scrolling and print media, JavaScript on and off.
 Compare the invoice supplier with the original purchase after a brand change.
 Keep live credentials, customer data and provider requests out of fixtures.
+
+### Public reading and enquiry checks
+
+Run `node tests/browser/public-reading.cjs` against the synthetic PHP views.
+Follow the image and keyboard link on each service card. Check outline focus
+beneath the header and verify the same content with scripts off. Exercise
+known and unknown fee IDs, repeated programme forms, missing journal pages
+with the module on and off, and the unavailable CMS page. Each code field
+must refer to its own status. Keep no-script alternatives usable without
+claiming delivery or skipping verification.

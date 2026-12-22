@@ -1,14 +1,32 @@
 (() => {
     const root = document.getElementById('main-content');
     if (!root) return;
-    const outline = root.querySelector('[data-program-outline]');
-    const body = root.querySelector('.campaign-page__body');
-    if (outline && body) {
-        const headings = Array.from(body.querySelectorAll('h2')).filter(h => h.textContent.trim()).slice(0, 12);
-        const links = outline.querySelector('ul');
+    const programme = root.querySelector('[data-program-outline]');
+    const body = programme ? root.querySelector('.campaign-page__body')
+        : root.querySelector('.document-page, .blog-post__content, .cms-public .cms-document');
+    if (body) {
+        // Generated forms, hidden preferences and collapsed FAQ answers are not reading sections.
+        const sections = body.matches('.cms-document')
+            ? '.cms-section--rich_text > h2, .cms-section--rich_text > .cms-markdown:first-child > h3'
+            : 'h2';
+        const headings = Array.from(body.querySelectorAll(sections))
+            .filter(h => !h.closest('[hidden], details') && h.textContent.trim()).slice(0, 12);
+        let outline = programme;
+        if (!outline && headings.length >= 3) {
+            outline = document.createElement('details');
+            outline.className = 'reading-outline';
+            const summary = document.createElement('summary');
+            summary.textContent = 'On this page';
+            outline.append(summary, document.createElement('ul'));
+            const intro = body.querySelector(':scope > .document-page__header, :scope > .cms-document-description')
+                || body.querySelector(':scope > .cms-document-title');
+            if (intro) intro.after(outline);
+            else body.prepend(outline);
+        }
+        const links = outline?.querySelector('ul');
         if (headings.length >= 2 && links) {
             const items = headings.map((heading, index) => {
-                let id = 'nebo-program-section-' + (index + 1);
+                let id = (programme ? 'nebo-program-section-' : 'reading-section-') + (index + 1);
                 while (document.getElementById(id) && document.getElementById(id) !== heading) id += '-heading';
                 // Preserve existing unique fragment targets, but do not accept arbitrary destinations.
                 if (!/^[a-zA-Z][a-zA-Z0-9_-]*$/.test(heading.id) || document.getElementById(heading.id) !== heading) heading.id = id;

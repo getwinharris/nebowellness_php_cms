@@ -655,3 +655,15 @@ Keep account navigation visible on phones. Stack receipt fields with their label
 so invoice actions remain in view. Keep tax columns together in a named,
 keyboard-scrollable region and print the original supplier details. The account
 shows historical records without offering new retail purchases.
+
+## Reading, discovery and enquiries
+
+Describe a consultation enquiry as a request. On the catalogue, one image,
+heading and action lead to one service detail link. Keep genuinely different
+home page actions separate. In the contact form, show the selected fee only
+from the published catalogue and retain any restored answers.
+
+Long articles, legal documents, assistant information and authored pages can
+offer a concise native outline. Keep existing heading IDs and the full text
+available without JavaScript. When verification needs scripts, explain the
+contact alternative. Offer a recovery link on missing and unavailable pages.

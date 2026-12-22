@@ -153,3 +153,12 @@ Here the existing controllers supply the same bounded result, the browser
 filters those rows before pagination, and disabling scripts shows every
 loaded row. Server pagination remains open. The secondary admin browser
 suite checks both queue directions, missing context and filtered page changes.
+
+### Reading and discovery for #101
+
+Public navigation uses the current installation modules and the existing
+published content. The optional outline reads heading text inside the active
+document, keeps safe unique targets and exposes plain fragments. The server
+owns the selected fee, enquiry identity, code verification and all writes.
+Only published fee IDs can produce a summary. The public reading suite checks
+keyboard and touch navigation, fallback states and isolated form associations.

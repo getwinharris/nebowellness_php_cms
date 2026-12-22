@@ -36,7 +36,7 @@ $consultationSteps = [
             <h1>Where Science Meets Nature for <em>Lifelong Wellness</em></h1>
             <p class="lede">At Nebo Lifestyle Clinic, we specialise in <strong>naturopathy</strong>, <strong>functional medicine</strong>, and <strong>maternal &amp; fertility wellness</strong>, offering personalised care for gut health, metabolic diseases, and sustainable lifestyle transformation.</p>
             <div class="hero-actions">
-                <a href="/contact#contact-form" class="btn btn-primary">Book Your Consultation</a>
+                <a href="/contact#contact-form" class="btn btn-primary">Request a consultation</a>
                 <a href="#programs" class="nebo-hero-section-link">Explore Our Programs <span aria-hidden="true">↓</span></a>
             </div>
         </div>
@@ -356,7 +356,7 @@ $consultationSteps = [
         <?php endif; ?>
         <div class="consultation-invitation">
             <div class="consultation-invitation__copy">
-                <h2>Book Your Consultation</h2>
+                <h2>Plan your consultation</h2>
                 <p>Request a 30-minute discovery call to share your goals, discuss the support you need, and plan your next step with the clinic.</p>
                 <a class="btn btn-primary" href="/contact#contact-form">Request a consultation <span class="action-arrow" aria-hidden="true"></span></a>
                 <?php try { $hasConsultationFees=!empty((new \App\Services\ConsultationFeeService())->published()['fees']); } catch (\Throwable) { $hasConsultationFees=false; } ?>

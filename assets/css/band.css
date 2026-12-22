@@ -4574,7 +4574,7 @@ body.navigation-drawer-open :is(.mobile-cart-tray, .support-fab, .support-panel)
 .team-slide:not(.is-rail-current) .team-slide__body { display: none; }
 .team-slide__credentials { font-weight: 650; }
 .team-slide__registration { overflow-wrap: anywhere; }
-.team-slide__role { font-weight: 500; color: var(--color-primary) !important; }
+.team-slide__role { font-weight: 500; color: var(--brand-action) !important; }
 
 .site-header .brand { flex-direction: column; gap: 1px; line-height: 1; }
 .site-header .brand img { width: 68px; height: 55px; border: 0; border-radius: 0; object-fit: contain; }
@@ -4965,7 +4965,6 @@ html { scroll-padding-top: calc(var(--site-header-height) + 16px); }
     font-style: normal;
 }
 .consultation-invitation__contact span { flex-basis: 100%; }
-.consultation-invitation__contact a { text-underline-offset: .18em; overflow-wrap: anywhere; }
 .consultation-invitation__steps { list-style: none; padding: 0; margin: 0; }
 .consultation-invitation__steps li { display: grid; grid-template-columns: 28px minmax(0,1fr); gap: 12px; border-top: 1px solid var(--color-border); padding: 16px 0; }
 .consultation-invitation__steps li > span { color: var(--color-primary); font-size: .8rem; letter-spacing: .08em; }
@@ -6352,6 +6351,16 @@ html { scroll-padding-top: calc(var(--site-header-height) + 16px); }
     color: var(--color-text-muted);
 }
 .contact-form-card__lede--corporate { display: none; }
+.consultation-selection {
+    margin-block: 0 1.25rem;
+    padding: 1rem 1rem .5rem;
+    border-inline-start: 3px solid var(--brand-action);
+    background: var(--brand-blue-paper);
+    color: var(--brand-deep-blue);
+    overflow-wrap: anywhere;
+}
+.consultation-selection p { margin: 0; }
+.consultation-selection a { display: inline-flex; align-items: center; min-height: 44px; color: var(--brand-action); text-decoration: underline; text-underline-offset: .18em; }
 .contact-form-card:has(#contact-subject option[value="corporate"]:checked) .contact-form-card__lede--general { display: none; }
 .contact-form-card:has(#contact-subject option[value="corporate"]:checked) .contact-form-card__lede--corporate { display: block; }
 .nebo-contact-page .contact-form label {
@@ -6483,7 +6492,12 @@ main:has(> :is(.campaign-index, .campaign-page)) { padding-block-start: 0; paddi
 .campaign-index .therapy-feature__body { align-self: center; padding: clamp(1.5rem, 4vw, 3.75rem); }
 .campaign-index .therapy-feature__label { color: var(--color-ink-light); }
 .campaign-index .therapy-feature h2 { font-size: clamp(1.55rem, 3vw, 2.6rem); line-height: 1.16; font-weight: 450; }
-.campaign-index .therapy-grid h2 a { color: var(--color-ink); }
+.campaign-index .therapy-grid h2 { color: var(--color-ink); }
+.campaign-index .therapy-grid a { text-decoration: none; overflow-wrap: anywhere; }
+.campaign-index .therapy-grid a:is(:hover, :focus-visible) .therapy-product__link {
+    text-decoration: underline;
+    text-underline-offset: .2em;
+}
 .campaign-index .therapy-grid__older { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(1.25rem, 3vw, 2.5rem); }
 .campaign-index .therapy-product__media { aspect-ratio: 4 / 3; border-radius: var(--radius-xs); }
 .campaign-index .therapy-product h2 { font-weight: 600; line-height: 1.3; }
@@ -7726,6 +7740,64 @@ main:has(> :is(.campaign-index, .campaign-page)) { padding-block-start: 0; paddi
 }
 @media (max-height: 480px) {
     #support-panel:has(#support-whatsapp-review:not([hidden])) #support-log { display: none; }
+}
+
+/* Reading, wayfinding and verification on guest pages. */
+.public-site :is(.nebo-about-page, .document-page, .blog-post, .not-found-page) :is(.eyebrow.serif-accent, .page-cta-card__eyebrow) {
+    color: var(--color-ink);
+    color: color-mix(in srgb, var(--color-secondary) 58%, #000);
+}
+.public-site :is(.not-found-actions, .consultation-fees, .site-introduction) :is(.btn-outline, .btn-ghost) {
+    color: var(--brand-deep-blue);
+}
+.public-site :is(.not-found-actions, .consultation-fees, .site-introduction) :is(.btn-outline, .btn-ghost):hover {
+    background: var(--color-white);
+    border-color: currentColor;
+}
+.public-site :is(.reading-outline, .document-page__content, .blog-post__content, .cms-markdown,
+    .campaign-page__body, .campaign-index__intro, .verification-note, .consultation-invitation__contact) a:not(.btn),
+.public-site .blog-article__breadcrumbs a, .support-privacy-link {
+    color: var(--color-link, var(--brand-action));
+    text-decoration: underline;
+    text-underline-offset: .18em;
+    overflow-wrap: anywhere;
+}
+.public-site :is(.verification-note, .consultation-invitation__contact) a:not(.btn),
+.public-site .support-privacy-link { color: var(--brand-action); }
+.public-site .blog-article__breadcrumbs { flex-wrap: wrap; gap: 2px 10px; overflow-wrap: anywhere; }
+.public-site .blog-article__breadcrumbs a,
+.consultation-invitation__contact a,
+.support-privacy-link { display: inline-flex; align-items: center; min-height: 44px; }
+.support-privacy-link { justify-self: start; font-size: .9rem; }
+.public-site .reading-outline {
+    margin-block: 0 1.5rem;
+    border-block: 1px solid var(--brand-rule);
+    color: var(--brand-deep-blue);
+    font-size: 1rem;
+}
+.document-page .reading-outline, .document-page #support-privacy { max-width: 760px; margin-inline: auto; }
+.document-page #support-privacy { margin-block-end: var(--space-lg); }
+.reading-outline summary { padding-block: 12px; line-height: 1.5; cursor: pointer; font-weight: 600; }
+.reading-outline ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: 0 1.25rem;
+    list-style: none;
+    padding: 0;
+    margin: 0 0 .75rem;
+}
+.reading-outline li { min-width: 0; }
+.reading-outline a { display: flex; align-items: center; min-height: 44px; overflow-wrap: anywhere; padding: .4rem 0; }
+.reading-outline a[aria-current] { font-weight: 650; }
+.public-site :is(.reading-outline, .blog-article__breadcrumbs, .therapy-grid, .blog-editorial, .cms-markdown) :focus-visible,
+.public-site :is(.document-page, .blog-post__content, .cms-document) :is(h2, h3)[tabindex="-1"]:focus-visible,
+.support-privacy-link:focus-visible { outline: 2px solid var(--brand-focus); outline-offset: 3px; }
+.verification-note { margin: 0 0 1rem; padding: .8rem; background: var(--brand-blue-paper); color: var(--color-ink); }
+@media (scripting: none) {
+    .public-site :is(.contact-form, .campaign-enquiry) .email-otp :is(.otp-send, .otp-status) { display: none; }
+}
+@media (max-width: 743px) {
+    .site-footer--contact :is(.footer-social, .footer-links, .footer-legal) a { min-height: 44px; }
 }
 
 /* Owner artwork and colour preview */

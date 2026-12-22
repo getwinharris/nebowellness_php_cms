@@ -26,9 +26,11 @@ $clinicChannels = $__clinicChannels ?? (new \App\Services\ClinicContactService()
 $contactProfile=$__profile??(new \App\Services\SiteProfileService())->published();
 try { $consultationCatalogue=(new \App\Services\ConsultationFeeService())->published(); }
 catch (\Throwable) { $consultationCatalogue=null; }
+$selectedFee = null;
 $feeId=is_string($_GET['fee']??null)?$_GET['fee']:'';
 if ($feeId!==''&&!array_key_exists('message',$contactValues)) {
     foreach ($consultationCatalogue['fees']??[] as $fee) if ($fee['id']===$feeId) {
+        $selectedFee = $fee;
         $contactValues['message']='I would like to enquire about '.$fee['title'].'.';
         $contactValues['subject']??='general'; break;
     }
@@ -58,7 +60,7 @@ if ($feeId!==''&&!array_key_exists('message',$contactValues)) {
             <?php endif; ?>
         </header>
         <?php if (!empty($consultationCatalogue['fees'])): ?>
-        <section class="consultation-fees" id="consultation-fees" aria-labelledby="consultation-fees-title">
+        <section class="consultation-fees" id="consultation-fees" tabindex="-1" aria-labelledby="consultation-fees-title">
             <header><span class="eyebrow">Consultations</span><h2 id="consultation-fees-title">Online consultation fees</h2><p>Explore our published consultation options. Send an enquiry to arrange a time; an enquiry is not a confirmed appointment.</p></header>
             <div class="consultation-fees__grid">
                 <?php foreach ($consultationCatalogue['fees'] as $fee): ?>
@@ -79,6 +81,12 @@ if ($feeId!==''&&!array_key_exists('message',$contactValues)) {
                 <h2 class="contact-form-card__title" id="contact-form-title">Send an enquiry</h2>
                 <p class="contact-form-card__lede contact-form-card__lede--general">Tell us what you’d like help with and our team will follow up.</p>
                 <?php if ($__referenceSite): ?><p class="contact-form-card__lede contact-form-card__lede--corporate">To plan a team session, tell us your organisation, approximate team size, preferred location and dates, and which session interests you.</p><?php endif; ?>
+                <?php if ($selectedFee !== null): ?>
+                    <div class="consultation-selection">
+                        <p><strong><?= e($selectedFee['title']) ?></strong> · <?= e($selectedFee['duration']) ?> · <?= e($selectedFee['display_price']) ?></p>
+                        <a href="#consultation-fees">Change consultation</a>
+                    </div>
+                <?php endif; ?>
                 <?php if (!empty($success)): ?>
                     <p class="flash flash--success contact-form__notice" role="status">Enquiry received. <?= e($contactProfile['name']) ?> will contact you using the details you shared.</p>
                 <?php endif; ?>
@@ -88,6 +96,14 @@ if ($feeId!==''&&!array_key_exists('message',$contactValues)) {
                     </div>
                 <?php endif; ?>
                 <form method="post" action="/contact#contact-form" class="contact-form">
+                    <?php if (!empty($otpAvailable)): ?>
+                        <noscript><p class="verification-note">
+                            Enable JavaScript to request the email code needed to send this enquiry.
+                            <?php if ($clinicChannels['phones'] || $clinicChannels['whatsapp'] || $contactProfile['public_email'] !== ''): ?>
+                                You can also <a href="#contact-details-title">contact us directly</a>.
+                            <?php endif; ?>
+                        </p></noscript>
+                    <?php endif; ?>
                     <?php $csrf = $_SESSION['csrf_token'] ??= bin2hex(random_bytes(16)); ?>
                     <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
                     <input type="hidden" name="submission_token" value="<?= e($contactToken) ?>">
@@ -126,7 +142,7 @@ if ($feeId!==''&&!array_key_exists('message',$contactValues)) {
                         <div class="form-group email-otp" data-otp-context="contact">
                             <label for="contact-email-otp">Email verification code</label>
                             <div class="contact-form__row contact-form__verification">
-                                <input id="contact-email-otp" name="email_otp" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required placeholder="6-digit code" aria-describedby="contact-otp-status">
+                                <input id="contact-email-otp" aria-describedby="contact-otp-status" name="email_otp" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required placeholder="6-digit code" aria-describedby="contact-otp-status">
                                 <button class="btn btn-secondary otp-send" type="button">Send code</button>
                             </div>
                             <small class="otp-status" id="contact-otp-status" role="status">Send a code to the email address you entered.</small>
@@ -139,7 +155,7 @@ if ($feeId!==''&&!array_key_exists('message',$contactValues)) {
             </section>
             <?php if ($clinicChannels['phones'] || $clinicChannels['whatsapp'] || $contactProfile['public_email'] !== '' || $contactProfile['hours_weekday'] !== '' || $contactProfile['hours_weekend'] !== '' || $contactProfile['address'] !== ''): ?>
             <aside class="contact-details" aria-labelledby="contact-details-title">
-                <h2 id="contact-details-title">Contact details</h2>
+                <h2 id="contact-details-title" tabindex="-1">Contact details</h2>
                 <?php if ($clinicChannels['phones'] || $contactProfile['public_email'] !== ''): ?>
                 <div class="contact-details__group">
                     <h3>Call or email us</h3>

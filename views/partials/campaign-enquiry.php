@@ -32,6 +32,9 @@ $copy = static fn(string $field, string $fallback): string => trim((string)($cam
         <?php endif; ?>
         <?php if (empty($_SESSION['user'])): ?><p class="campaign-enquiry__account"><a href="/login">Sign in</a> before sending to track your request<?= $price !== '' ? ' and pay online after approval' : '' ?>. Guests can send enquiries only.</p><?php endif; ?>
         <form method="post" aria-labelledby="<?= e($formPrefix) ?>-<?= $embedded ? 'programme' : 'form-title' ?>" action="/campaigns/<?= e(rawurlencode($campaign['slug'])) ?>/enquire" class="contact-form">
+          <?php if (!empty($campaign['form_require_otp'])): ?>
+            <noscript><p class="verification-note">Enable JavaScript to request a verification code or <a href="/contact">contact our team</a>.</p></noscript>
+          <?php endif; ?>
           <input type="hidden" name="submission_token" value="<?= e($submissionToken) ?>">
           <input type="hidden" name="_csrf" value="<?= e($_SESSION['csrf_token'] ??= bin2hex(random_bytes(16))) ?>">
           <div class="contact-form__row">
@@ -48,7 +51,16 @@ $copy = static fn(string $field, string $fallback): string => trim((string)($cam
             <?php elseif ($type==='checkbox'): ?><input id="<?= e($formPrefix) ?>-custom-<?= e($key) ?>" type="checkbox" name="custom[<?= e($key) ?>]" value="Yes" <?= $customValue==='Yes'?'checked':'' ?> <?= !empty($field['required'])?'required':'' ?>>
             <?php else: ?><input id="<?= e($formPrefix) ?>-custom-<?= e($key) ?>" type="<?= in_array($type,['email','tel'],true)?e($type):'text' ?>" name="custom[<?= e($key) ?>]" maxlength="2000" value="<?= e($customValue) ?>" <?= !empty($field['required'])?'required':'' ?>><?php endif; ?></div>
           <?php endforeach; ?>
-          <?php if (!empty($campaign['form_require_otp'])): ?><div class="form-group email-otp" data-otp-context="campaign:<?= e($campaign['slug']) ?>" data-email-input="<?= e($formPrefix) ?>-email"><label for="<?= e($formPrefix) ?>-email-otp">Email verification code</label><div class="contact-form__row"><input id="<?= e($formPrefix) ?>-email-otp" name="email_otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required placeholder="6-digit code"><button class="btn btn-secondary otp-send" type="button">Send code</button></div><small class="otp-status" role="status">We will send the code to the email address above.</small><noscript>Enable JavaScript to request a verification code or <a href="/contact">contact our team</a>.</noscript></div><?php endif; ?>
+          <?php if (!empty($campaign['form_require_otp'])): ?>
+            <div class="form-group email-otp" data-otp-context="campaign:<?= e($campaign['slug']) ?>" data-email-input="<?= e($formPrefix) ?>-email">
+              <label for="<?= e($formPrefix) ?>-email-otp">Email verification code</label>
+              <div class="contact-form__row">
+                <input id="<?= e($formPrefix) ?>-email-otp" name="email_otp" autocomplete="one-time-code" aria-describedby="<?= e($formPrefix) ?>-otp-status" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required placeholder="6-digit code">
+                <button class="btn btn-secondary otp-send" type="button">Send code</button>
+              </div>
+              <small class="otp-status" id="<?= e($formPrefix) ?>-otp-status" role="status">We will send the code to the email address above.</small>
+            </div>
+          <?php endif; ?>
           <p class="campaign-enquiry__privacy">We use these details to respond to this enquiry. <a href="/privacy">Privacy policy</a></p>
           <button class="btn btn-primary" type="submit"><?= e($copy('form_button', CampaignPageService::FORM_DEFAULTS['form_button'])) ?></button>
         </form>

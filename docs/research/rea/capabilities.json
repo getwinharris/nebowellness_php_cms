@@ -3620,6 +3620,22 @@
         "cms-07"
       ],
       "summary": "Improve account navigation, auth feedback and payment form readability with responsive, printable historical receipts. Exercise the real routes with disposable identities and denied cross-account documents. No provider or settlement change."
+    },
+    {
+      "id": "101-public-reading-and-service-discovery",
+      "date": "2026-12-22",
+      "issues": [
+        101,
+        125
+      ],
+      "components": [
+        "cms-06",
+        "cms-11",
+        "service-01",
+        "service-03",
+        "service-04"
+      ],
+      "summary": "Clarify enquiry actions, link each catalogue card once, retain a published fee summary, scope OTP guidance to each form and improve reading navigation, contrast and recovery links. No authorization, payment or publication changes."
     }
   ]
 }

@@ -3,7 +3,7 @@
   <div class="container">
     <header class="blog-editorial__header">
       <h1 class="page-title"><?= e($categoryName ?? ($__referenceSite ? 'Nebo Wellness Journal' : 'Journal')) ?></h1>
-      <p>Articles and updates from <?= e($__profile['name']) ?>.</p>
+      <p><?php if (!empty($posts)): ?><?= count($posts) ?> <?= count($posts) === 1 ? 'article' : 'articles' ?> from <?= e($__profile['name']) ?>.<?php else: ?>Articles and updates from <?= e($__profile['name']) ?>.<?php endif; ?></p>
     </header>
 
     <?php if (!empty($categories)): ?>
@@ -22,6 +22,7 @@
     <?php if (empty($posts)): ?>
       <div class="empty-state">
         <p>No articles have been published here yet.</p>
+        <?php if ($activeCategory !== null): ?><a class="btn btn-outline" href="/blog">Browse all articles</a><?php endif; ?>
       </div>
     <?php else: ?>
       <div class="blog-grid">

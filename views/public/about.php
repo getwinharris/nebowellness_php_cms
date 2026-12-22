@@ -83,10 +83,10 @@ require app_path('config/nebo-foundation-copy.php'); ?>
         <div class="page-cta-card reveal" style="margin-top:var(--space-2xl);">
             <div>
                 <span class="page-cta-card__eyebrow">Ready to Begin?</span>
-                <h3>Book Your Wellness Consultation</h3>
-                <p>Start your journey toward vibrant health. Our team is here to guide you every step of the way with personalised, compassionate care.</p>
+                <h3>Talk to our team</h3>
+                <p>Send an enquiry and our team will follow up with you about availability.</p>
             </div>
-            <a class="btn btn-primary page-cta-card__button" href="/contact#contact-form">Schedule Consultation →</a>
+            <a class="btn btn-primary page-cta-card__button" href="/contact#contact-form">Request a consultation <span class="action-arrow" aria-hidden="true"></span></a>
         </div>
     </div>
 </section>

@@ -181,6 +181,7 @@ Native retrieval, execution, sessions, observability and recovery.
 
 ## Scope reviews and updates
 
+- 2026-12-22 · `101-public-reading-and-service-discovery` — Clarify enquiry actions, link each catalogue card once, retain a published fee summary, scope OTP guidance to each form and improve reading navigation, contrast and recovery links. No authorization, payment or publication changes.
 - 2026-12-22 · `233-customer-account-views` — Improve account navigation, auth feedback and payment form readability with responsive, printable historical receipts. Exercise the real routes with disposable identities and denied cross-account documents. No provider or settlement change.
 - 2026-12-22 · `234-admin-page-navigation` — Add native per-page shortcuts and focus targets to the existing owner shell. Keep list pagination client-side, test filtered and empty results, UTF-8 email previews, customer and ticket navigation, and editor keyboard controls. No new storage or server pagination.
 - 2026-12-22 · `121-independent-brand-setup-preview` — Guide an authorized owner from a confirmed empty settings collection through the existing module save. Separate colour reset from artwork, preview local selections, preserve readable public actions and omit lost files from brand surfaces. tests/remote-collection-contract.cjs, tests/brand-assets.test.cjs, tests/site-profile.test.cjs and tests/browser/appearance.cjs cover first save, legacy refusal, missing images, palette contrast and isolated submissions. No new bootstrap account, schema or data migration.
