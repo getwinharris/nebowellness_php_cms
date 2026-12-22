@@ -186,7 +186,21 @@ try {
     }
     $contract = httpRequest($base . '/openapi.json');
     $paths = json_decode($contract['body'], true)['paths'] ?? [];
-    if ($contract['status'] !== 200 || array_keys($paths) !== ['/', '/llms.txt', '/ai-assistants.txt', '/sitemap.xml']) $failures[] = 'Public OpenAPI discovery contract invalid';
+    $expectedPaths = ['/', '/llms.txt', '/ai-assistants.txt', '/sitemap.xml'];
+    foreach (\App\Services\ProjectMapService::PUBLIC_READS as $name=>[$path]) {
+        $expectedPaths[] = $path;
+        if (($paths[$path]['get']['operationId'] ?? '') !== $name) $failures[] = "Missing public read {$name}";
+    }
+    if ($contract['status'] !== 200 || array_keys($paths) !== $expectedPaths) $failures[] = 'Public OpenAPI discovery contract invalid';
+    $publicPath = $base . '/api/v1/public/practitioners';
+    foreach (['GET'=>200,'HEAD'=>200,'POST'=>405] as $method=>$expectedStatus) {
+        $response = httpRequest($publicPath, $method);
+        if ($response['status'] !== $expectedStatus ||
+            ($method === 'HEAD' ? $response['body'] !== '' : !is_array(json_decode($response['body'],true))) ||
+            preg_match('/^Set-Cookie:/im',implode("\n",$response['headers']))) {
+            $failures[] = "{$method} public read contract or session boundary invalid";
+        }
+    }
     $head = httpRequest($base . '/openapi.json', 'HEAD');
     if ($head['status'] !== 200 || $head['body'] !== '') $failures[] = 'Discovery HEAD must return headers without a body';
 

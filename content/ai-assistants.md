@@ -2,6 +2,10 @@
 
 Start with the [public directory](/llms.txt) and [sitemap](/sitemap.xml). Request the [homepage](/) with `Accept: text/markdown` for a concise overview. The [OpenAPI description](/openapi.json) lists the available public HTTP reads. Follow published links and cite the page that supports each answer. If information is missing, use the [contact form](/contact#contact-form).
 
+### Service details
+
+Read the GET operations in the [OpenAPI description](/openapi.json) without a login. When programmes are enabled, use the final segment of a programme URL as its slug. The detail and form operations return published information only. Follow the form link for visitor verification and consent. No public operation accepts personal data, reserves a time or initiates payment.
+
 ### Enquiries and appointments
 
 Visitors can review a service and send their own enquiry. Opening a link or sending an enquiry does not confirm availability, an appointment or a payment. Do not collect passwords, verification codes, payment details or sensitive health information. Let the visitor complete authentication, consent and any required payment directly on the site.

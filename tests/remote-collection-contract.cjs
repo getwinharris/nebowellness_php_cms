@@ -10,7 +10,7 @@ const {mkdtemp,rm,readFile,writeFile,rename}=require('node:fs/promises');
 const http=require('node:http'),path=require('node:path'),os=require('node:os');
 const root=path.resolve(__dirname,'..');
 const token='remote-contract-fixture-only';
-const schemaNames=new Set(['secrets','settings','users','cms_pages','agent_sessions','campaign_pages']);
+const schemaNames=new Set(['secrets','settings','users','cms_pages','agent_sessions','campaign_pages','consultants']);
 const wireRow=row=>({id:row.id,_data:JSON.stringify(row)});
 function php(code,args=[],env={}){
     return new Promise((resolve,reject)=>{
@@ -164,10 +164,121 @@ test('existing remoteDB client reads and patches canonical collections without a
         snapshot.campaign_pages.live.title='Revised coaching';
         await writeFile(file,JSON.stringify(snapshot));
         assert.match((await discover('/llms.txt')).body,/Revised coaching/);
+        // Reuse the real registry and route handlers with isolated rate-limit storage.
+        Object.assign(snapshot.campaign_pages.live,{
+            body:'<p>Published coaching detail</p>',homepage_program:true,program_area:'teams',program_area_label:'Teams',
+            payment_enabled:true,payment_fee_paise:2150,
+            form_phone:'hidden',form_message:'required',form_require_otp:true,form_success:'private success copy',
+            form_fields:[
+                {key:'format',type:'select',label:'Format',required:true,options:['Remote','In person'],private:'owner-only'},
+                {key:'callback',type:'checkbox',label:'Call me',required:false,options:[]},
+                {key:'name',type:'text',label:'Project name',required:false,options:['obsolete internal option']},
+            ],
+        });
+        snapshot.consultants={
+            visible:{id:'visible',name:'Alex Example',status:'visible',email:'private@example.test',private_schedule:['12:13']},
+            hidden:{id:'hidden',name:'Hidden Example',status:'hidden'},
+        };
+        const fee={id:'intro',title:'Introduction',status:'published',amount_minor:50000,currency:'INR',
+            min_minutes:30,max_minutes:45,inclusions:['Overview']};
+        snapshot.settings.app_settings.consultation_fees=[fee,{...fee,id:'draft',status:'draft',title:'Hidden fee'}];
+        await writeFile(file,JSON.stringify(snapshot));
+        const limitFile=path.join(dir,'public-rate.php');
+        const read=(uri,query='')=>run(String.raw`
+            $_SERVER['REQUEST_URI']=$argv[1];$_SERVER['QUERY_STRING']=$argv[3];$_SERVER['REMOTE_ADDR']='192.0.2.1';
+            $_SESSION['user']=['role'=>'admin','email'=>'secret-owner@example.test'];
+            http_response_code(200);ob_start();
+            register_shutdown_function(static function(){
+                $body=ob_get_clean();
+                echo json_encode(['status'=>http_response_code(),'data'=>json_decode($body,true,flags:JSON_THROW_ON_ERROR)],JSON_THROW_ON_ERROR);
+            });
+            $limiter=new App\Services\RateLimiter($argv[2]);
+            (new App\Router(require app_path('app/routes.php'),static fn()=>new App\Controllers\ApiController($limiter)))->dispatch('GET',$argv[1]);
+        `,[uri,limitFile,query]);
+        const api='/api/v1/public/',programmes=api+'programmes',detail=programmes+'/coaching',formPath=detail+'/form';
+        const definition=await discover('/openapi.json');
+        assert.equal(definition.status,200);
+        const paths=JSON.parse(definition.body).paths;
+        const contracts={
+            [programmes]:'published_programmes',[programmes+'/{slug}']:'published_programme_detail',
+            [programmes+'/{slug}/form']:'published_programme_form',[api+'practitioners']:'published_practitioners',
+            [api+'consultation-fees']:'published_consultation_fees',
+        };
+        assert.deepEqual(Object.keys(paths).filter(key=>key.startsWith(api)).sort(),Object.keys(contracts).sort());
+        const names=await run(String.raw`
+            $registry=App\Services\PublicDiscoveryService::readRegistry();
+            $db=new App\Services\DatabaseService();
+            foreach (['support','admin'] as $scope) {
+                $other=new App\Services\NativeAbilityRegistry($db,$scope,['campaigns'=>true]);
+                if ($other->inspect('published_programme_form')!==null) throw new RuntimeException('HTTP form read escaped its scope.');
+            }
+            foreach (App\Services\PublicDiscoveryService::readOperations() as $path) {
+                $media=$path['get']['responses'][200]['content']['application/json'];
+                if (!App\Services\AbilitySchema::valid($media['example'],$media['schema'])) throw new RuntimeException('Invalid response example.');
+            }
+            echo json_encode(array_column($registry->discover(),'name'));
+        `);
+        assert.deepEqual(names.sort(),Object.values(contracts).sort());
+        const publicResults={};
+        const firstRead=requests.length;
+        for(const [template,name] of Object.entries(contracts)){
+            assert.deepEqual(Object.keys(paths[template]),['get']);
+            const operation=paths[template].get,tool=operation['x-webmcp'];
+            assert.equal(operation.operationId,name);assert.equal(tool.name,name);
+            assert.deepEqual(operation.security,[]);
+            assert.deepEqual(tool.outputSchema,operation.responses['200'].content['application/json'].schema);
+            assert.deepEqual(tool.inputSchema.required,template.includes('{slug}')?['slug']:[]);
+            const response=await read(template.replace('{slug}','coaching'));
+            assert.equal(response.status,200,template+' '+JSON.stringify(response.data));
+            assert.doesNotMatch(JSON.stringify(response.data),/private|Hidden|secret-owner|12:13|unreleased|owner-only|obsolete|agent_session|submission_token|_csrf|email_otp/i);
+            publicResults[name]=response.data;
+        }
+        assert.ok(requests.slice(firstRead).every(request=>request.action==='query'&&/^SELECT \* FROM (settings|campaign_pages|consultants)( WHERE id = \?)?$/.test(request.query)));
+        assert.deepEqual(publicResults.published_programmes.programmes.map(row=>row.url),['/campaigns/coaching']);
+        assert.equal(publicResults.published_programme_detail.body,'Published coaching detail');
+        assert.deepEqual(publicResults.published_practitioners.practitioners.map(row=>row.name),['Alex Example']);
+        assert.deepEqual(publicResults.published_consultation_fees.fees.map(row=>row.amount_minor),[50000]);
+        const form=publicResults.published_programme_form;
+        assert.equal(form.email_verification_required,true);
+        assert.equal(form.programme_fee_paise,2150);
+        assert.equal(form.url,'/campaigns/coaching#campaign-enquiry');
+        assert.deepEqual(form.fields.map(row=>[row.group,row.key,row.required]),[
+            ['standard','name',true],['standard','email',true],['standard','message',true],
+            ['custom','format',true],['custom','callback',false],['custom','name',false],
+        ]);
+        assert.deepEqual(form.fields[3].options,['Remote','In person']);
+        assert.deepEqual(form.fields[4].options,['Yes']);
+        assert.deepEqual(form.fields[5].options,[]);
+        assert.equal((await read(programmes+'/unreleased/form')).status,404);
+        assert.equal((await read(programmes+'/bad_slug/form')).status,400);
+        assert.equal((await read(programmes,'role=admin')).status,400);
+        snapshot.campaign_pages.duplicate={...snapshot.campaign_pages.live,id:'duplicate'};
+        await writeFile(file,JSON.stringify(snapshot));
+        assert.equal((await read(formPath)).status,404);
+        delete snapshot.campaign_pages.duplicate;
+        snapshot.campaign_pages.live.form_fields[0].key='';
+        await writeFile(file,JSON.stringify(snapshot));
+        assert.equal((await read(formPath)).status,503,'A read must never invent a missing saved key');
+        snapshot.campaign_pages.live.form_fields[0].key='revised';
+        snapshot.campaign_pages.live.payment_enabled=false;
+        await writeFile(file,JSON.stringify(snapshot));
+        const revised=(await read(formPath)).data;
+        assert.equal(revised.fields[3].key,'revised');assert.equal(revised.programme_fee_paise,null);
         snapshot.settings.app_settings.module_campaigns='0';
         await writeFile(file,JSON.stringify(snapshot));
         assert.doesNotMatch((await discover('/llms.txt')).body,/\/campaigns/);
+        const offPaths=JSON.parse((await discover('/openapi.json')).body).paths;
+        assert.deepEqual(Object.keys(offPaths).filter(key=>key.startsWith(api)).sort(),[api+'consultation-fees',api+'practitioners']);
+        for(const path of [programmes,detail,formPath]) assert.equal((await read(path)).status,404);
         mode='unavailable';
+        assert.deepEqual(await read(api+'practitioners'),{status:503,data:{error:'Published information temporarily unavailable'}});
+        assert.equal((await discover('/openapi.json')).status,503);
+        await run(String.raw`
+            $limiter=new App\Services\RateLimiter($argv[1]);$key='public-read:'.hash('sha256','192.0.2.1');
+            for($i=0;$i<60;$i++) $limiter->consume($key,60,60);
+            echo 'true';
+        `,[limitFile]);
+        assert.equal((await read(api+'practitioners')).status,429);
         for(const endpoint of ['/llms.txt','/sitemap.xml']){
             const response=await discover(endpoint);
             assert.equal(response.status,503);

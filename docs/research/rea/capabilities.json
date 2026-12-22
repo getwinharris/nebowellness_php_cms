@@ -3296,6 +3296,25 @@
         "a2ui-06"
       ],
       "summary": "Keep named owner form submit actions during native serialization and lock duplicate submits. Use the published logo fallback and font-independent navigation controls. Preserve Support reading position and keep Enterprise usable without the optional timer. Exercise actual profile, CMS, appearance and Cashfree forms as well as both rendered chat templates."
+    },
+    {
+      "id": "202-public-read-discovery",
+      "date": "2026-12-22",
+      "issues": [
+        202,
+        203,
+        201
+      ],
+      "components": [
+        "mcp-01",
+        "mcp-02",
+        "mcp-03",
+        "mcp-04",
+        "mcp-05",
+        "mcp-06",
+        "service-02"
+      ],
+      "summary": "Expose five allowlisted GET operations through the native public-http scope and OpenAPI, including published form definitions and optional price. Feature-detect read-only WebMCP, omit credentials, reject unsafe inputs and keep MCP grants scoped. Validate registered schemas and invocation in tests/public-webmcp.test.cjs plus the remote collection fixture. No external booking writes, customer delegation, slots, settlement or additional permissions claimed."
     }
   ]
 }

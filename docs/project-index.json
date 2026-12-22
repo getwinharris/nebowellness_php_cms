@@ -3,7 +3,7 @@
     "source": "App\\Services\\ProjectMapService::scan()",
     "note": "Authoritative inventory of what exists. If it is not here, it does not exist — do not assume, add it first.",
     "summary": {
-        "routes": 122,
+        "routes": 127,
         "controllers": 14,
         "services": 77,
         "views": 64,
@@ -883,7 +883,11 @@
             "name": "api.index",
             "controller": "ApiController@index",
             "view": "public/404",
-            "services": []
+            "services": [
+                "SettingsService",
+                "PublicDiscoveryService",
+                "NativeAbilityRegistry"
+            ]
         },
         {
             "method": "POST",
@@ -903,6 +907,84 @@
             "controller": "ApiController@temples",
             "view": "public/404",
             "services": []
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/public/consultation-fees",
+            "name": "api.v1.published_consultation_fees",
+            "controller": "ApiController@consultationFees",
+            "view": "public/openapi",
+            "services": [
+                "ConsultationFeeService",
+                "SettingsService",
+                "PublicDiscoveryService",
+                "NativeAbilityRegistry",
+                "AbilitySchema",
+                "RateLimiter"
+            ]
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/public/practitioners",
+            "name": "api.v1.published_practitioners",
+            "controller": "ApiController@practitioners",
+            "view": "public/openapi",
+            "services": [
+                "ClinicKnowledgeService",
+                "ConsultantService",
+                "SettingsService",
+                "PublicDiscoveryService",
+                "NativeAbilityRegistry",
+                "AbilitySchema",
+                "RateLimiter"
+            ]
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/public/programmes",
+            "name": "api.v1.published_programmes",
+            "controller": "ApiController@programmes",
+            "view": "public/openapi",
+            "services": [
+                "ClinicKnowledgeService",
+                "CampaignPageService",
+                "SettingsService",
+                "PublicDiscoveryService",
+                "NativeAbilityRegistry",
+                "AbilitySchema",
+                "RateLimiter"
+            ]
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/public/programmes/{slug}",
+            "name": "api.v1.published_programme_detail",
+            "controller": "ApiController@programmeDetail",
+            "view": "public/openapi",
+            "services": [
+                "ClinicKnowledgeService",
+                "CampaignPageService",
+                "SettingsService",
+                "PublicDiscoveryService",
+                "NativeAbilityRegistry",
+                "AbilitySchema",
+                "RateLimiter"
+            ]
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/public/programmes/{slug}/form",
+            "name": "api.v1.published_programme_form",
+            "controller": "ApiController@programmeForm",
+            "view": "public/openapi",
+            "services": [
+                "CampaignPageService",
+                "SettingsService",
+                "PublicDiscoveryService",
+                "NativeAbilityRegistry",
+                "AbilitySchema",
+                "RateLimiter"
+            ]
         },
         {
             "method": "GET",
@@ -1279,7 +1361,10 @@
             "view": "public/openapi",
             "services": [
                 "SeoService",
-                "SiteProfileService"
+                "SiteProfileService",
+                "PublicDiscoveryService",
+                "NativeAbilityRegistry",
+                "SettingsService"
             ]
         },
         {

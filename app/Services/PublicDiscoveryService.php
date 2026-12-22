@@ -2,6 +2,65 @@
 namespace App\Services;
 
 final class PublicDiscoveryService {
+    public static function readRegistry(): NativeAbilityRegistry {
+        $store = new DatabaseService();
+        return new NativeAbilityRegistry($store,'public-http',(new SettingsService($store))->strictModules());
+    }
+
+    /** Synthetic examples stay independent of customer and owner records. */
+    private static function readExample(string $name): array {
+        $programme = ['title'=>'Example coaching', 'summary'=>'Example programme for teams.',
+            'duration'=>'Four weeks', 'url'=>'/campaigns/team-coaching'];
+        return match ($name) {
+            'published_programmes'=>['programmes'=>[$programme]],
+            'published_programme_detail'=>$programme + ['body'=>'Example programme overview.'],
+            'published_programme_form'=>[
+                'url'=>$programme['url'].'#campaign-enquiry', 'email_verification_required'=>true,
+                'programme_fee_paise'=>null, 'next_step'=>CampaignPageService::FORM_HANDOFF,
+                'fields'=>[
+                    ['group'=>'standard','key'=>'name','label'=>'Name','type'=>'text','required'=>true,'options'=>[],'max_length'=>150],
+                    ['group'=>'standard','key'=>'email','label'=>'Email','type'=>'email','required'=>true,'options'=>[],'max_length'=>254],
+                    ['group'=>'custom','key'=>'format','label'=>'Format','type'=>'select','required'=>false,
+                        'options'=>['Remote','In person'],'max_length'=>CampaignPageService::MAX_OPTION_LENGTH],
+                ],
+            ],
+            'published_practitioners'=>['practitioners'=>[]],
+            'published_consultation_fees'=>['fees'=>[],'inclusions'=>[],'source'=>ConsultationFeeService::SOURCE,
+                'scope'=>ConsultationFeeService::PUBLIC_SCOPE],
+        };
+    }
+
+    /** Keep HTTP documentation and the optional browser adapter on the same native contracts. */
+    public static function readOperations(): array {
+        $registry = self::readRegistry();
+        $paths = [];
+        $error = ['type'=>'object','additionalProperties'=>false,'required'=>['error'],
+            'properties'=>['error'=>['type'=>'string']]];
+        foreach (ProjectMapService::PUBLIC_READS as $name=>[$path]) {
+            $definition = $registry->inspect($name);
+            if ($definition === null) continue;
+            $input = $definition['input_schema'];
+            $output = $definition['output_schema'];
+            $description = $definition['description'];
+            $operation = ['operationId'=>$name, 'summary'=>$description, 'security'=>[],
+                'x-webmcp'=>['name'=>$name,'description'=>$description,'inputSchema'=>$input,'outputSchema'=>$output],
+                'responses'=>['200'=>['description'=>'Published data. Resolve relative links against the site origin.',
+                    'content'=>['application/json'=>['schema'=>$output,'example'=>self::readExample($name)]]]]];
+            if (in_array('slug',$input['required'],true)) {
+                $operation['parameters'] = [['name'=>'slug','in'=>'path','required'=>true,
+                    'description'=>'Use the final path segment of a published programme URL.',
+                    'schema'=>$input['properties']['slug'],'example'=>'team-coaching']];
+            }
+            foreach ([400=>'Invalid parameter or unexpected query', 404=>'Read unavailable or programme not found',
+                405=>'Read-only operation', 429=>'Too many requests', 503=>'Published information temporarily unavailable'] as $status=>$message) {
+                $operation['responses'][$status] = ['description'=>$message,
+                    'content'=>['application/json'=>['schema'=>$error, 'example'=>['error'=>$message]]]];
+            }
+            $paths[$path] = ['get'=>$operation];
+        }
+        return $paths;
+    }
+
     /** HTML remains the default for browsers and wildcard-only Accept headers. */
     public static function prefersMarkdown(string $accept): bool {
         $qualities = [];

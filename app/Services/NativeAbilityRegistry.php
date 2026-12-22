@@ -9,7 +9,7 @@ namespace App\Services;
 final class NativeAbilityRegistry
 {
     public function __construct(private DatabaseService $store,private string $scope,private array $modules,private ?\Closure $contextLoader=null) {
-        if (!in_array($scope,['support','admin'],true)) throw new \InvalidArgumentException('Unknown native ability scope.');
+        if (!in_array($scope,['support','admin','public-http'],true)) throw new \InvalidArgumentException('Unknown native ability scope.');
     }
 
     private static function object(array $properties,?array $required=null): array {
@@ -25,11 +25,11 @@ final class NativeAbilityRegistry
         return ['type'=>'array','items'=>$item,'maxItems'=>$max];
     }
 
-    private static function definition(string $description,array $output,array $input=[],?string $module=null): array {
+    private static function definition(string $description,array $output,array $input=[],?string $module=null,array $scopes=['support','admin']): array {
         return ['version'=>1,'category'=>'published-clinic','description'=>$description,
             'input_schema'=>self::object($input),'output_schema'=>$output,
             'annotations'=>['readonly'=>true,'destructive'=>false,'idempotent'=>true],
-            'scopes'=>['support','admin'],'module'=>$module];
+            'scopes'=>$scopes,'module'=>$module];
     }
 
     private static function countSchema(): array { return ['type'=>'integer','minimum'=>0]; }
@@ -88,6 +88,16 @@ final class NativeAbilityRegistry
             'inclusions'=>self::listOf(self::string(200,1),20),
             'display_price'=>self::string(40,1),'duration'=>self::string(40,1),
         ]);
+        $httpReads=['support','admin','public-http'];
+        $formField=self::object([
+            'key'=>self::string(50,1)+['pattern'=>'^[a-z0-9_]+$'],
+            'group'=>self::string(8,1)+['enum'=>['standard','custom']],
+            'label'=>self::string(CampaignPageService::MAX_LABEL_LENGTH,1),
+            'type'=>self::string(12,1)+['enum'=>array_keys(CampaignPageService::FIELD_TYPES)],
+            'required'=>['type'=>'boolean'],
+            'options'=>self::listOf(self::string(CampaignPageService::MAX_OPTION_LENGTH,1),CampaignPageService::MAX_OPTIONS),
+            'max_length'=>['type'=>'integer','minimum'=>1,'maximum'=>5000],
+        ]);
         $practitioner=self::object([
             'name'=>self::string(200,1),'credentials'=>self::string(1000),
             'speciality'=>self::string(300),'registration_number'=>self::string(80),
@@ -126,20 +136,31 @@ final class NativeAbilityRegistry
                     'inclusions'=>self::listOf(self::string(200,1),20),
                     'source'=>self::string(100,1)+['const'=>ConsultationFeeService::SOURCE],
                     'scope'=>self::string(200,1)+['const'=>ConsultationFeeService::PUBLIC_SCOPE],
-                ])
+                ]),[],null,$httpReads
             ),
             'published_practitioners'=>self::definition(
                 'Read visible clinic practitioner profiles, professional credentials and published registration numbers.',
-                self::object(['practitioners'=>self::listOf($practitioner,40)])
+                self::object(['practitioners'=>self::listOf($practitioner,40)]),[],null,$httpReads
             ),
             'published_programmes'=>self::definition(
                 'Read published homepage programmes and their durations and detail links.',
-                self::object(['programmes'=>self::listOf(self::object($programme),30)]),[],'campaigns'
+                self::object(['programmes'=>self::listOf(self::object($programme),30)]),[],'campaigns',$httpReads
             ),
             'published_programme_detail'=>self::definition(
                 'Retrieve one published programme detail by its exact slug.',
                 self::object($programme+['body'=>self::string(12000)]),
-                ['slug'=>self::string(120,1)+['pattern'=>'^[a-z0-9]+(?:-[a-z0-9]+)*$']],'campaigns'
+                ['slug'=>$slug],'campaigns',$httpReads
+            ),
+            'published_programme_form'=>self::definition(
+                'Read the current public enquiry fields and visitor handoff URL. Never collect answers, personal details or verification codes through this lookup.',
+                self::object([
+                    'url'=>self::string(148,1)+['pattern'=>'^/campaigns/[a-z0-9]+(?:-[a-z0-9]+)*#campaign-enquiry$'],
+                    'fields'=>self::listOf($formField,4+CampaignPageService::MAX_FIELDS),
+                    'email_verification_required'=>['type'=>'boolean'],
+                    'programme_fee_paise'=>['type'=>['integer','null'],'minimum'=>100,'maximum'=>99999999,
+                        'description'=>'Published INR programme fee in paise. Signed-in customers may pay only after approval and a proposed time. Null means no online fee is offered.'],
+                    'next_step'=>self::string(200,1)+['const'=>CampaignPageService::FORM_HANDOFF],
+                ]),['slug'=>$slug],'campaigns',['public-http']
             ),
             'search_clinic_knowledge'=>self::definition(
                 'Search published fees, visible practitioners, programme passages and published articles. Returns ranked excerpts and real source URLs.',
@@ -253,6 +274,7 @@ final class NativeAbilityRegistry
                 'published_practitioners'=>['practitioners'=>(new ClinicKnowledgeService($this->store))->practitioners()],
                 'published_programmes'=>['programmes'=>(new ClinicKnowledgeService($this->store))->programmes()],
                 'published_programme_detail'=>(new ClinicKnowledgeService($this->store))->programmeDetail($args['slug']),
+                'published_programme_form'=>(new CampaignPageService($this->store))->publishedForm($args['slug']),
                 'search_clinic_knowledge'=>(new ClinicKnowledgeService($this->store))->search($args['query']),
                 'search_articles'=>(new ClinicKnowledgeService($this->store))->searchArticles($args['query']),
                 'clinic_context'=>($this->contextLoader)(),

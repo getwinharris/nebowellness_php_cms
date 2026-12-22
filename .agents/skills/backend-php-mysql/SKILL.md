@@ -56,3 +56,13 @@ Update when a service boundary, remote mutation protocol, consultation product p
   do not delete or duplicate production history during migration.
   Explicit remote mode must refuse a self-referential endpoint. The
   loopback contract fixture is test-only, not a production file database.
+
+- For a public JSON read, trace the fixed GET path in
+  `ProjectMapService::PUBLIC_READS` through `ApiController` and the
+  `public-http` registry. Reuse the published service projection and
+  validate both input and output with the native schema. Keep customer,
+  session and owner operations outside this scope. Exercise wrong methods,
+  disabled modules, malformed and ambiguous records, private-field
+  sentinels, throttling and an unavailable source in
+  `node --test tests/remote-collection-contract.cjs` and the local smoke
+  suite. Verify the advertised OpenAPI example against the output schema.

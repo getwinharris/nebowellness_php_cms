@@ -1,10 +1,18 @@
 <?php
 $text = ['schema' => ['type' => 'string']];
 $profile=(new \App\Services\SiteProfileService())->published();
-if ($profile['mode']==='unavailable') http_response_code(503);
+header('Cache-Control: no-store');
+try {
+    if ($profile['mode']==='unavailable') throw new \RuntimeException('Site information unavailable.');
+    $reads=\App\Services\PublicDiscoveryService::readOperations();
+} catch (\Throwable) {
+    http_response_code(503);
+    echo json_encode(['error'=>'Public information temporarily unavailable']);
+    return;
+}
 echo json_encode([
     'openapi' => '3.1.0',
-    'info' => ['title' => $profile['name'].' public discovery', 'version' => '1.0.0'],
+    'info' => ['title' => $profile['name'].' public discovery', 'version' => '1.1.0'],
     'servers' => [['url' => \App\Services\SeoService::publicUrl('/')]],
     'externalDocs' => ['description' => 'Guide for AI assistants', 'url' => \App\Services\SeoService::publicUrl('/ai-assistants')],
     'paths' => [
@@ -28,5 +36,5 @@ echo json_encode([
             'summary' => 'Find published pages and enabled services',
             'responses' => ['200' => ['description' => 'XML sitemap', 'content' => ['application/xml' => $text]], '503' => ['description' => 'Temporary error reading public content']],
         ]],
-    ],
+    ] + $reads,
 ], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);

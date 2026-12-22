@@ -7,8 +7,8 @@ flowchart LR
   classDef arch fill:#f1f5f9,stroke:#475569,color:#1e293b
   classDef nav fill:#fff7ed,stroke:#c2410c,color:#7c2d12
 
-  subgraph ARCH["Architecture Overview — 122 routes, 14 controllers, 77 services, 64 views, 0 data files, 22 tools"]
-    arch_routes["> Routes: 122 (Public + Auth + Payment + Admin + Support)"]:::arch
+  subgraph ARCH["Architecture Overview — 127 routes, 14 controllers, 77 services, 64 views, 0 data files, 22 tools"]
+    arch_routes["> Routes: 127 (Public + Auth + Payment + Admin + Support)"]:::arch
     arch_ctrl["> Controllers: 14"]:::arch
     arch_svc["> Services: 77"]:::arch
     arch_views["> Views: 64"]:::arch
@@ -74,6 +74,11 @@ flowchart LR
     route_get_blog["GET /blog — Blog listing — all posts with category filters"]:::route
     route_get_blog_slug["GET /blog/{slug} — Blog post — rendered from GitHub-sourced markdown"]:::route
     route_get_blog_category_slug["GET /blog/category/{slug} — Blog listing filtered by category"]:::route
+    route_get_api_v1_public_programmes["GET /api/v1/public/programmes"]:::route
+    route_get_api_v1_public_programmes_slug["GET /api/v1/public/programmes/{slug}"]:::route
+    route_get_api_v1_public_programmes_slug_form["GET /api/v1/public/programmes/{slug}/form"]:::route
+    route_get_api_v1_public_practitioners["GET /api/v1/public/practitioners"]:::route
+    route_get_api_v1_public_consultation_fees["GET /api/v1/public/consultation-fees"]:::route
   end
 
   subgraph ROUTES_AUTH["AUTH Routes"]
@@ -534,6 +539,9 @@ flowchart LR
   controller_apicontroller --> service_releaseidentityservice
   controller_apicontroller -. renders .-> view_public_404
   route_get_api --> controller_apicontroller
+  controller_apicontroller --> service_settingsservice
+  controller_apicontroller --> service_publicdiscoveryservice
+  controller_apicontroller --> service_nativeabilityregistry
   controller_apicontroller -. renders .-> view_public_404
   route_get_api_temples --> controller_apicontroller
   controller_apicontroller -. renders .-> view_public_404
@@ -548,6 +556,9 @@ flowchart LR
   route_get_openapi_json --> controller_publiccontroller
   controller_publiccontroller --> service_seoservice
   controller_publiccontroller --> service_siteprofileservice
+  controller_publiccontroller --> service_publicdiscoveryservice
+  controller_publiccontroller --> service_nativeabilityregistry
+  controller_publiccontroller --> service_settingsservice
   controller_publiccontroller -. renders .-> view_public_openapi
   route_get_robots_txt --> controller_publiccontroller
   controller_publiccontroller --> service_seoservice
@@ -1050,6 +1061,49 @@ flowchart LR
   controller_admincontroller --> service_secretservice
   controller_admincontroller --> service_authservice
   controller_admincontroller -. renders .-> view_admin_blog
+  route_get_api_v1_public_programmes --> controller_apicontroller
+  controller_apicontroller --> service_clinicknowledgeservice
+  controller_apicontroller --> service_campaignpageservice
+  controller_apicontroller --> service_settingsservice
+  controller_apicontroller --> service_publicdiscoveryservice
+  controller_apicontroller --> service_nativeabilityregistry
+  controller_apicontroller --> service_abilityschema
+  controller_apicontroller --> service_ratelimiter
+  controller_apicontroller -. renders .-> view_public_openapi
+  route_get_api_v1_public_programmes_slug --> controller_apicontroller
+  controller_apicontroller --> service_clinicknowledgeservice
+  controller_apicontroller --> service_campaignpageservice
+  controller_apicontroller --> service_settingsservice
+  controller_apicontroller --> service_publicdiscoveryservice
+  controller_apicontroller --> service_nativeabilityregistry
+  controller_apicontroller --> service_abilityschema
+  controller_apicontroller --> service_ratelimiter
+  controller_apicontroller -. renders .-> view_public_openapi
+  route_get_api_v1_public_programmes_slug_form --> controller_apicontroller
+  controller_apicontroller --> service_campaignpageservice
+  controller_apicontroller --> service_settingsservice
+  controller_apicontroller --> service_publicdiscoveryservice
+  controller_apicontroller --> service_nativeabilityregistry
+  controller_apicontroller --> service_abilityschema
+  controller_apicontroller --> service_ratelimiter
+  controller_apicontroller -. renders .-> view_public_openapi
+  route_get_api_v1_public_practitioners --> controller_apicontroller
+  controller_apicontroller --> service_clinicknowledgeservice
+  controller_apicontroller --> service_consultantservice
+  controller_apicontroller --> service_settingsservice
+  controller_apicontroller --> service_publicdiscoveryservice
+  controller_apicontroller --> service_nativeabilityregistry
+  controller_apicontroller --> service_abilityschema
+  controller_apicontroller --> service_ratelimiter
+  controller_apicontroller -. renders .-> view_public_openapi
+  route_get_api_v1_public_consultation_fees --> controller_apicontroller
+  controller_apicontroller --> service_consultationfeeservice
+  controller_apicontroller --> service_settingsservice
+  controller_apicontroller --> service_publicdiscoveryservice
+  controller_apicontroller --> service_nativeabilityregistry
+  controller_apicontroller --> service_abilityschema
+  controller_apicontroller --> service_ratelimiter
+  controller_apicontroller -. renders .-> view_public_openapi
   view_admin_integrations -. includes .-> view_admin_cashfree
   view_admin_resource -. includes .-> view_admin_campaign_fields
   nav_contact --> route_get_contact

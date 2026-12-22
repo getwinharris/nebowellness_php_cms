@@ -8,6 +8,7 @@ final class CampaignPageService {
         'form_button' => 'Request a call back',
     ];
     public const FORM_NOTE = 'Submitting this form sends an enquiry. A session is arranged separately with our team.';
+    public const FORM_HANDOFF = 'Open the service page to submit an enquiry. The visitor completes any verification there. An enquiry does not reserve a time, confirm a booking or take payment.';
     public const FIELD_TYPES = [
         'text' => 'Short text',
         'email' => 'Email',
@@ -204,6 +205,44 @@ final class CampaignPageService {
                 && trim((string)($page['slug'] ?? '')) !== ''
                 && trim((string)($page['title'] ?? '')) !== ''
         ));
+    }
+
+    /** Only the questions a visitor can see. No tokens, answers or private owner settings. */
+    public function publishedForm(string $slug): ?array {
+        if (empty((new SettingsService($this->store))->strictModules()['campaigns'])) return null;
+        $page = $this->findPublished($slug);
+        if ($page === null) return null;
+        $fields = [];
+        foreach (['name'=>['text',150], 'email'=>['email',254], 'phone'=>['tel',40], 'message'=>['textarea',5000]] as $key=>[$type,$limit]) {
+            $mode = in_array($key,['name','email'],true) ? 'required' : ($page['form_'.$key] ?? 'optional');
+            if ($mode === 'hidden') continue;
+            if (!in_array($mode,['required','optional',''],true)) throw new \DomainException('Invalid public form setting.');
+            $fields[] = ['group'=>'standard', 'key'=>$key, 'label'=>ucfirst($key), 'type'=>$type,
+                'required'=>$mode==='required', 'options'=>[], 'max_length'=>$limit];
+        }
+        $custom = $page['form_fields'] ?? [];
+        if (!is_array($custom) || !array_is_list($custom) || count($custom) > self::MAX_FIELDS) {
+            throw new \DomainException('Invalid public form fields.');
+        }
+        foreach ($custom as $field) {
+            // The editor can create a new key. A read must never invent one.
+            if (!is_array($field) || !is_string($field['key'] ?? null) || $field['key'] === '' ||
+                !is_array($field['options'] ?? []) || !array_is_list($field['options'] ?? [])) {
+                throw new \DomainException('Invalid published question.');
+            }
+        }
+        [$validated,$errors] = self::validateFields(array_map(static fn(array $field): object => (object)$field, $custom));
+        if ($errors) throw new \DomainException('Invalid published questions.');
+        foreach ($validated as $field) {
+            if ($field['type'] !== 'select') $field['options'] = $field['type'] === 'checkbox' ? ['Yes'] : [];
+            $field['max_length'] = match ($field['type']) {
+                'select'=>self::MAX_OPTION_LENGTH, 'checkbox'=>3, 'tel'=>40, default=>2000,
+            };
+            $fields[] = ['group'=>'custom'] + $field;
+        }
+        return ['url'=>'/campaigns/'.$slug.'#campaign-enquiry', 'fields'=>$fields,
+            'email_verification_required'=>!empty($page['form_require_otp']),
+            'programme_fee_paise'=>self::paymentFee($page) ?: null, 'next_step'=>self::FORM_HANDOFF];
     }
 
     public function findPublished(string $slug): ?array {

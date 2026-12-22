@@ -2,16 +2,24 @@
 declare(strict_types=1);
 
 header('Content-Type: application/json');
+$publicRead = str_starts_with((string)parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), '/api/v1/public/');
 $allowedOrigin = rtrim((string)(getenv('APP_URL') ?: ''), '/');
 if ($allowedOrigin !== '') {
     header('Access-Control-Allow-Origin: ' . $allowedOrigin);
-    header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
+    header('Access-Control-Allow-Methods: ' . ($publicRead ? 'GET, HEAD, OPTIONS' : 'GET, POST, OPTIONS'));
     header('Access-Control-Allow-Headers: Content-Type');
     header('Vary: Origin');
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(200);
+    exit;
+}
+
+if ($publicRead && !in_array($_SERVER['REQUEST_METHOD'], ['GET','HEAD'], true)) {
+    http_response_code(405);
+    header('Allow: GET, HEAD, OPTIONS');
+    echo json_encode(['error'=>'Read-only operation']);
     exit;
 }
 
@@ -25,7 +33,7 @@ try {
 }
 
 $routes = require __DIR__ . '/../app/routes.php';
-$method = $_SERVER['REQUEST_METHOD'];
+$method = $publicRead && $_SERVER['REQUEST_METHOD']==='HEAD' ? 'GET' : $_SERVER['REQUEST_METHOD'];
 $uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $path = rtrim((string)$uri, '/') ?: '/';
 
