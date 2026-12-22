@@ -123,3 +123,9 @@ Update when an admin route, sidebar group, or CRUD form contract changes. The si
   Agent sessions. Test keyboard focus, Escape and the no-script fallback at
   375, 390, 768 and 769px. In Media verify Blog and Campaign module gates,
   working reference links and explicit confirmation for eligible uploads.
+
+- Run the media selection browser fixture on a library containing only
+  bundled images as well as a mixed selection. Protected images can copy
+  links but cannot submit IDs. Changing selection clears confirmation.
+  Deleting an eligible upload moves it to the archive. Verify restoration
+  and that existing image URLs still work.

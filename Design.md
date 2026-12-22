@@ -512,3 +512,7 @@ dashboard actions readable at 375px and preserve keyboard access when
 the menu opens, closes or crosses the desktop breakpoint. In Media,
 distinguish library assets, referenced uploads and archived files.
 Link only to enabled editors and keep confirmation beside the action.
+
+Media selection stays visible for bundled and referenced images. Use a
+protected label and explain why deletion is unavailable. Keep link copying
+independent of confirmed deletion. The archive is the recovery path.

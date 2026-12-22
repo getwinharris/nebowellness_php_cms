@@ -35,28 +35,34 @@
         <form method="post" action="/admin/media/archive" data-media-selection>
         <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
         <input type="hidden" name="action" value="<?= $archived ? 'restore' : 'archive' ?>">
-        <?php if (in_array(true, array_column($items, 'selectable'), true)): ?>
+        <?php $eligible = count(array_filter($items, static fn($item) => !empty($item['selectable']))); ?>
         <fieldset class="admin-media-actions">
-            <legend><?= $archived ? 'Restore uploads' : 'Archive uploads' ?></legend>
-            <?php if (!$archived): ?><p>Archived uploads leave the library. Existing image links keep working.</p><?php endif; ?>
-            <label hidden data-upload-filter><input type="checkbox"> Show selectable uploads only</label>
-            <output aria-live="polite" data-selection-count></output>
-            <label><input type="checkbox" name="confirm_change" value="1" required> Confirm <?= $archived ? 'restoration' : 'archiving' ?> of selected uploads</label>
-            <button class="btn btn-secondary" type="submit"><?= $archived ? 'Restore' : 'Archive' ?> selected uploads</button>
+            <legend><?= $archived ? 'Restore uploads' : 'Select images' ?></legend>
+            <p id="media-selection-help">
+                <?php if ($archived): ?>
+                    Restore selected uploads to the library.
+                <?php else: ?>
+                    Select any image to copy its link. Deleting an unused upload moves it to the archive. You can restore it later. Existing links keep working.
+                    <?php if (!$eligible): ?>There are no unused uploads to delete. Bundled images and images in use are protected.<?php endif; ?>
+                <?php endif; ?>
+            </p>
+            <label hidden data-upload-filter><input type="checkbox"> Show removable uploads only</label>
+            <output aria-live="polite" data-selection-count>0 selected</output>
+            <button class="btn btn-outline" type="button" data-copy-images hidden>Copy selected links</button>
+            <label><input type="checkbox" name="confirm_change" value="1" required <?= !$eligible ? 'disabled' : '' ?>> Confirm <?= $archived ? 'restoration' : 'deletion' ?></label>
+            <button class="btn btn-secondary" type="submit" aria-describedby="media-selection-help" <?= !$eligible ? 'disabled' : '' ?>><?= $archived ? 'Restore' : 'Delete' ?> selected</button>
         </fieldset>
-        <?php elseif (!$archived): ?>
-        <p>Only unused uploads can be archived. Library assets and images in use are protected.</p>
-        <?php endif; ?>
         <div class="admin-media-grid">
             <?php foreach($items as $media): ?>
                 <div class="admin-media-tile">
                     <img loading="lazy" src="<?= e($media['url'] ?? $media['path']) ?>" alt="<?= e($media['original_name'] ?? $media['filename'] ?? 'Media') ?>">
-                    <?php if ($media['selectable']): ?>
-                    <label><input type="checkbox" name="media_ids[]" value="<?= e($media['id']) ?>">
-                        Select <span class="sr-only"><?= e($media['original_name'] ?? $media['filename']) ?></span>
+                    <label>
+                        <input type="checkbox" data-media-choice
+                            <?= $media['selectable'] ? 'name="media_ids[]" value="'.e((string)$media['id']).'"' : 'disabled' ?>>
+                        Select image <span class="sr-only"><?= e($media['original_name'] ?? $media['filename'] ?? 'Media') ?></span>
                     </label>
-                    <?php else: ?>
-                    <small><?= $media['in_use'] ? 'In use' : 'Library asset' ?></small>
+                    <?php if (!$media['selectable']): ?>
+                    <small><?= $media['in_use'] ? 'In use · protected' : 'Bundled image · protected' ?></small>
                     <?php endif; ?>
                     <strong><?= e($media['original_name'] ?? $media['filename'] ?? 'Media') ?></strong>
                     <?php if(!empty($media['description'])): ?>
@@ -64,7 +70,7 @@
                     <?php endif; ?>
                     <span class="badge badge--info"><?= e($media['context'] ?? 'shared') ?></span>
                     <span><?= e(substr((string)($media['created_at'] ?? ''), 0, 10)) ?></span>
-                    <code><?= e($media['url'] ?? $media['path']) ?></code>
+                    <code data-media-url><?= e($media['url'] ?? $media['path']) ?></code>
                     <?php if(!empty($media['used_in'])): ?>
                         <details>
                             <summary>Used in <?= count($media['used_in']) ?> <?= count($media['used_in']) === 1 ? 'place' : 'places' ?></summary>
