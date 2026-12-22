@@ -119,3 +119,9 @@ Run `node tests/browser/support-sources.cjs` with the local browser
 dependencies. Exercise fresh and restored replies with each combination of
 Blog and Campaigns enabled. Include a menu that omits an enabled module.
 Check citations, actions and automatic opening independently of reply text.
+
+For Support or branding edits, render the reference host, an independent
+host without a profile, a published profile with a private draft and a
+site with custom topics in content/site/support-navigation.yaml. Check
+guest, customer and owner destinations with modules off. Inspect the
+page title, social metadata, icons and both manifests for inherited art.

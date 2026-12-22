@@ -606,3 +606,10 @@ even when device fonts lack the rupee glyph. Stack the introduction above the fo
 The saved owner preview lists labels, required status, choices and fees
 without interactive inputs. Preserve an unavailable selection until the
 owner replaces or hides it. Visitors get a neutral contact link.
+
+### Support topics on independent sites
+
+When no topics are configured, lead with a direct contact option. Show
+available service links and account actions for the current visitor.
+Allow long business names, contact addresses and topic labels to wrap
+inside the cards. Keep empty groups out of the keyboard sequence.

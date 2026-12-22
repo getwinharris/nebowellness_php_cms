@@ -11,41 +11,49 @@
         </header>
 
         <nav class="support-grid" aria-label="Support topics">
-            <?php if (!empty($supportNav)): ?>
-                <?php foreach ($supportNav as $section): ?>
-                <article class="support-card">
-                    <h2><?= e($section['section'] ?? '') ?></h2>
-                    <ul>
-                        <?php foreach ($section['links'] ?? [] as $link): ?>
-                        <li>
-                            <a href="<?= e($link['path'] ?? '#') ?>"><?= e($link['label'] ?? $link['path'] ?? '') ?> <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.5" fill="none"/></svg></a>
-                        </li>
-                        <?php endforeach; ?>
-                    </ul>
-                </article>
-                <?php endforeach; ?>
-            <?php else: ?>
-            <?php if ($__modules['campaigns']): ?>
+            <?php
+            if (empty($supportNav)) {
+                $contactLinks = [];
+                if ($__profile['public_email'] !== '') {
+                    $contactLinks[] = ['path'=>'mailto:' . $__profile['public_email'], 'label'=>$__profile['public_email']];
+                }
+                foreach ($__clinicChannels['phones'] as $number) {
+                    $contactLinks[] = ['path'=>'tel:' . $number, 'label'=>$number];
+                }
+                $contactLinks[] = ['path'=>'/contact#contact-form', 'label'=>'Send an enquiry'];
+                $supportNav = [['section'=>'Contact us', 'links'=>$contactLinks]];
+
+                $browseLinks = [];
+                if ($__modules['campaigns']) $browseLinks[] = ['path'=>'/campaigns', 'label'=>'Browse services'];
+                if ($__modules['blog']) $browseLinks[] = ['path'=>'/blog', 'label'=>'Read the journal'];
+                if ($browseLinks) $supportNav[] = ['section'=>'Explore', 'links'=>$browseLinks];
+
+                if (empty($_SESSION['user'])) {
+                    $supportNav[] = ['section'=>'Your account', 'links'=>[
+                        ['path'=>'/login', 'label'=>'Sign in'],
+                        ['path'=>'/register', 'label'=>'Create an account'],
+                    ]];
+                } elseif (($_SESSION['user']['role'] ?? '') === 'customer') {
+                    $supportNav[] = ['section'=>'Your account', 'links'=>[
+                        ['path'=>'/account/therapy', 'label'=>'Service requests'],
+                        ['path'=>'/account/dashboard/orders', 'label'=>'Past receipts'],
+                        ['path'=>'/account/dashboard/install', 'label'=>'Install the app'],
+                    ]];
+                }
+            }
+            ?>
+            <?php foreach ($supportNav as $section): ?>
             <article class="support-card">
-                <h2>Explore programs</h2>
-                <p>Browse our <a href="/campaigns">available services</a> and send an enquiry.</p>
-            </article>
-            <?php endif; ?>
-            <?php if ($__modules['blog']): ?>
-            <article class="support-card">
-                <h2>Read the journal</h2>
-                <p>Read the latest <a href="/blog">articles and updates</a> from our team.</p>
-            </article>
-            <?php endif; ?>
-            <article class="support-card">
-                <h2>Talk to a person</h2>
+                <h2><?= e($section['section'] ?? '') ?></h2>
                 <ul>
-                    <?php if ($__profile['public_email'] !== ''): ?><li><a href="mailto:<?= e($__profile['public_email']) ?>"><?= e($__profile['public_email']) ?></a></li><?php endif; ?>
-                    <?php foreach ($__clinicChannels['phones'] as $number): ?><li><a href="tel:<?= e($number) ?>"><?= e($number) ?></a></li><?php endforeach; ?>
-                    <li><a href="/contact#contact-form">Send an enquiry</a></li>
+                    <?php foreach ($section['links'] ?? [] as $link): ?>
+                    <li>
+                        <a href="<?= e($link['path'] ?? '#') ?>"><?= e($link['label'] ?? $link['path'] ?? '') ?> <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.5" fill="none"/></svg></a>
+                    </li>
+                    <?php endforeach; ?>
                 </ul>
             </article>
-            <?php endif; ?>
+            <?php endforeach; ?>
         </nav>
     </div>
 </section>

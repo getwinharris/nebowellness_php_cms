@@ -2688,8 +2688,13 @@ tr:hover td { background: var(--color-bg-alt); }
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: clamp(20px, 4vw, 56px);
 }
+.support-grid > :only-child { grid-column: 1 / -1; }
+@media (min-width: 744px) {
+    .support-grid:has(> :nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .support-card {
     min-width: 0;
+    overflow-wrap: anywhere;
     padding-block-start: 18px;
     border-block-start: 2px solid var(--brand-rule);
 }

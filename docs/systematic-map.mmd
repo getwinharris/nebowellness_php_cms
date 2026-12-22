@@ -985,6 +985,9 @@ flowchart LR
   controller_consultationcontroller --> service_authservice
   controller_consultationcontroller -. renders .-> view_public_contact
   route_get_support --> controller_supportcontroller
+  controller_supportcontroller --> service_siteprofileservice
+  controller_supportcontroller --> service_cliniccontactservice
+  controller_supportcontroller --> service_settingsservice
   controller_supportcontroller --> service_seoservice
   controller_supportcontroller -. renders .-> view_public_support
   route_post_support_ask --> controller_supportcontroller

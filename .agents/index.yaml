@@ -2427,6 +2427,9 @@ concepts:
     path: "/support"
     controller: "SupportController@page"
     services:
+      - "SiteProfileService"
+      - "ClinicContactService"
+      - "SettingsService"
       - "SeoService"
     view: "public/support"
   - id: "route:get__temples"

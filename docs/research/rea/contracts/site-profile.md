@@ -129,3 +129,16 @@ inbox and SMTP credentials independent. The existing authorized integration
 form persists the override. Exercise message headers and the owner form
 in tests/site-profile.test.cjs, including international punctuation, encoded
 word boundaries and control characters. No stored-record rewrite is needed.
+
+### Support topics and bundled identities
+
+The configured origin selects the reference or independent content root.
+Read only a local support-navigation.yaml. Apply route gates to the path
+before considering any query or fragment. Hide private account links from
+guests and owners, remove empty topic groups and keep account access checks
+on the destination. Without configured topics show profile contact channels,
+enabled destinations and appropriate account links. Support has its own
+page and social title. Independent sites ignore explicit bundled reference
+logo and favicon paths at read time. Keep custom image paths and stored
+settings intact. Verify both manifests, contact details, disabled modules,
+custom topic files and private drafts with tests/site-profile.test.cjs.
