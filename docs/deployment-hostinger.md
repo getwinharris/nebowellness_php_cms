@@ -176,7 +176,12 @@ This application is built for normal PHP hosting, not Vercel. Vercel's official 
 - 500 error: check PHP version, `.htaccess`, and PHP error logs.
 - Data not saving: run `bapXcms db status`, then verify the `BAPX_MYSQL_*` values and hosted database permissions.
 - Admin blocked: verify the admin account in remote MySQL and the current Admin -> Settings configuration.
-- Razorpay disabled: add live key ID and secret in admin integrations.
+- For Cashfree, run **Check private storage** under Admin → Integrations before
+  entering a pair. Verify the saved indicator after reload and use the matching
+  read-only connection check. Keep Sandbox selected until the isolated merchant
+  checkout and signed callbacks pass. Each enabled campaign also needs a price.
+  See the [payment and recovery contract](research/rea/contracts/cashfree-service-payments.md).
+- Retain the original gateway credentials for open Razorpay orders.
 - Google login not working: register the exact `APP_URL` callback in Google Cloud Console. New Nebo production setup uses `https://www.nebowellness.com/auth/google/callback`. For an apex-to-www change, register both callbacks, wait 10 minutes for active sign-ins to expire, then update `APP_URL` and retain the apex callback until the transition is complete.
 - Emails not sending: check Admin → Integrations → Send a Test Email. It reports the exact SMTP error. For Hostinger use `smtp.hostinger.com`, port 465 (SSL) or 587 (TLS), the full email address as username, and a From Email matching that mailbox.
 

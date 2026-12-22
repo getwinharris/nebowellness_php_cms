@@ -1,4 +1,7 @@
 <?php
+// Direct invocation must never fall through to an installation database.
+if (PHP_SAPI !== 'cli') exit(1);
+putenv('BAPX_TEST_MODE=1');
 require __DIR__ . '/../app/bootstrap.php';
 
 use App\Services\EnvService;
