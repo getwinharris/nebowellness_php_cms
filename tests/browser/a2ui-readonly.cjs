@@ -19,9 +19,10 @@ const message={version:'1.0',createSurface:{
     const browser=await chromium.launch({channel:'chrome',headless:true});
     try {
         for(const surface of ['support','admin']) for(const width of [1440,375,390]) {
-            const page=await browser.newPage({viewport:{width,height:900},serviceWorkers:'block'});
+            const page=await browser.newPage({viewport:{width,height:900},hasTouch:width<744,serviceWorkers:'block'});
             const errors=[];page.on('pageerror',e=>errors.push(e.message));
             let sent=0, releaseReply;
+            const ownerTurns=[];
             const delayedReply=new Promise(resolve=>{ releaseReply=resolve; });
             const pagePath=surface==='support'?'/support':'/admin/agent';
             const askPath=surface==='support'?'/support/ask':'/admin/agent/ask';
@@ -31,6 +32,15 @@ const message={version:'1.0',createSurface:{
                 if(url.pathname===pagePath)return route.fulfill({contentType:'text/html',body:html[surface]});
                 if(url.pathname===askPath&&route.request().method()==='POST'){
                     sent++;
+                    if(surface==='admin'){
+                        const form=new URLSearchParams(route.request().postData());
+                        ownerTurns.push([form.get('turn_id'), form.get('message')]);
+                        if(sent===4)return route.fulfill({json:{response_mode:'model_with_retrieval',sources:['/admin'],a2ui:message}});
+                        if(sent===6)return route.fulfill({json:{response_mode:'unavailable',answer:'Stale answer',a2ui:message}});
+                        if(sent===8)return route.fulfill({json:{draft:{mode:'generated'},a2ui:message}});
+                        if(sent===9)return route.fulfill({json:{response_mode:'application_action',answer:' '}});
+                        if(sent===7)return route.fulfill({json:{draft:{mode:'manual',kind:'blog',action:'/admin/blog/save',fields:[]}}});
+                    }
                     if(surface==='support' && sent===3) {
                         await delayedReply;
                         return route.fulfill({json:{reply:'Long answer. '.repeat(200)}});
@@ -39,8 +49,8 @@ const message={version:'1.0',createSurface:{
                     payload.response_mode='model_with_retrieval';
                     payload.sources=surface==='admin'
                         ? ['/admin/contact-submissions','/admin/contact-submissions','/logout','//example.test','/admin/settings/save']
-                        : [];
-                    payload.a2ui=sent===1?message:{...message,version:'0.8'};
+                        : ['/contact','/logout','//example.test'];
+                    payload.a2ui=(sent===1||sent===5)?message:{...message,version:'0.8'};
                     return route.fulfill({contentType:'application/json',body:JSON.stringify(payload)});
                 }
                 if(/^\/assets\/[a-zA-Z0-9_/.\-]+$/.test(url.pathname)){
@@ -73,17 +83,26 @@ const message={version:'1.0',createSurface:{
                 await jump.focus();
                 await jump.press('Enter');
                 assert.ok(await page.evaluate(()=>document.activeElement.matches('.agent-bubble--bot')));
-                const summary=page.locator('.agent-records summary');
-                await summary.focus();
-                await summary.press('Enter');
-                assert.equal(await card.isVisible(),false);
-                await summary.press('Enter');
-                assert.equal(await card.isVisible(),true);
             }
+            const summary=page.locator('.agent-records summary');
+            const source=page.locator(surface==='admin'?'.agent-result-links a':'.support-turn a');
+            assert.equal(await source.count(),1);
+            assert.ok((await summary.boundingBox()).height>=44);
+            await summary.press('Enter');
+            assert.ok(await card.isHidden() && await source.isVisible());
+            assert.ok(await page.getByText('Fixture text answer',{exact:false}).first().isVisible());
+            assert.ok(await summary.evaluate(el=>document.activeElement===el));
+            await page.keyboard.press('Tab');
+            assert.ok(await source.evaluate(el=>document.activeElement===el));
+            if(width<744)await summary.tap();
+            else await summary.press('Space');
+            assert.ok(await card.isVisible());
+            assert.equal(sent,1,'Record disclosures must remain local');
             await input.fill('Malformed surface');
             await button.click();
             await page.waitForFunction(()=>document.body.innerText.split('Fixture text answer').length>=3);
             assert.equal(await page.locator('.a2ui-card').count(),1);
+            assert.equal(await summary.count(),1,'Malformed surfaces leave no empty disclosure');
             if (surface==='support') {
                 const log=page.locator('#support-log');
                 const open=page.locator('#support-page-launch');
@@ -113,6 +132,35 @@ const message={version:'1.0',createSurface:{
                 assert.equal(await button.isEnabled(),true);
                 assert.equal(await page.locator('#agent-clear').isEnabled(),true);
                 assert.equal(sent,3);
+                await input.fill('Incomplete response');
+                await button.click();
+                const retry=page.getByRole('button',{name:'Retry request'});
+                await retry.waitFor();
+                const last=page.locator('.agent-row--bot').last();
+                assert.equal(await last.locator('.agent-records, .agent-result-links, .crm-muted').count(),0);
+                assert.match(await page.locator('.agent-composer__status').innerText(),/failed/);
+                await input.fill('Keep this new draft');
+                await retry.press('Enter');
+                await card.waitFor();
+                assert.equal(await input.inputValue(),'Keep this new draft');
+                assert.ok(ownerTurns[3][0] && ownerTurns[3][1]==='Incomplete response');
+                assert.deepEqual(ownerTurns[4],ownerTurns[3]);
+                assert.equal(await retry.count(),0);
+                await button.click();
+                await retry.waitFor();
+                assert.doesNotMatch(await last.innerText(),/Stale answer/);
+                assert.equal(await card.count(),1);
+                await input.fill('Manual draft');
+                await button.click();
+                await last.locator('.agent-draft__form').waitFor();
+                assert.match(await page.locator('.agent-composer__status').innerText(),/Manual form ready/);
+                for (const text of ['Malformed draft','Empty action']) {
+                    await input.fill(text);
+                    await button.click();
+                    await last.locator('.agent-retry').waitFor();
+                    assert.equal(await last.locator('.agent-records,form,.crm-muted').count(),0);
+                }
+                assert.equal(sent,9);
             }
             assert.equal(errors.length,0,errors.join('; '));
             console.log(JSON.stringify({surface,width,dimensions,accepted:'pass',malformedFallback:'pass',errors}));

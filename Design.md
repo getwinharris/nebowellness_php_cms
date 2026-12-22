@@ -506,6 +506,10 @@ bubble. Never render model HTML, add horizontal scrolling to ordinary result
 text, hide the existing answer, or use visual styling to imply that an enquiry
 is a confirmed appointment. Use the shared catalog and verify both real chat
 templates at desktop and narrow mobile widths with malformed-surface fallback.
+Keep the answer and source links outside the expanded Retrieved records
+disclosure. Its summary has a visible focus indicator and a minimum 44px
+target. Collapsing records must never send a request. An incomplete owner
+answer keeps Retry available without replacing a new draft in the composer.
 
 ### Owner workspace
 

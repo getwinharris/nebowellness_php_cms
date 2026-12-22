@@ -197,3 +197,9 @@ Verify a single programme on two pages and two forms in one document,
 including no-script rendering and an unavailable source. Keep previews
 free of tokens, live inputs, answers and email requests. Confirm a saved
 selection survives a temporary outage without selecting a replacement.
+
+For shared agent results run `node tests/browser/a2ui-readonly.cjs`.
+Check Enter and touch on Retrieved records, direct Tab access to sources,
+no extra requests, rejection of card-only model responses and a retry
+while a different draft is in the composer. Keep explicit blog draft forms
+usable. Do not treat a simulated response as evidence of provider health.
