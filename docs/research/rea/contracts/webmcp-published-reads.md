@@ -1,0 +1,31 @@
+# Public browser tools and delegated reads
+
+Issues #202 and #203 cover discovery across HTTP, browser tools, external MCP and native Support. This contract covers published reads. No agent can submit an enquiry, book, confirm a time, collect credentials, create an order or inspect a customer's requests through these tools.
+
+## Source and authority
+
+The native skills `rea-wp-abilities-api` and `rea-wp-playground` separate domain permissions from transport and browser evidence. The [pinned MCP source graph](../evidence/wp-mcp.json) records the verified source digests for [RegisterAbilityAsMcpTool](https://github.com/WordPress/mcp-adapter/blob/f778ba25c166ddfbb17dba2a349f7e23e9008614/includes/Domain/Tools/RegisterAbilityAsMcpTool.php), [SchemaTransformer](https://github.com/WordPress/mcp-adapter/blob/f778ba25c166ddfbb17dba2a349f7e23e9008614/includes/Domain/Utils/SchemaTransformer.php) and [AbilityPermissionChecker](https://github.com/WordPress/mcp-adapter/blob/f778ba25c166ddfbb17dba2a349f7e23e9008614/includes/Domain/Utils/AbilityPermissionChecker.php). The adapter projects schemas and checks the underlying ability's permissions. Here NativeAbilityRegistry owns the schema, scope, module check, invocation and bounded result. PublicDiscoveryService projects enabled definitions to OpenAPI. The browser uses these same public HTTP handlers.
+
+| Native name | Anonymous HTTP and WebMCP | External MCP and Support |
+| --- | --- | --- |
+| published_programmes | GET /api/v1/public/programmes | Shared read |
+| published_programme_detail | GET /api/v1/public/programmes/{slug} | Shared read |
+| published_programme_form | GET /api/v1/public/programmes/{slug}/form | Unavailable |
+| published_practitioners | GET /api/v1/public/practitioners | Shared read |
+| published_consultation_fees | GET /api/v1/public/consultation-fees | Shared read |
+
+The programme list follows the published homepage selection. The service directory also links to individual published pages. Resolve the slug from a published programme URL. The form lookup describes public questions and the enquiry handoff. A consultation display fee does not create an offer. No tool calculates open slots or claims that an enquiry reserves a time.
+
+## Browser discovery and execution
+
+The public layout loads the deferred adapter on informational templates, including the assistant guide. It excludes account, authentication, chat, payment, administration and error templates. In a supported top-level secure document, [WebMCP registration](https://developer.chrome.com/docs/modern-web-guidance/guides/webmcp/agentic-javascript-tools) reads /openapi.json and checks the precise path, GET operation ID, native name and schema shape before calling `document.modelContext.registerTool`. Where supported, `waitForToolsUntil` signals readiness. Each registration advertises `readOnlyHint`. The browser owns the document lifetime.
+
+Calls take an empty object or one slug matching the published schema. Requests always use the current origin, omit credentials and referrers, reject redirects and bypass caches. No body, query or user-controlled URL is sent. The PHP handler checks the current module and validates the full output. Unexpected response envelopes, unavailable records and transport errors fail the call. Callers should use the public page or assistant guide when discovery fails. Browser support is optional. Normal navigation and the existing enquiry form work without WebMCP.
+
+The [external MCP contract](mcp-read-transport.md) remains separate. POST /mcp checks HTTPS, Origin, limits and a revocable, expiring `published-clinic:read` bearer grant before accepting the pinned request metadata and tools. Neither cookies nor the anonymous HTTP operation list grant access. The support model invokes its own allowed tools. A2UI can present results without being a prerequisite for execution.
+
+## Verification and remaining boundary
+
+Run `node --test tests/public-webmcp.test.cjs`. The isolated PHP fixture exercises discovery, grant denial, module changes, list and call, and compares shared results with native Support and HTTP projections. In a browser with WebMCP available, discover the five tools on a public information page and execute each against synthetic data. Compare the response with the corresponding HTTP GET. Check disabled campaigns, an invalid slug, unsupported browsers, lack of ambient credentials, and the absence of owner or customer tools. Record browser build and feature flags. A simulated registry alone cannot demonstrate native browser support.
+
+Customer actions still require a separately reviewed, customer-bound delegation, secure verification handoff, expiring proposed action, explicit user approval, repeat-safe submit and owner-checked receipt. Keep the existing browser enquiry, staff triage, availability and payment rules authoritative. Never issue a write grant from this read-only contract.

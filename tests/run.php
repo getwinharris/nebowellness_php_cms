@@ -2179,7 +2179,11 @@ $tests['public discovery honors media preferences and uses canonical, script-saf
     ob_start();
     require app_path('views/public/openapi.php');
     $contract = json_decode(ob_get_clean(), true, 512, JSON_THROW_ON_ERROR);
-    assertSame(['/', '/llms.txt', '/ai-assistants.txt', '/sitemap.xml'], array_keys($contract['paths']), 'Only reviewed public discovery operations are advertised');
+    assertSame([
+        '/', '/llms.txt', '/ai-assistants.txt', '/sitemap.xml',
+        '/api/v1/public/programmes', '/api/v1/public/programmes/{slug}', '/api/v1/public/programmes/{slug}/form',
+        '/api/v1/public/practitioners', '/api/v1/public/consultation-fees',
+    ], array_keys($contract['paths']), 'Only reviewed public discovery and read operations are advertised');
     foreach ($contract['paths'] as $path => $operations) {
         routeExists($path);
         assertSame(['get'], array_keys($operations), 'Discovery operations are read-only');

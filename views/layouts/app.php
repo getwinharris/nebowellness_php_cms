@@ -55,6 +55,9 @@ $__clinicChannels = (new \App\Services\ClinicContactService())->channels();
 <script src="/assets/site-motion.js?v=<?= filemtime(app_path('assets/site-motion.js')) ?>" defer></script>
 <script src="/assets/site-feedback.js?v=<?= filemtime(__DIR__ . '/../../assets/site-feedback.js') ?>" defer></script>
 <script src="/assets/public-shell.js?v=<?= filemtime(app_path('assets/public-shell.js')) ?>" defer></script>
+<?php if (in_array($view ?? '', ['public/home','public/about','public/contact','public/blog','public/blog-post','public/campaigns','public/campaign','public/cms-page','public/terms','public/privacy'], true)): ?>
+<script src="/assets/public-webmcp.js?v=<?= filemtime(app_path('assets/public-webmcp.js')) ?>" defer></script>
+<?php endif; ?>
 <?php if (in_array(basename($viewFile ?? ''), ['shop.php', 'product.php'], true)): ?>
 <script src="/assets/product-cart.js?v=<?= filemtime(app_path('assets/product-cart.js')) ?>" defer></script>
 <?php endif; ?>

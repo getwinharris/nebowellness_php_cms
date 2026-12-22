@@ -10,6 +10,15 @@ final class ProjectMapService {
     public const SHARED_VIEWS = ['account/_nav', 'admin/_campaign-fields', 'admin/_cashfree', 'layouts/admin', 'layouts/app', 'partials/care-icon', 'partials/home-figures', 'partials/therapy-products', 'partials/cms-page-document', 'partials/cms-dynamic-section', 'public/404', 'admin/environment'];
     public const KNOWN_UNWIRED_COLLECTIONS = ['wallet_transactions'];
 
+    /** Public reads have fixed routes and handlers. An ability name is never taken from user input. */
+    public const PUBLIC_READS = [
+        'published_programmes'=>['/api/v1/public/programmes','programmes'],
+        'published_programme_detail'=>['/api/v1/public/programmes/{slug}','programmeDetail'],
+        'published_programme_form'=>['/api/v1/public/programmes/{slug}/form','programmeForm'],
+        'published_practitioners'=>['/api/v1/public/practitioners','practitioners'],
+        'published_consultation_fees'=>['/api/v1/public/consultation-fees','consultationFees'],
+    ];
+
     public static function registry(): array {
         $routes = [
             ['method'=>'GET','path'=>'/','name'=>'home','page'=>'public/home','controller'=>'PublicController@home','services'=>['SiteProfileService','ConsultationFeeService','ClinicContactService','CampaignPageService','ConsultantService','PublicDiscoveryService','SettingsService']],
@@ -35,11 +44,11 @@ final class ProjectMapService {
             ['method'=>'OPTIONS','path'=>'/mcp','name'=>'mcp.options','page'=>'public/404','controller'=>'McpController@handle','services'=>['McpReadService','McpGrantService','NativeAbilityRegistry','SiteProfileService','SettingsService','RateLimiter','DatabaseService']],
             ['method'=>'HEAD','path'=>'/mcp','name'=>'mcp.head','page'=>'public/404','controller'=>'McpController@handle','services'=>['McpReadService','McpGrantService','NativeAbilityRegistry','SiteProfileService','SettingsService','RateLimiter','DatabaseService']],
             ['method'=>'GET','path'=>'/is-sha-valid','name'=>'release.identity','page'=>'public/404','controller'=>'ApiController@releaseIdentity','services'=>['ReleaseIdentityService']],
-            ['method'=>'GET','path'=>'/api','name'=>'api.index','page'=>'public/404','controller'=>'ApiController@index','services'=>[]],
+            ['method'=>'GET','path'=>'/api','name'=>'api.index','page'=>'public/404','controller'=>'ApiController@index','services'=>['SettingsService','PublicDiscoveryService','NativeAbilityRegistry']],
             ['method'=>'GET','path'=>'/api/temples','name'=>'api.temples','page'=>'public/404','controller'=>'ApiController@temples','services'=>[]],
             ['method'=>'GET','path'=>'/manifest.json','name'=>'site.manifest','page'=>'public/404','controller'=>'PublicController@manifest','services'=>['SettingsService','SiteProfileService']],
             ['method'=>'GET','path'=>'/admin/manifest.json','name'=>'admin.manifest','page'=>'public/404','controller'=>'PublicController@manifest','services'=>['SettingsService','SiteProfileService']],
-            ['method'=>'GET','path'=>'/openapi.json','name'=>'discovery.openapi','page'=>'public/openapi','controller'=>'PublicController@discoveryContract','services'=>['SeoService','SiteProfileService']],
+            ['method'=>'GET','path'=>'/openapi.json','name'=>'discovery.openapi','page'=>'public/openapi','controller'=>'PublicController@discoveryContract','services'=>['SeoService','SiteProfileService','PublicDiscoveryService','NativeAbilityRegistry','SettingsService']],
             ['method'=>'GET','path'=>'/robots.txt','name'=>'discovery.robots','page'=>'public/robots','controller'=>'PublicController@robots','services'=>['SeoService']],
             ['method'=>'GET','path'=>'/llms.txt','name'=>'discovery.directory','page'=>'public/discovery-text','controller'=>'PublicController@publicDirectory','services'=>['PublicDiscoveryService','SiteProfileService','CmsPageService','BlogService','CampaignPageService','SettingsService','SeoService']],
             ['method'=>'GET','path'=>'/ai-assistants','name'=>'discovery.guide','page'=>'public/cms-page','controller'=>'PublicController@assistantGuide','services'=>['PublicDiscoveryService','CmsPageService','CmsSectionRegistry','MarkdownRenderer','McpReadService','SeoService']],
@@ -139,6 +148,17 @@ final class ProjectMapService {
 
 
         ];
+        foreach (self::PUBLIC_READS as $name=>[$path,$handler]) {
+            $dependencies = match ($name) {
+                'published_practitioners'=>['ClinicKnowledgeService','ConsultantService'],
+                'published_consultation_fees'=>['ConsultationFeeService'],
+                'published_programme_form'=>['CampaignPageService'],
+                default=>['ClinicKnowledgeService','CampaignPageService'],
+            };
+            $routes[] = ['method'=>'GET','path'=>$path,'name'=>'api.v1.'.$name,'page'=>'public/openapi',
+                'controller'=>'ApiController@'.$handler,'services'=>array_merge($dependencies,
+                    ['SettingsService','PublicDiscoveryService','NativeAbilityRegistry','AbilitySchema','RateLimiter'])];
+        }
         foreach ($routes as &$route) {
             if ((str_starts_with($route['path'], '/admin') || str_starts_with($route['path'], '/reviews')) && !in_array('AuthService', $route['services'], true) && !str_starts_with($route['path'], '/admin/sw.js') && !str_starts_with($route['path'], '/admin/manifest.json')) {
                 $route['services'][] = 'AuthService';

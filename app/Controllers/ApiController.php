@@ -1,9 +1,43 @@
 <?php
 namespace App\Controllers;
 
-use App\Services\{ProductService,CategoryService};
+use App\Services\{ProductService,CategoryService,PublicDiscoveryService,RateLimiter};
 
 final class ApiController extends BaseController {
+    public function __construct(private ?RateLimiter $readLimiter = null) {}
+
+    public function programmes(): void { $this->publicRead('published_programmes'); }
+    public function programmeDetail(string $slug): void { $this->publicRead('published_programme_detail', ['slug'=>$slug]); }
+    public function programmeForm(string $slug): void { $this->publicRead('published_programme_form', ['slug'=>$slug]); }
+    public function practitioners(): void { $this->publicRead('published_practitioners'); }
+    public function consultationFees(): void { $this->publicRead('published_consultation_fees'); }
+
+    private function publicRead(string $name, array $arguments = []): void {
+        header('Cache-Control: no-store');
+        header('X-Content-Type-Options: nosniff');
+        try {
+            $key = 'public-read:'.hash('sha256',(string)($_SERVER['REMOTE_ADDR'] ?? 'unknown'));
+            if (!($this->readLimiter ?? new RateLimiter())->consume($key,60,60)) {
+                header('Retry-After: 60');
+                $this->jsonResponse(['error'=>'Too many requests'],429);
+            }
+            if ($_GET !== [] || ($_SERVER['QUERY_STRING'] ?? '') !== '' || (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+                $this->jsonResponse(['error'=>'Invalid parameter or unexpected query'],400);
+            }
+            $result = PublicDiscoveryService::readRegistry()->invoke($name,$arguments);
+            if (!isset($result['error'])) $this->jsonResponse($result);
+            [$status,$message] = match ($result['code'] ?? '') {
+                'ability_invalid_input'=>[400,'Invalid parameter or unexpected query'],
+                'ability_not_available','ability_not_found'=>[404,'Read unavailable or programme not found'],
+                default=>[503,'Published information temporarily unavailable'],
+            };
+            $this->jsonResponse(['error'=>$message],$status);
+        } catch (\Throwable $error) {
+            error_log('Public read unavailable: '.get_class($error));
+            $this->jsonResponse(['error'=>'Published information temporarily unavailable'],503);
+        }
+    }
+
     public function releaseIdentity(): void {
         header('Cache-Control: private, no-store, no-cache, must-revalidate, max-age=0');
         header('X-Robots-Tag: noindex, nofollow');
@@ -13,12 +47,8 @@ final class ApiController extends BaseController {
     }
 
     public function index(): void {
-        $shopEnabled = module_on('shop');
-        $endpoints = [];
-        if ($shopEnabled) $endpoints = ['/api/shop', '/api/categories', '/api/product/{slug}'];
-        $this->jsonResponse(['success' => true, 'endpoints' => [
-            ...$endpoints,
-        ]]);
+        $this->jsonResponse(['success'=>true, 'contract'=>'/openapi.json',
+            'endpoints'=>array_keys(PublicDiscoveryService::readOperations())]);
     }
 
     public function shop(): void {
