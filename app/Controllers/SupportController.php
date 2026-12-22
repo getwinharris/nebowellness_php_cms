@@ -1,6 +1,6 @@
 <?php
 namespace App\Controllers;
-use App\Services\{AgentConversation,AgentRunTrace,AuditLogService,AuthService,SupportBotService,SupportTicketService};
+use App\Services\{AgentConversation,AgentRunTrace,AuditLogService,AuthService,SiteProfileService,SupportBotService,SupportTicketService};
 
 final class SupportController extends BaseController {
     public function page(): void {
@@ -74,8 +74,8 @@ final class SupportController extends BaseController {
     }
 
     private function loadSupportNavigation(): array {
-        $file = app_path('content/support-navigation.yaml');
-        if (!is_file($file)) return [];
+        $file = SiteProfileService::contentPath('support-navigation.yaml');
+        if (!is_file($file) || is_link($file)) return [];
         $yaml = @file_get_contents($file);
         if ($yaml === false || $yaml === '') return [];
         $sections = [];
@@ -86,10 +86,14 @@ final class SupportController extends BaseController {
                 $current = ['section' => trim($m[1]), 'links' => []];
             } elseif ($current && preg_match('/^\s+-\s+(\S+):\s*(.+)$/', $line, $m)) {
                 $path = trim($m[1]);
-                if ($path === '/account/therapy' && ($_SESSION['user']['role'] ?? '') !== 'customer') continue;
-                if (preg_match('#^/(shop|cart|checkout)(/|$)#', $path)) continue;
-                if (($path === '/#programs' || preg_match('#^/campaigns(/|$)#', $path)) && !module_on('campaigns')) continue;
-                if (preg_match('#^/blog(/|$)#', $path) && !module_on('blog')) continue;
+                // Only same-site destinations. Gate the route independently of any query or fragment.
+                if (!preg_match('~^/(?!/)[a-zA-Z0-9/_-]*(?:[?#][^\\\\]*)?$~D', $path)) continue;
+                $route = parse_url($path, PHP_URL_PATH);
+                if (preg_match('#^/(shop|cart|checkout|admin|logout)(/|$)#', $route)) continue;
+                if (preg_match('#^/account(/|$)#', $route) && ($_SESSION['user']['role'] ?? '') !== 'customer') continue;
+                if (in_array($route, ['/login','/register'], true) && !empty($_SESSION['user'])) continue;
+                if ((($route === '/' && str_starts_with((string)parse_url($path, PHP_URL_FRAGMENT), 'programs')) || preg_match('#^/campaigns(/|$)#', $route)) && !module_on('campaigns')) continue;
+                if (preg_match('#^/blog(/|$)#', $route) && !module_on('blog')) continue;
                 $current['links'][] = ['path' => $path, 'label' => trim($m[2])];
             }
         }

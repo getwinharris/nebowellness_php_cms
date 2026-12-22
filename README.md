@@ -94,6 +94,12 @@ The synthetic settings and chat scenarios live under `tests/browser/`.
 4. Replace reference copy, articles, media, policies, service definitions,
    support knowledge and campaigns before going live. A published site
    profile does not rewrite these files or configure all page content.
+   On independent hosts, keep optional Support topics in
+   `content/site/support-navigation.yaml`. Move any custom topics previously
+   kept at `content/support-navigation.yaml` to that installation path.
+   Omit the file to use published contacts, enabled services and the current
+   visitor’s account options. Replace bundled logo and favicon paths in
+   Appearance with your own artwork.
 5. Check the public site, contact links, email sender, SEO, `/manifest.json`,
    `/admin/manifest.json`, `/openapi.json` and both agent surfaces for
    reference content and unpublished drafts. Test a second synthetic brand,

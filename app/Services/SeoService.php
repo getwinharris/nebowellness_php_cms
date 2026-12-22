@@ -49,6 +49,11 @@ final class SeoService {
     }
 
     private function defaults(string $key): array {
+        if ($key==='support') {
+            return ['title'=>'Support – '.$this->siteName,
+                'description'=>'Get help from '.$this->siteName.'. Ask the automated assistant or send a message to the team.',
+                'og_type'=>'website','robots'=>'index, follow'];
+        }
         if ($this->profile['mode']!=='reference') {
             $name=$this->profile['name'];$description=$this->profile['description'];
             $labels=['home'=>'','about'=>'About','contact'=>'Contact','campaigns'=>'Services','campaign'=>'Service',

@@ -190,3 +190,81 @@ test('Integrations leaves the sender override empty until an owner sets it',()=>
     assert.match(field({mail_from_name:'',smtp_from_name:'Earlier Team'}),/value=""/);
     assert.match(field({mail_from_name:'Orchid & Team'}),/value="Orchid &amp; Team"/);
 });
+
+test('Support isolates installation topics, published contact details and customer links',t=>{
+    const fs=require('node:fs');
+    const site=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'support-site-'));
+    t.after(()=>fs.rmSync(site,{recursive:true,force:true}));
+    fs.mkdirSync(path.join(site,'app'));
+    fs.mkdirSync(path.join(site,'content/site'),{recursive:true});
+    fs.copyFileSync(path.join(root,'app/bootstrap.php'),path.join(site,'app/bootstrap.php'));
+    for (const name of ['app/Controllers','app/Services','app/Router.php','app/routes.php','config','integrations','assets','views','storage/schema']) {
+        fs.mkdirSync(path.dirname(path.join(site,name)),{recursive:true});
+        fs.symlinkSync(path.join(root,name),path.join(site,name));
+    }
+    fs.copyFileSync(path.join(root,'content/support-navigation.yaml'),path.join(site,'content/support-navigation.yaml'));
+    const base={id:'app_settings'},published={...base,site_profile:state(alpha,beta),clinic_phones:['+12025550123']};
+    function page(settings,role='',reference=false) {
+        const html=execFileSync('php',['-r',String.raw`
+            session_save_path(getcwd());
+            $_SERVER['REQUEST_URI']='/support';
+            $_SERVER['REQUEST_METHOD']='GET';
+            require 'app/bootstrap.php';
+            $input=json_decode(stream_get_contents(STDIN),true,flags:JSON_THROW_ON_ERROR);
+            (new ReflectionProperty(App\Services\SettingsService::class,'cache'))->setValue(null,$input['settings']);
+            if ($input['role']!=='') $_SESSION['user']=['role'=>$input['role'],'email'=>'user@example.test'];
+            (new App\Router(require app_path('app/routes.php')))->dispatch('GET','/support');
+        `],{cwd:site,env:{...env,APP_URL:reference?'https://nebowellness.com':env.APP_URL},input:JSON.stringify({settings,role}),encoding:'utf8'});
+        const grid=html.match(/<nav class="support-grid"[^>]*>([\s\S]*?)<\/nav>/)[1];
+        return {html,grid};
+    }
+    for(const settings of [base,{...base,site_profile:state(null,beta)}]){
+        const {html,grid}=page(settings);
+        assert.match(html,/<title>Support – Service website<\/title>/);
+        assert.match(html,/name="robots" content="noindex, nofollow"/);
+        assert.doesNotMatch(grid,/mailto:|tel:|Current Campaigns|\/account\//);
+        assert.match(grid,/href="\/contact#contact-form"/);
+        assert.match(grid,/href="\/login"/);
+    }
+    const {html,grid}=page(published);
+    assert.match(html,/<title>Support – Orchid Studio<\/title>/);
+    assert.match(html,/property="og:title" content="Support – Orchid Studio"/);
+    assert.match(html,/name="twitter:title" content="Support – Orchid Studio"/);
+    assert.doesNotMatch(html,/Cedar Services|cedar@example.test|Nebo Lifestyle Clinic/);
+    assert.match(grid,/href="mailto:orchid@example.test"/);assert.match(grid,/href="tel:\+12025550123"/);
+    assert.match(grid,/href="\/campaigns"/);assert.match(grid,/href="\/blog"/);
+    const off={...published,module_campaigns:'0',module_blog:'0'};
+    assert.doesNotMatch(page(off).grid,/Programs|Campaigns|\/campaigns|\/blog/);
+    const customer=page(published,'customer').grid;
+    for(const link of ['/account/therapy','/account/dashboard/install','/account/dashboard/orders'])assert.ok(customer.includes('href="'+link+'"'));
+    assert.doesNotMatch(page(published,'admin').grid,/\/account\/|\/login|\/register/);
+    assert.match(page(base,'',true).grid,/Current Campaigns/);
+    fs.writeFileSync(path.join(site,'content/site/support-navigation.yaml'),[
+        '  - section: Studio help','      - /contact#contact-form: Ask the studio',
+        '      - /blog?tag=updates: News','      - /campaigns#list: Offerings',
+        '      - /account/therapy#requests: Requests','      - //outside.example.test: External',
+    ].join('\n'));
+    const custom=page(off).grid;
+    assert.match(custom,/Studio help/);assert.match(custom,/Ask the studio/);
+    assert.doesNotMatch(custom,/Current Campaigns|External|Requests|News|Offerings/);
+    assert.match(page(published,'customer').grid,/Requests/);
+});
+
+test('independent published brands discard bundled artwork without removing their own uploads',()=>{
+    const settings={id:'app_settings',site_profile:state(alpha,beta),
+        logo_url:'/assets/images/nebo-official-logo.jpg',favicon_url:'/assets/images/nebo-symbol.png'};
+    for(const route of ['/contact','/admin/agent','/manifest.json','/admin/manifest.json']){
+        assert.doesNotMatch(render(route,settings),/nebo-official-logo|nebo-symbol/);
+    }
+    const override={...settings,logo_url:'/assets/images/brand/local-logo.webp',favicon_url:'/assets/images/brand/local-icon.png'};
+    const contact=render('/contact',override);
+    assert.match(contact,/src="\/assets\/images\/brand\/local-logo.webp"/);
+    assert.match(contact,/href="\/assets\/images\/brand\/local-icon.png"/);
+    assert.match(contact,/property="og:image"[^>]*local-logo.webp/);
+    const reference=evaluate(String.raw`
+        $_SERVER['APP_URL']='https://nebowellness.com';
+        $p=App\Services\SiteProfileService::resolve($in);
+        echo json_encode([$p['logo_url'],$p['favicon_url']]);
+    `,settings);
+    assert.deepEqual(reference,[settings.logo_url,settings.favicon_url]);
+});

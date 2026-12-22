@@ -38,7 +38,7 @@ final class SiteProfileService
         $host=strtolower((string)parse_url((require app_path('config/database.php'))['app_url'],PHP_URL_HOST));
         return in_array($host,['nebowellness.com','www.nebowellness.com'],true);
     }
-    /** Internal paths for installation-owned Markdown and its category index. */
+    /** Internal paths for installation-owned content and navigation. */
     public static function contentPath(string $relative): string {
         return app_path((self::referenceEnabled() ? 'content/' : 'content/site/') . $relative);
     }
@@ -142,6 +142,12 @@ final class SiteProfileService
             // Never resurrect known stale artwork from the retired deployment copy.
             if (str_contains(strtolower($logo),'logo-small.jpeg')||str_contains(strtolower($logo),'sripanchami')||str_contains($logo,'nebo-symbol.')) $logo='';
             if (str_contains(strtolower($favicon),'sps-')||str_contains(strtolower($favicon),'sripanchami')) $favicon='';
+            // Old installation snapshots can contain the bundled reference artwork explicitly.
+            if (!self::referenceEnabled()) {
+                $referenceArt = ['/assets/images/nebo-official-logo.jpg', '/assets/images/nebo-symbol.png'];
+                if (in_array(strtolower($logo), $referenceArt, true)) $logo = '';
+                if (in_array(strtolower($favicon), $referenceArt, true)) $favicon = '';
+            }
             if ($mode==='reference') {
                 if ($logo==='') $logo='/assets/images/nebo-official-logo.jpg';
                 if ($favicon==='') $favicon='/assets/images/nebo-symbol.png';
