@@ -186,9 +186,21 @@ try {
     }
     $contract = httpRequest($base . '/openapi.json');
     $paths = json_decode($contract['body'], true)['paths'] ?? [];
-    if ($contract['status'] !== 200 || array_keys($paths) !== ['/', '/sitemap.xml']) $failures[] = 'Public OpenAPI discovery contract invalid';
+    if ($contract['status'] !== 200 || array_keys($paths) !== ['/', '/llms.txt', '/ai-assistants.txt', '/sitemap.xml']) $failures[] = 'Public OpenAPI discovery contract invalid';
     $head = httpRequest($base . '/openapi.json', 'HEAD');
     if ($head['status'] !== 200 || $head['body'] !== '') $failures[] = 'Discovery HEAD must return headers without a body';
+
+    foreach (['/robots.txt' => 'text/plain', '/llms.txt' => 'text/plain', '/ai-assistants' => 'text/html',
+        '/ai-assistants.txt' => 'text/plain', '/sitemap.xml' => 'application/xml'] as $path => $mime) {
+        $response = httpRequest($base . $path);
+        $headers = implode("\n", $response['headers']);
+        if ($response['status'] !== 200 || $response['body'] === '' ||
+            !preg_match('~^Content-Type: '.preg_quote($mime, '~').'(?:;|$)~im', $headers)) {
+            $failures[] = "GET {$path} expected {$mime} content";
+        }
+        $head = httpRequest($base . $path, 'HEAD');
+        if ($head['status'] !== 200 || $head['body'] !== '') $failures[] = "HEAD {$path} returned invalid status or body";
+    }
 
     $unknown = httpRequest($base . '/unknown-spa-route');
     echo "{$unknown['status']} GET /unknown-spa-route\n";

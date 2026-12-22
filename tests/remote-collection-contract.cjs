@@ -10,7 +10,7 @@ const {mkdtemp,rm,readFile,writeFile,rename}=require('node:fs/promises');
 const http=require('node:http'),path=require('node:path'),os=require('node:os');
 const root=path.resolve(__dirname,'..');
 const token='remote-contract-fixture-only';
-const schemaNames=new Set(['secrets','settings','users','cms_pages','agent_sessions']);
+const schemaNames=new Set(['secrets','settings','users','cms_pages','agent_sessions','campaign_pages']);
 const wireRow=row=>({id:row.id,_data:JSON.stringify(row)});
 function php(code,args=[],env={}){
     return new Promise((resolve,reject)=>{
@@ -140,6 +140,40 @@ test('existing remoteDB client reads and patches canonical collections without a
             'echo json_encode(compact("before","after","duplicate","draft","stale","published","hidden","restored"),JSON_THROW_ON_ERROR);'
         ].join(' '));
         assert.equal(page.before,false);assert.equal(page.after,true);assert.equal(page.duplicate,true);assert.equal(page.draft,null);assert.equal(page.stale,true);assert.equal(page.hidden,null);assert.deepEqual(page.restored,page.published);
+        // Public indexes must agree across publication changes without loading any private bodies.
+        const snapshot=JSON.parse(await readFile(file,'utf8'));
+        snapshot.campaign_pages={
+            live:{id:'live',status:'published',slug:'coaching',title:'Team coaching',body:'Private field sentinel'},
+            draft:{id:'draft',status:'draft',slug:'unreleased',title:'Do not index'},
+        };
+        snapshot.cms_pages.hidden={id:'hidden',version:1,draft:{title:'Draft page'},published:null};
+        snapshot.cms_pages['fixture-page'].draft={title:'Unpublished revision'};
+        await writeFile(file,JSON.stringify(snapshot),{mode:0o600});
+        const discover=path=>run(String.raw`
+            $_SERVER['REQUEST_URI']=$argv[1];http_response_code(200);ob_start();
+            (new App\Router(require app_path('app/routes.php')))->dispatch('GET',$argv[1]);
+            echo json_encode(['status'=>http_response_code(),'body'=>ob_get_clean()],JSON_THROW_ON_ERROR);
+        `,[path]);
+        for(const endpoint of ['/llms.txt','/sitemap.xml']){
+            const response=await discover(endpoint);
+            assert.equal(response.status,200);
+            assert.ok(response.body.includes('http://fixture-client.test/campaigns/coaching'));
+            assert.ok(response.body.includes('http://fixture-client.test/pages/fixture-page'));
+            assert.doesNotMatch(response.body,/unreleased|Do not index|Private field sentinel|Draft page|Unpublished revision|pages\/hidden|\/blog|\/account|\/admin|\.agents|customer_email|legacy@example/);
+        }
+        snapshot.campaign_pages.live.title='Revised coaching';
+        await writeFile(file,JSON.stringify(snapshot));
+        assert.match((await discover('/llms.txt')).body,/Revised coaching/);
+        snapshot.settings.app_settings.module_campaigns='0';
+        await writeFile(file,JSON.stringify(snapshot));
+        assert.doesNotMatch((await discover('/llms.txt')).body,/\/campaigns/);
+        mode='unavailable';
+        for(const endpoint of ['/llms.txt','/sitemap.xml']){
+            const response=await discover(endpoint);
+            assert.equal(response.status,503);
+            assert.doesNotMatch(response.body,/fixture-client|coaching|legacy@example|remoteDB/);
+        }
+        mode='normal';
         const archive=path.join(dir,'private-agent-journal');
         const fresh={...legacy,id:freshId,schema_version:2,customer_email:'new@example.test',omitted_turns:0,prior_history_unavailable:false};
         const beforeArchive=requests.length;

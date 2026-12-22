@@ -42,14 +42,14 @@ query_examples:
   - "rg -n -B4 -A12 'type: \"skill\"' .agents/index.yaml"
   - "rg -n '<term>' docs/project-index.json .agents/map.mmd .agents/index.yaml"
 summary:
-  concepts: 370
-  relationships: 321
+  concepts: 375
+  relationships: 326
   by_type:
     blog: 5
     controller: 14
-    doc: 57
+    doc: 58
     image: 40
-    route: 118
+    route: 122
     schema: 27
     service: 77
     skill: 32
@@ -587,6 +587,15 @@ concepts:
     tags:
       - "docs"
     filename: "provider-diagnostics.md"
+    header_image: ""
+  - id: "doc:public-assistant-discovery"
+    type: "doc"
+    title: "Public service discovery and assistant guide"
+    description: "Canonical crawler responses, publication boundaries and executable checks."
+    resource: "docs/research/rea/contracts/public-assistant-discovery.md"
+    tags:
+      - "docs"
+    filename: "public-assistant-discovery.md"
     header_image: ""
   - id: "doc:published-site-identity"
     type: "doc"
@@ -1807,6 +1816,41 @@ concepts:
       - "ConsultantService"
       - "AuthService"
     view: "admin/therapy"
+  - id: "route:get__ai_assistants"
+    type: "route"
+    title: "GET /ai-assistants"
+    description: "discovery.guide"
+    resource: "app/routes.php"
+    tags:
+      - "code"
+      - "route"
+    method: "GET"
+    path: "/ai-assistants"
+    controller: "PublicController@assistantGuide"
+    services:
+      - "PublicDiscoveryService"
+      - "CmsPageService"
+      - "CmsSectionRegistry"
+      - "MarkdownRenderer"
+      - "McpReadService"
+      - "SeoService"
+    view: "public/cms-page"
+  - id: "route:get__ai_assistants_txt"
+    type: "route"
+    title: "GET /ai-assistants.txt"
+    description: "discovery.instructions"
+    resource: "app/routes.php"
+    tags:
+      - "code"
+      - "route"
+    method: "GET"
+    path: "/ai-assistants.txt"
+    controller: "PublicController@assistantInstructions"
+    services:
+      - "PublicDiscoveryService"
+      - "McpReadService"
+      - "SeoService"
+    view: "public/discovery-text"
   - id: "route:get__api"
     type: "route"
     title: "GET /api"
@@ -2035,6 +2079,26 @@ concepts:
     services:
       - "ReleaseIdentityService"
     view: "public/404"
+  - id: "route:get__llms_txt"
+    type: "route"
+    title: "GET /llms.txt"
+    description: "discovery.directory"
+    resource: "app/routes.php"
+    tags:
+      - "code"
+      - "route"
+    method: "GET"
+    path: "/llms.txt"
+    controller: "PublicController@publicDirectory"
+    services:
+      - "PublicDiscoveryService"
+      - "SiteProfileService"
+      - "CmsPageService"
+      - "BlogService"
+      - "CampaignPageService"
+      - "SettingsService"
+      - "SeoService"
+    view: "public/discovery-text"
   - id: "route:get__login"
     type: "route"
     title: "GET /login"
@@ -2172,6 +2236,20 @@ concepts:
     services:
       - "PasswordResetService"
     view: "public/reset-password"
+  - id: "route:get__robots_txt"
+    type: "route"
+    title: "GET /robots.txt"
+    description: "discovery.robots"
+    resource: "app/routes.php"
+    tags:
+      - "code"
+      - "route"
+    method: "GET"
+    path: "/robots.txt"
+    controller: "PublicController@robots"
+    services:
+      - "SeoService"
+    view: "public/robots"
   - id: "route:get__sitemap_xml"
     type: "route"
     title: "GET /sitemap.xml"
@@ -2184,9 +2262,9 @@ concepts:
     path: "/sitemap.xml"
     controller: "PublicController@sitemap"
     services:
+      - "PublicDiscoveryService"
       - "CmsPageService"
       - "BlogService"
-      - "ProductService"
       - "CampaignPageService"
       - "SettingsService"
       - "SeoService"
@@ -4485,10 +4563,10 @@ relationships:
     to: "service:MarkdownRenderer"
     relation: "uses"
   - from: "controller:PublicController"
-    to: "service:NativeAbilityRegistry"
+    to: "service:McpReadService"
     relation: "uses"
   - from: "controller:PublicController"
-    to: "service:ProductService"
+    to: "service:NativeAbilityRegistry"
     relation: "uses"
   - from: "controller:PublicController"
     to: "service:PublicDiscoveryService"
@@ -4600,6 +4678,9 @@ relationships:
     relation: "uses"
   - from: "doc:progress"
     to: "doc:historical-agent-audit"
+    relation: "references"
+  - from: "doc:public-assistant-discovery"
+    to: "doc:mcp-read-transport"
     relation: "references"
   - from: "doc:rea/README"
     to: "doc:README"
@@ -4718,6 +4799,12 @@ relationships:
   - from: "route:get__admin_therapy"
     to: "controller:TherapyController"
     relation: "handled_by"
+  - from: "route:get__ai_assistants"
+    to: "controller:PublicController"
+    relation: "handled_by"
+  - from: "route:get__ai_assistants_txt"
+    to: "controller:PublicController"
+    relation: "handled_by"
   - from: "route:get__api"
     to: "controller:ApiController"
     relation: "handled_by"
@@ -4766,6 +4853,9 @@ relationships:
   - from: "route:get__is_sha_valid"
     to: "controller:ApiController"
     relation: "handled_by"
+  - from: "route:get__llms_txt"
+    to: "controller:PublicController"
+    relation: "handled_by"
   - from: "route:get__login"
     to: "controller:PublicController"
     relation: "handled_by"
@@ -4792,6 +4882,9 @@ relationships:
     relation: "handled_by"
   - from: "route:get__reset_password"
     to: "controller:AuthController"
+    relation: "handled_by"
+  - from: "route:get__robots_txt"
+    to: "controller:PublicController"
     relation: "handled_by"
   - from: "route:get__sitemap_xml"
     to: "controller:PublicController"

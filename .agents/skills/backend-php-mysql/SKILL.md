@@ -20,6 +20,8 @@ description: Use when editing PHP controllers, services, hosted MySQL persistenc
 - Keep payment clients as small `integrations/` wrappers, source secrets through `SecretService` or system environment variables, and verify signatures before mutating orders or wallet balances.
 - Use `bapXcms read blog <slug>` and `bapXcms write blog [slug]` for blog operations. Business records must be read and written through the existing authorized collection flows.
 
+- Public discovery uses the published site profile and the shared page projection for both the sitemap and assistant directory. When changing a public route or publication rule, check GET and HEAD, canonical links under a second origin, disabled modules, drafts and storage failure. Keep the assistant guide synchronized with actual OpenAPI operations and MCP grant requirements. Never advertise an enquiry as a confirmed booking.
+
 ## Testing
 
 Run `php -l` on every changed PHP file and then `./bapXcms test`. Default CI must not provision MariaDB or another SQL server. Use disposable JSON-file fixtures and the actual remoteDB client contract. Keep historical engine-specific evidence distinct from rerun tests. For storage changes, exercise the affected admin page against the remote database. Confirm transport, non-2xx, and invalid-response failures surface visibly; repeated reads are memoized within a request; and mutations invalidate cached reads.

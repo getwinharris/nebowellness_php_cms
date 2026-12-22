@@ -28,6 +28,8 @@ $__clinicChannels = (new \App\Services\ClinicContactService())->channels();
 <meta name="apple-mobile-web-app-title" content="<?= e($__profile['name']) ?>">
 <?php if ($__favicon!==''): ?><link rel="apple-touch-icon" href="<?= e($__favicon) ?>"><?php endif; ?>
 <link rel="service-desc" type="application/json" href="/openapi.json">
+<link rel="help" type="text/html" href="/ai-assistants">
+<link rel="describedby" type="text/plain" href="/llms.txt">
 <link rel="canonical" href="<?= e($seo['canonical'] ?? \App\Services\SeoService::publicUrl(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/')) ?>">
 <meta property="og:type" content="<?= e($seo['og_type'] ?? 'website') ?>">
 <meta property="og:site_name" content="<?= e($seo['og_site_name'] ?? $__profile['name']) ?>">
@@ -345,6 +347,7 @@ if ($__flash):
             <div class="footer-legal">
                 <a href="/terms">Terms</a>
                 <a href="/privacy">Privacy</a>
+                <a href="/ai-assistants">AI assistant guide</a>
             </div>
             <?php if ($__referenceSite): ?><span>Developed with ♥️ by <a href="https://mediahub.bapx.in/" target="_blank" rel="noopener noreferrer">@bapxmediahub</a></span><?php endif; ?>
         </div>

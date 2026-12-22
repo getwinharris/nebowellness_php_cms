@@ -2179,11 +2179,34 @@ $tests['public discovery honors media preferences and uses canonical, script-saf
     ob_start();
     require app_path('views/public/openapi.php');
     $contract = json_decode(ob_get_clean(), true, 512, JSON_THROW_ON_ERROR);
-    assertSame(['/', '/sitemap.xml'], array_keys($contract['paths']), 'Only reviewed public discovery operations are advertised');
+    assertSame(['/', '/llms.txt', '/ai-assistants.txt', '/sitemap.xml'], array_keys($contract['paths']), 'Only reviewed public discovery operations are advertised');
     foreach ($contract['paths'] as $path => $operations) {
         routeExists($path);
         assertSame(['get'], array_keys($operations), 'Discovery operations are read-only');
     }
+};
+
+$tests['public directory, assistant instructions and structured data are scoped to public fields'] = function (): void {
+    $service = \App\Services\PublicDiscoveryService::class;
+    $profile = ['mode' => 'published', 'name' => 'Oak & Fern', 'description' => 'Team coaching', 'admin_name' => 'Private brand'];
+    $pages = ['/pages/training' => ['title' => "Workshop]\n[bad](https://invalid.example)", 'modified' => null]];
+    $directory = $service::directory($profile, $pages);
+    assertTrue(str_starts_with($directory, "# Oak & Fern\n\n> Team coaching"), 'Directory identifies the published site');
+    assertTrue(!str_contains($directory, 'Private brand') && !str_contains($directory, '[bad]('), 'No private identity or injected links');
+    foreach (['/pages/training','/openapi.json','/ai-assistants.txt','/sitemap.xml'] as $path) {
+        assertTrue(str_contains($directory, '('.\App\Services\SeoService::publicUrl($path).')'), 'Canonical directory link for '.$path);
+    }
+    $guide = $service::guide();
+    foreach (['bearer grant', 'tools/list', 'tools/call', \App\Services\McpReadService::VERSION,
+        \App\Services\SeoService::publicUrl('/mcp'), 'does not confirm availability'] as $text) {
+        assertTrue(str_contains($guide, $text), 'Guide covers '.$text);
+    }
+    $schema = $service::homeSchema([['slug' => 'training', 'title' => 'Training', 'body' => 'Do not copy']],
+        [['name' => 'Pat Example', 'email' => 'private@example.test'], ['status' => 'hidden', 'name' => 'Hidden profile']]);
+    assertSame(['Service','Person'], array_column($schema['@graph'], '@type'), 'Programme and visible practitioner only');
+    assertSame(\App\Services\SeoService::publicUrl('/campaigns/training'), $schema['@graph'][0]['url'], 'Service links to public detail');
+    assertTrue(!preg_match('/Do not copy|private@example|Hidden profile/', json_encode($schema)), 'Structured data excludes private fields');
+    assertSame([], $service::homeSchema([], []), 'No structured data invented for an empty catalogue');
 };
 
 $tests['php 404 page uses themed template classes'] = function (): void {

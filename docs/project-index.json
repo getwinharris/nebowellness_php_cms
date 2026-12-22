@@ -3,10 +3,10 @@
     "source": "App\\Services\\ProjectMapService::scan()",
     "note": "Authoritative inventory of what exists. If it is not here, it does not exist — do not assume, add it first.",
     "summary": {
-        "routes": 118,
+        "routes": 122,
         "controllers": 14,
         "services": 77,
-        "views": 62,
+        "views": 64,
         "collections": 27
     },
     "routes": [
@@ -852,6 +852,33 @@
         },
         {
             "method": "GET",
+            "path": "/ai-assistants",
+            "name": "discovery.guide",
+            "controller": "PublicController@assistantGuide",
+            "view": "public/cms-page",
+            "services": [
+                "PublicDiscoveryService",
+                "CmsPageService",
+                "CmsSectionRegistry",
+                "MarkdownRenderer",
+                "McpReadService",
+                "SeoService"
+            ]
+        },
+        {
+            "method": "GET",
+            "path": "/ai-assistants.txt",
+            "name": "discovery.instructions",
+            "controller": "PublicController@assistantInstructions",
+            "view": "public/discovery-text",
+            "services": [
+                "PublicDiscoveryService",
+                "McpReadService",
+                "SeoService"
+            ]
+        },
+        {
+            "method": "GET",
             "path": "/api",
             "name": "api.index",
             "controller": "ApiController@index",
@@ -1073,6 +1100,22 @@
             "view": "public/404",
             "services": [
                 "ReleaseIdentityService"
+            ]
+        },
+        {
+            "method": "GET",
+            "path": "/llms.txt",
+            "name": "discovery.directory",
+            "controller": "PublicController@publicDirectory",
+            "view": "public/discovery-text",
+            "services": [
+                "PublicDiscoveryService",
+                "SiteProfileService",
+                "CmsPageService",
+                "BlogService",
+                "CampaignPageService",
+                "SettingsService",
+                "SeoService"
             ]
         },
         {
@@ -1337,14 +1380,24 @@
         },
         {
             "method": "GET",
+            "path": "/robots.txt",
+            "name": "discovery.robots",
+            "controller": "PublicController@robots",
+            "view": "public/robots",
+            "services": [
+                "SeoService"
+            ]
+        },
+        {
+            "method": "GET",
             "path": "/sitemap.xml",
             "name": "sitemap",
             "controller": "PublicController@sitemap",
             "view": "public/sitemap",
             "services": [
+                "PublicDiscoveryService",
                 "CmsPageService",
                 "BlogService",
-                "ProductService",
                 "CampaignPageService",
                 "SettingsService",
                 "SeoService"
@@ -1575,6 +1628,7 @@
         "public/checkout",
         "public/cms-page",
         "public/contact",
+        "public/discovery-text",
         "public/forgot-password",
         "public/home",
         "public/login",
@@ -1583,6 +1637,7 @@
         "public/product",
         "public/register",
         "public/reset-password",
+        "public/robots",
         "public/shop",
         "public/sitemap",
         "public/support",
@@ -1644,6 +1699,7 @@
             "CouponService",
             "CourierService",
             "ModelToolSet",
+            "ProductService",
             "ProjectMapService",
             "ShippingService",
             "StoragePermissionService"
