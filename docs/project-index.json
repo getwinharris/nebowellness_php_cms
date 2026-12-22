@@ -681,6 +681,7 @@
             "services": [
                 "CmsPageService",
                 "CmsSectionRegistry",
+                "MediaService",
                 "CmsDynamicSectionService",
                 "NativeAbilityRegistry",
                 "MarkdownRenderer",

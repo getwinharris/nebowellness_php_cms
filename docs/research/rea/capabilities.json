@@ -269,7 +269,7 @@
       "title": "General page/section builder",
       "status": "partial",
       "acceptance": "Reusable sections, reorder/hide, draft preview/publish without source edits.",
-      "finding": "Native page editor with eight bounded section types, including live programmes/team/display fees from the existing typed public abilities; reorder/hide, saved preview, explicit publication/restore. Readiness and native media locking implemented. Existing homepage conversion, shared forms, navigation and other section types remain pending.",
+      "finding": "Native page editor with eight bounded section types, including live programmes/team/display fees from the existing typed public abilities; reorder/hide, saved preview, explicit publication/restore. Readiness and native media locking implemented. Page images use a shared active library picker. Primary navigation is owner-managed. Homepage conversion, shared forms and other section types remain pending.",
       "issues": [
         125,
         123,
@@ -3467,6 +3467,18 @@
         "harness-08"
       ],
       "summary": "Bound read-only legacy session display and download in AgentSessionService and PrivateAgentJournalStore. Preserve allowlisted rejection metadata and old retries. Exercise role denial, oversized events and read-only compatibility in tests/private-agent-journal.test.cjs. No migration or historical data changes."
+    },
+    {
+      "id": "125-native-page-image-selection",
+      "date": "2026-12-22",
+      "issues": [
+        125,
+        85
+      ],
+      "components": [
+        "cms-06"
+      ],
+      "summary": "Select active local raster images in the native section editor with MediaService::pageImages and assets/cms-pages.js. Verify keyboard and touch, manual fallback, independent sections and draft isolation in tests/browser/cms-images.cjs. No change to publication or the shared media lock."
     }
   ]
 }

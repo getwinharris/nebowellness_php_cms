@@ -1,6 +1,7 @@
 <?php use App\Services\{CmsPageService,CmsSectionRegistry}; ?>
-<div class="admin-card">
-    <h2>Native pages</h2><p>Create independent pages at <code>/pages/your-slug</code>. Saving or arranging sections changes a private draft only. The existing website and published pages stay unchanged until you publish.</p>
+<div class="admin-card cms-index">
+    <h2><?= $schemaReady && !$pages && $pageError==='' ? 'Create your first page' : 'Your pages' ?></h2>
+    <p>Build a page with text, photos, FAQs and live service information. Drafts stay private until you publish.</p>
     <?php if ($pageError!==''): ?><p class="flash flash--error" role="alert"><?= e($pageError) ?></p><?php endif; ?>
     <?php if ($schemaReady===false): ?>
         <p role="status">Page storage is not yet initialized. Existing website content and media remain available. Initialize only the new page collection to enable authoring.</p>
@@ -11,17 +12,30 @@
             <button class="btn btn-primary" type="submit">Initialize page storage</button>
         </form>
     <?php elseif ($schemaReady===true && $pageError===''): ?>
-    <div class="cms-page-list">
+    <?php if ($pages): ?>
+    <nav class="cms-page-list" aria-label="Saved pages">
     <?php foreach ($pages as $item): ?>
-        <a href="/admin/pages?slug=<?= e($item['slug']) ?>"><?= e($item['title']) ?> <small><?= $item['published']?'Published':'Unpublished' ?><?= $item['draft']?' · Draft':'' ?></small></a>
+        <a href="/admin/pages?slug=<?= e($item['slug']) ?>"<?= ($editor['state']['id']??null)===$item['slug']?' aria-current="page"':'' ?>>
+            <span><strong><?= e($item['title']) ?></strong><small>/pages/<?= e($item['slug']) ?></small></span>
+            <small><?= $item['published'] ? ($item['draft']?'Published · Draft changes':'Published') : ($item['draft']?'Draft':'Unpublished') ?></small>
+        </a>
     <?php endforeach; ?>
-    </div>
-    <form class="cms-editor-form" method="post" action="/admin/pages/save">
+    </nav>
+    <details class="cms-create"<?= $editor===null?' open':'' ?>><summary>Create another page</summary>
+    <?php endif; ?>
+    <form class="cms-editor-form cms-new" method="post" action="/admin/pages/save">
         <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
         <input type="hidden" name="page_action" value="create">
-        <div class="cms-editor-fields"><label>New page title<input name="title" maxlength="120" required></label><label>Permanent slug<input name="slug" maxlength="36" pattern="[a-z0-9]+(-[a-z0-9]+)*" required></label></div>
+        <div class="cms-editor-fields">
+            <label>Page title<input name="title" maxlength="120" placeholder="Visitor guide" required></label>
+            <label>Permanent address
+                <span class="cms-address"><span>/pages/</span><input name="slug" maxlength="36" pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="visitor-guide" autocomplete="off" spellcheck="false" aria-describedby="cms-address-help" required></span>
+            </label>
+        </div>
+        <small id="cms-address-help">Use lowercase letters, numbers and single hyphens. The address stays the same if you rename the page.</small>
         <button class="btn btn-primary" type="submit">Create draft</button>
     </form>
+    <?php if ($pages): ?></details><?php endif; ?>
     <?php endif; ?>
 </div>
 <?php if ($editor!==null): $state=$editor['state']; $values=CmsPageService::editDocument($state); ?>
@@ -41,12 +55,26 @@
                     <input type="hidden" name="<?= e($prefix) ?>[type]" value="<?= e($type) ?>">
                     <label>Visibility<select name="<?= e($prefix) ?>[visible]"><option value="1" <?= $section['visible']?'selected':'' ?>>Visible</option><option value="0" <?= !$section['visible']?'selected':'' ?>>Hidden</option></select></label>
                     <?php foreach (CmsSectionRegistry::TYPES[$type]['fields'] as $field=>$label): ?>
+                        <?php if ($field==='image_url'): ?>
+                        <div class="cms-image-field">
+                            <label><?= e($label) ?>
+                                <input name="<?= e($prefix) ?>[content][image_url]" maxlength="<?= CmsSectionRegistry::LIMITS['image_url'] ?>" value="<?= e($section['content']['image_url']) ?>" list="cms-images" data-page-image>
+                            </label>
+                            <div class="cms-image-tools">
+                                <img width="64" height="64" alt="" hidden>
+                                <?php if (!empty($pageImages)): ?><button class="btn btn-outline" type="button" aria-haspopup="dialog" data-image-choose hidden>Choose image</button><?php endif; ?>
+                                <a href="/admin/media" target="_blank" rel="noopener">Manage images</a>
+                            </div>
+                            <?php if (empty($pageImages)): ?>
+                                <small role="status"><?= ($pageImages??null)===null ? 'The library could not load. Your image path is unchanged.' : 'No available images. Upload one in the media library.' ?> You can also enter a local image path.</small>
+                            <?php endif; ?>
+                        </div>
+                        <?php continue; endif; ?>
                         <label><?= e($label) ?>
                         <?php if ($field==='display_limit'): ?><select name="<?= e($prefix) ?>[content][display_limit]"><?php for ($count=1;$count<=12;$count++): ?><option value="<?= $count ?>" <?= (string)$count===$section['content']['display_limit']?'selected':'' ?>><?= $count ?></option><?php endfor; ?></select>
                         <?php elseif ($field==='body'): ?><textarea name="<?= e($prefix) ?>[content][body]" rows="5" maxlength="6000"><?= e($section['content']['body']) ?></textarea>
                         <?php else: ?><input name="<?= e($prefix) ?>[content][<?= e($field) ?>]" maxlength="<?= CmsSectionRegistry::LIMITS[$field] ?>" value="<?= e($section['content'][$field]) ?>"><?php endif; ?>
                         </label>
-                        <?php if ($field==='image_url'): ?><small>Use a local raster image path from the <a href="/admin/media" target="_blank" rel="noopener">media library</a>.</small><?php endif; ?>
                     <?php endforeach; ?>
                     <div class="cms-actions">
                         <?php foreach (['up'=>'Move up','down'=>'Move down','duplicate'=>'Duplicate','remove'=>'Remove'] as $op=>$label): ?>
@@ -78,3 +106,17 @@
     </aside>
 </div>
 <?php endif; ?>
+
+<?php if (!empty($pageImages)): ?>
+<datalist id="cms-images">
+    <?php foreach ($pageImages as $url=>$name): ?><option value="<?= e($url) ?>" label="<?= e($name) ?>"></option><?php endforeach; ?>
+</datalist>
+<dialog id="cms-image-picker" aria-labelledby="cms-image-heading">
+    <header><h2 id="cms-image-heading">Choose an image</h2><button class="btn btn-outline" type="button" data-picker-close>Cancel</button></header>
+    <label>Search images<input type="search" placeholder="Filter by filename" autocomplete="off"></label>
+    <p role="status"></p>
+    <div class="cms-image-grid"></div>
+    <button class="btn btn-outline" type="button" data-picker-more hidden>Show more images</button>
+</dialog>
+<?php endif; ?>
+<script defer src="/assets/cms-pages.js?v=<?= filemtime(app_path('assets/cms-pages.js')) ?>"></script>

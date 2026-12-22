@@ -184,3 +184,10 @@ for display. Run `node tests/browser/cashfree-settings.cjs handoff` to verify
 that contact, fee and Foundation saves preserve the draft and reject stale
 edits. Check validation and success beside the redirected section without
 JavaScript and a single toast when scripts load.
+
+For Pages, run `node tests/browser/cms-pages.cjs` and
+`node tests/browser/cms-images.cjs`. Verify that the suggested address
+never overrides a manual edit. Check two image sections, search,
+pagination, cancellation, keyboard focus, no-script path entry and an
+unavailable library. Test archived uploads at save and publication through
+the existing CMS/media lock. Keep production free of sample pages.
