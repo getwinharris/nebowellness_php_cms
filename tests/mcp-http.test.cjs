@@ -63,7 +63,9 @@ require __DIR__.'/app/bootstrap.php';
     const address = '127.0.0.1:'+listener.address().port;
     const base = 'http://'+address;
     await new Promise(resolve=>listener.close(resolve));
-    const php = spawn('php',['-d','display_errors=0','-d','session.save_path='+dir,'-S',address,'router.php'],{
+    // PHP 8.2 on hosted runners loads a tracing extension incompatible with JIT.
+    // Disable JIT for this server only, keeping all warning assertions active.
+    const php = spawn('php',['-d','opcache.jit=off','-d','opcache.jit_buffer_size=0','-d','display_errors=0','-d','session.save_path='+dir,'-S',address,'router.php'],{
         cwd:dir, env:{PATH:process.env.PATH, APP_URL:site, BAPX_DB_MODE:'remote', BAPX_MYSQL_PASS:password,
             BAPX_REMOTE_DB_URL:'http://localhost:'+db.address().port+'/remotedb', BAPX_MYSQL_HOST:'127.0.0.1', BAPX_MYSQL_PORT:'1',
             ALL_PROXY:'http://127.0.0.1:1', NO_PROXY:'localhost,127.0.0.1'}
