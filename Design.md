@@ -515,11 +515,27 @@ answer keeps Retry available without replacing a new draft in the composer.
 
 Use the published admin name in the shared header. Keep long names inside
 the navigation and leave the menu control reachable at phone widths.
-Group links under Services, Content, Enquiries, Appearance and Settings.
-Mark one current page in the sidebar, using the exact path even when a
-query string changes. The finder mirrors enabled destinations. Keep
-dashboard actions readable at 375px and preserve keyboard access when
-the menu opens, closes or crosses the desktop breakpoint. In Media,
+Place Dashboard and Enterprise Agent first. Agent activity includes recent
+runs, saved sessions and the support inbox. Enquiries groups customers,
+contacts and therapy requests. Communications contains email. Services
+contains consultants and sessions, while Analytics contains the reporting
+tools. Group pages, blog, campaign pages and media under Content. Keep
+site identity and artwork in Appearance, and integrations in Settings.
+
+The navy sidebar uses labelled line icons, a teal current marker and native
+disclosures. Open the current section on entry, with one current destination
+based on the exact path. A query string or a shortcut to a section must never
+create a second current marker. The finder mirrors enabled destinations.
+On phones, keep the header edge to edge and inset page content once. The
+drawer preserves keyboard access when it opens, closes or crosses 768px.
+
+Use sentence case for form labels and table headings. Shared controls have
+a clear keyboard outline, dark ink on white for secondary actions, and white
+on navy for primary actions. Aim for 44px targets and keep table overflow
+inside the table region. Disabled controls and errors must remain legible.
+Preserve the public theme independently of the owner workspace.
+
+In Media,
 distinguish library assets, referenced uploads and archived files.
 Link only to enabled editors and keep confirmation beside the action.
 

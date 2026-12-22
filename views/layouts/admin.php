@@ -32,76 +32,109 @@ $__active = static fn(string $path): string => $__path === $path ? ' class="acti
 <div class="admin-shell">
     <aside class="admin-sidebar" id="admin-sidebar">
         <div class="admin-sidebar__brand">
-            <span><?= e($__profile['admin_name']) ?></span>
-            <small>Admin Panel</small>
+            <svg width="36" height="36" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+                <rect width="36" height="36" rx="11" fill="#a0e6d9"/>
+                <path d="m7 14 11-6 11 6-11 6-11-6Zm0 5 11 6 11-6M10 25l8 4 8-4" stroke="#12344e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <div><span><?= e($__profile['admin_name']) ?></span><small>Admin workspace</small></div>
+            <a class="admin-nav-close" href="#main-content" data-admin-menu-close aria-label="Close navigation">
+                <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
+            </a>
         </div>
-        <a class="admin-nav-close" href="#main-content" data-admin-menu-close>Close navigation</a>
         <nav aria-label="Administration" class="admin-sidebar__nav" id="admin-nav">
             <a href="/admin" class="admin-nav-top"<?= $__path === '/admin' ? ' aria-current="page"' : '' ?>>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>
                 Dashboard
             </a>
-            <button type="button" class="admin-nav-toggle" aria-controls="menu-clinic" aria-expanded="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 000 20 14.5 14.5 0 000-20"/><path d="M2 12h20"/></svg>
-                Services
-                <svg class="admin-nav-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
-            </button>
-            <div class="admin-submenu" id="menu-clinic">
-                <a href="/admin/consultants"<?= $__active('/admin/consultants') ?>>Consultants</a>
-                <a href="/admin/appointments"<?= $__active('/admin/appointments') ?>>Sessions</a>
-                <a href="/admin/consultation-analytics"<?= $__active('/admin/consultation-analytics') ?>>Session analytics</a>
-                <a href="/admin/search-performance"<?= $__active('/admin/search-performance') ?>>Search performance</a>
-                <a href="/admin/pagespeed"<?= $__active('/admin/pagespeed') ?>>PageSpeed Insights</a>
-            </div>
-            <button type="button" class="admin-nav-toggle" aria-controls="menu-content" aria-expanded="true"><?php $careIcon='program'; require __DIR__.'/../partials/care-icon.php'; ?> Content <svg class="admin-nav-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></button>
-            <div class="admin-submenu" id="menu-content">
-                <a href="/admin/pages"<?= $__active('/admin/pages') ?>>Pages</a>
-                <?php if ($__modules['blog']): ?>
-                <a href="/admin/blog"<?= $__active('/admin/blog') ?>>Blog</a>
-                <?php endif; ?>
-                <?php if ($__modules['campaigns']): ?>
-                <a href="/admin/campaigns"<?= $__active('/admin/campaigns') ?>>Campaign Pages</a>
-                <?php endif; ?>
-            </div>
-            <button type="button" class="admin-nav-toggle" aria-controls="menu-enquiries" aria-expanded="true"><?php $careIcon='message'; require __DIR__.'/../partials/care-icon.php'; ?> Enquiries <svg class="admin-nav-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></button>
-            <div class="admin-submenu" id="menu-enquiries">
-                <a href="/admin/customers"<?= $__active('/admin/customers') ?>>Customers</a>
-                <a href="/admin/agent-sessions"<?= $__active('/admin/agent-sessions') ?>>Agent sessions</a>
-                <a href="/admin/contact-submissions"<?= $__active('/admin/contact-submissions') ?>>Contacts</a>
-                <a href="/admin/therapy"<?= $__active('/admin/therapy') ?>>Therapy requests</a>
-                <a href="/admin/support-tickets"<?= $__active('/admin/support-tickets') ?>>Support</a>
-                <a href="/admin/email-inbox"<?= $__active('/admin/email-inbox') ?>>Email Inbox</a>
-                <a href="/admin/email-outbox"<?= $__active('/admin/email-outbox') ?>>Email Outbox</a>
-            </div>
-            <button type="button" class="admin-nav-toggle" aria-controls="menu-appearance" aria-expanded="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
-                Appearance
-                <svg class="admin-nav-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
-            </button>
-            <div class="admin-submenu" id="menu-appearance">
-                <a href="/admin/media"<?= $__active('/admin/media') ?>>Media Library</a>
-                <a href="/admin/site-profile"<?= $__active('/admin/site-profile') ?>>Site profile</a>
-                <a href="/admin/appearance"<?= $__active('/admin/appearance') ?>>Brand appearance</a>
-            </div>
-            <button type="button" class="admin-nav-toggle" aria-controls="menu-settings" aria-expanded="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
-                Settings
-                <svg class="admin-nav-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
-            </button>
-            <div class="admin-submenu" id="menu-settings">
-                <a href="/admin/integrations"<?= $__active('/admin/integrations') ?>>Integrations</a>
-                <a href="/admin/agent"<?= $__active('/admin/agent') ?>>Enterprise Agent</a>
-                <a href="/admin/settings"<?= $__active('/admin/settings') ?>>Site Settings</a>
-            </div>
+            <a href="/admin/agent" class="admin-nav-top admin-nav-agent"<?= $__path === '/admin/agent' ? ' aria-current="page"' : '' ?>>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                    <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(45 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-45 12 12)"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/>
+                </svg>
+                Enterprise Agent
+            </a>
+            <?php
+            // Native disclosures keep the current destination visible before enhancement and without scripts.
+            $__summary = static function (string $title, string $path): void { ?>
+                <summary class="admin-nav-toggle">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="<?= e($path) ?>"/></svg>
+                    <?= e($title) ?>
+                    <svg class="admin-nav-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                </summary>
+            <?php }; ?>
+            <details class="admin-nav-group"<?= in_array($__path, ['/admin/agent', '/admin/agent-sessions', '/admin/support-tickets'], true) ? ' open' : '' ?>>
+                <?php $__summary('Agent activity', 'M2 12h5l3-9 4 18 3-9h5') ?>
+                <div class="admin-submenu" id="menu-agents">
+                    <a href="/admin/agent#agent-traces-title">Recent runs</a>
+                    <a href="/admin/agent-sessions"<?= $__active('/admin/agent-sessions') ?>>Agent sessions</a>
+                    <a href="/admin/support-tickets"<?= $__active('/admin/support-tickets') ?>>Support inbox</a>
+                </div>
+            </details>
+            <details class="admin-nav-group"<?= in_array($__path, ['/admin/customers', '/admin/contact-submissions', '/admin/therapy'], true) ? ' open' : '' ?>>
+                <?php $__summary('Enquiries', 'M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M12.5 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM16 3a4 4 0 0 1 0 8m1 3a5 5 0 0 1 5 5v2') ?>
+                <div class="admin-submenu" id="menu-enquiries">
+                    <a href="/admin/customers"<?= $__active('/admin/customers') ?>>Customers</a>
+                    <a href="/admin/contact-submissions"<?= $__active('/admin/contact-submissions') ?>>Contacts</a>
+                    <a href="/admin/therapy"<?= $__active('/admin/therapy') ?>>Therapy requests</a>
+                </div>
+            </details>
+            <details class="admin-nav-group"<?= in_array($__path, ['/admin/email-inbox', '/admin/email-outbox'], true) ? ' open' : '' ?>>
+                <?php $__summary('Communications', 'M5 4h14a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3ZM3 6l9 7 9-7') ?>
+                <div class="admin-submenu" id="menu-communications">
+                    <a href="/admin/email-inbox"<?= $__active('/admin/email-inbox') ?>>Email inbox</a>
+                    <a href="/admin/email-outbox"<?= $__active('/admin/email-outbox') ?>>Email outbox</a>
+                </div>
+            </details>
+            <details class="admin-nav-group"<?= in_array($__path, ['/admin/consultants', '/admin/appointments'], true) ? ' open' : '' ?>>
+                <?php $__summary('Services', 'M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM8 2v4m8-4v4M3 9h18m-13 6 3 3 5-6') ?>
+                <div class="admin-submenu" id="menu-clinic">
+                    <a href="/admin/consultants"<?= $__active('/admin/consultants') ?>>Consultants</a>
+                    <a href="/admin/appointments"<?= $__active('/admin/appointments') ?>>Sessions</a>
+                </div>
+            </details>
+            <details class="admin-nav-group"<?= in_array($__path, ['/admin/consultation-analytics', '/admin/search-performance', '/admin/pagespeed'], true) ? ' open' : '' ?>>
+                <?php $__summary('Analytics', 'M3 3v17h18M8 15v-5m5 5V4m5 11V8') ?>
+                <div class="admin-submenu" id="menu-analytics">
+                    <a href="/admin/consultation-analytics"<?= $__active('/admin/consultation-analytics') ?>>Session analytics</a>
+                    <a href="/admin/search-performance"<?= $__active('/admin/search-performance') ?>>Search performance</a>
+                    <a href="/admin/pagespeed"<?= $__active('/admin/pagespeed') ?>>PageSpeed Insights</a>
+                </div>
+            </details>
+            <details class="admin-nav-group"<?= in_array($__path, ['/admin/pages', '/admin/blog', '/admin/campaigns', '/admin/media'], true) ? ' open' : '' ?>>
+                <?php $__summary('Content', 'M6 3h9l5 5v13H4V3h2m8 0v6h6M8 13h8m-8 4h6') ?>
+                <div class="admin-submenu" id="menu-content">
+                    <a href="/admin/pages"<?= $__active('/admin/pages') ?>>Pages</a>
+                    <?php if ($__modules['blog']): ?>
+                    <a href="/admin/blog"<?= $__active('/admin/blog') ?>>Blog</a>
+                    <?php endif; ?>
+                    <?php if ($__modules['campaigns']): ?>
+                    <a href="/admin/campaigns"<?= $__active('/admin/campaigns') ?>>Campaign pages</a>
+                    <?php endif; ?>
+                    <a href="/admin/media"<?= $__active('/admin/media') ?>>Media library</a>
+                </div>
+            </details>
+            <details class="admin-nav-group"<?= in_array($__path, ['/admin/site-profile', '/admin/appearance'], true) ? ' open' : '' ?>>
+                <?php $__summary('Appearance', 'M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 2-2c0-1.3-1.5-1.8-1.5-3a2 2 0 0 1 2-2H18c2.1 0 3-1.6 3-3.4C21 6.5 17 3 12 3ZM7 11h.5M10 7.5h.5M15 8h.5') ?>
+                <div class="admin-submenu" id="menu-appearance">
+                    <a href="/admin/site-profile"<?= $__active('/admin/site-profile') ?>>Site profile</a>
+                    <a href="/admin/appearance"<?= $__active('/admin/appearance') ?>>Brand appearance</a>
+                </div>
+            </details>
+            <details class="admin-nav-group"<?= in_array($__path, ['/admin/settings', '/admin/integrations'], true) ? ' open' : '' ?>>
+                <?php $__summary('Settings', 'M4 6h8m4 0h4M4 12h3m4 0h9M4 18h9m4 0h3M16 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm-5 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm6 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z') ?>
+                <div class="admin-submenu" id="menu-settings">
+                    <a href="/admin/settings"<?= $__active('/admin/settings') ?>>Site settings</a>
+                    <a href="/admin/integrations"<?= $__active('/admin/integrations') ?>>Integrations</a>
+                </div>
+            </details>
         </nav>
         <div class="admin-sidebar__footer">
             <a href="/">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-                View Site
+                View site
             </a>
             <a href="/logout">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 17"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-                Logout
+                Log out
             </a>
         </div>
     </aside>
@@ -110,20 +143,20 @@ $__active = static fn(string $path): string => $__path === $path ? ' class="acti
             <button type="button" class="btn btn-sm btn-ghost" id="sidebarToggle" hidden aria-label="Admin navigation" aria-controls="admin-sidebar" aria-expanded="false">
                 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
             </button>
-            <noscript><a class="admin-nav-fallback" href="#admin-sidebar">Menu</a></noscript>
+            <a class="admin-nav-fallback" href="#admin-sidebar">Menu</a>
             <h1><?= e($pageTitle ?? 'Dashboard') ?></h1>
             <div class="admin-topbar__actions">
-        <button class="page-finder-trigger" type="button" data-page-finder="admin-nav" aria-haspopup="dialog" aria-label="Find a module" hidden>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>
-            <span>Find a module</span>
-        </button>
+                <button class="page-finder-trigger" type="button" data-page-finder="admin-nav" aria-haspopup="dialog" aria-label="Find a module" hidden>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>
+                    <span>Find a module</span>
+                </button>
                 <a href="/" class="btn btn-sm btn-ghost" target="_blank" rel="noopener" aria-label="View site in a new tab">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-                    View Site
+                    View site
                 </a>
                 <a href="/logout" class="btn btn-sm btn-ghost">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 17"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-                    Logout
+                    Log out
                 </a>
             </div>
         </div>

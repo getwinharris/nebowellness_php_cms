@@ -10,7 +10,7 @@ description: Use when editing owner/admin pages, CRUD forms, media library, envi
 - Keep mutations, authorization, CSRF, validation, and audit logging in controllers and services. Local interaction state stays in the browser and persisted state comes from the server response.
 - Put new and migrated styles in `assets/css/band.css`. Preserve the cascade when migrating existing template CSS and remove the corresponding duplicate rules.
 - Use schema-driven resource fields and the media library for campaign, blog, and consultant media.
-- Keep the sidebar grouped as Services, Content, Enquiries, Appearance, and Settings. `SettingsService::modules()` hides complete feature groups and related settings without hiding Enquiries.
+- Keep Dashboard and Enterprise Agent as direct links. Group the remaining links into Agent activity, Enquiries, Communications, Services, Analytics, Content, Appearance and Settings. Use `SettingsService::modules()` to hide optional Blog and Campaign pages in the menu and finder. Preserve existing service and CRM records.
 - Campaign landing forms are schema-driven: restrict custom definitions to the supported field allowlist, validate select values against configured options, retain safe values after errors, and keep existing campaigns compatible when no custom fields are defined.
 - In Campaign Pages, use visual field rows and the enquiry preview. Keep saved field keys stable through label and order changes, and report invalid definitions by row while keeping the form open for correction.
 - Treat consultants as admin-managed public profiles. Their optional professional registration number is plain text and must be editable and clearable. Historical appointments remain owner-only. Do not create or display provider login credentials unless authentication is explicitly added as a separate product change.
@@ -236,6 +236,15 @@ a test. Recheck the home link and social metadata after a missing-file test
 on an independent installation.
 
 ### Page shortcuts, queues and long lists
+
+Run `node tests/browser/admin-navigation.cjs` against synthetic owner views.
+Check the native disclosures with and without JavaScript, the single current
+destination and its expanded parent, and the mobile drawer at 768px and
+769px. Follow Recent runs from both the finder and the Agent menu. A
+same-page fragment must release the drawer and focus the destination.
+Check that the phone header spans the viewport and the content uses one
+gutter. Inspect focus rings, disabled buttons, table filters, long labels and
+the shared primary and secondary actions on light and dark surfaces.
 
 When changing the admin shell, compare the HTML routes in the project index
 with the page shortcuts in `views/layouts/admin.php`. Check each destination

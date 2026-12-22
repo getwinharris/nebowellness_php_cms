@@ -3735,6 +3735,19 @@
         "mcp-05"
       ],
       "summary": "Share all five browser reads through NativeAbilityRegistry with both agents and authorized MCP. Test scoped programme form handoffs, unrelated evidence rejection, dual protocol discovery and delegated reads using tests/mcp-http.test.cjs, tests/fixtures/public-webmcp.php and chat contract tests. Use a verified form summary built from observed fields and fee only. Reject unobserved links and unsupported answers in both agent-failover fixtures. No new write capabilities. Live authenticated external client and provider reliability remain open."
+    },
+    {
+      "id": "248-admin-workspace",
+      "date": "2026-12-22",
+      "issues": [
+        248,
+        245
+      ],
+      "components": [
+        "cms-14",
+        "a2ui-01"
+      ],
+      "summary": "Grouped the owner workspace by task and raised Enterprise Agent beside Dashboard. Native disclosures, keyboard finder ordering, mobile focus, optional modules, responsive controls and all static destinations are exercised by tests/browser/admin-navigation.cjs. No new abilities or server pagination inferred."
     }
   ]
 }

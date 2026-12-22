@@ -9,22 +9,12 @@
     const toggle = document.getElementById('sidebarToggle');
     if (!sidebar || !toggle) return;
     const mobile = window.matchMedia('(max-width: 768px)');
-    const groups = Array.from(sidebar.querySelectorAll('.admin-nav-toggle'));
+    const groups = Array.from(sidebar.querySelectorAll('.admin-nav-group'));
     const close = sidebar.querySelector('[data-admin-menu-close]');
     const main = document.getElementById('main-content');
-    function setGroup(button, expanded, animate = false) {
-        const submenu = document.getElementById(button.getAttribute('aria-controls'));
-        if (!submenu) return;
-        if (!expanded && submenu.contains(document.activeElement)) button.focus();
-        button.setAttribute('aria-expanded', String(expanded));
-        submenu.classList.toggle('admin-submenu-entered', expanded && animate);
-        submenu.hidden = !expanded;
-    }
-    function adaptGroups() {
-        groups.forEach((button) => {
-            const submenu = document.getElementById(button.getAttribute('aria-controls'));
-            setGroup(button, !mobile.matches || Boolean(submenu?.querySelector('[aria-current="page"]')));
-        });
+    function revealCurrent() {
+        const group = sidebar.querySelector('[aria-current="page"]')?.closest('details');
+        if (group) group.open = true;
     }
     function setOpen(open) {
         const hadFocus = sidebar.contains(document.activeElement);
@@ -33,14 +23,23 @@
         main.inert = open;
         sidebar.inert = mobile.matches && !open;
         if (open) {
+            revealCurrent();
             const active = sidebar.querySelector('[aria-current="page"]');
             (active?.getClientRects().length ? active : close).focus();
         }
         else if (mobile.matches && hadFocus) toggle.focus();
     }
 
-    groups.forEach((button) => {
-        button.addEventListener('click', () => setGroup(button, button.getAttribute('aria-expanded') !== 'true', true));
+    groups.forEach(group => {
+        group.addEventListener('toggle', () => {
+            const submenu = group.querySelector('.admin-submenu');
+            submenu.classList.toggle('admin-submenu-entered', group.open);
+        });
+    });
+    sidebar.addEventListener('click', event => {
+        // A fragment on the current page does not reload the layout or release its inert state.
+        const link = event.target.closest('a[href]');
+        if (link?.hash && link.pathname === location.pathname && mobile.matches && link !== close) setOpen(false);
     });
     sidebar.dataset.enhanced = 'true';
     toggle.addEventListener('click', () => setOpen(true));
@@ -58,7 +57,7 @@
             setOpen(false);
         }
         if (event.key !== 'Tab') return;
-        const links = Array.from(sidebar.querySelectorAll('a[href], button')).filter((link) => link.getClientRects().length);
+        const links = Array.from(sidebar.querySelectorAll('a[href], button, summary')).filter((link) => link.getClientRects().length);
         const first = links[0], last = links[links.length - 1];
         if (event.shiftKey && document.activeElement === first) {
             event.preventDefault();
@@ -71,10 +70,13 @@
     mobile.addEventListener('change', () => {
         const toggleFocused = document.activeElement === toggle;
         setOpen(false);
-        adaptGroups();
+        revealCurrent();
         if (!mobile.matches && toggleFocused) (sidebar.querySelector('[aria-current="page"]') || sidebar.querySelector('a.admin-nav-top')).focus();
     });
-    adaptGroups();
     sidebar.inert = mobile.matches;
+    if (!mobile.matches) {
+        const active = sidebar.querySelector('[aria-current="page"]');
+        if (active) sidebar.scrollTop = Math.max(0, active.getBoundingClientRect().bottom - sidebar.getBoundingClientRect().bottom + 12);
+    }
     toggle.hidden = false;
 })();
