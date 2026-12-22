@@ -67,6 +67,8 @@ GitHub issues, not the retired local task/objective commands, track all work.
 ```bash
 ./bapXcms read blog [slug]
 ./bapXcms write blog [slug]
+./bapXcms read docs [slug]
+./bapXcms write docs [slug]
 ./bapXcms blog:image <slug> <image> [options]
 ./bapXcms db query <collection> [filters]
 ./bapXcms db find <collection> <id>
@@ -76,7 +78,17 @@ GitHub issues, not the retired local task/objective commands, track all work.
 ./bapXcms dev:user [--dry-run]
 ```
 
-Blog commands operate on Markdown files. Admin-editable service records use
+Use the same installation directory and `APP_URL` as the web editor.
+`SiteProfileService::contentPath('blog/posts')` selects `content/site/blog/posts`
+for independent installs and `content/blog/posts` for the two reference hosts.
+Read and write through `BlogService`. `docs` and its alias `doc` select the
+`help` category. Operator reads include drafts. Never fall back to bundled
+articles when an independent source is empty or unavailable. Check named and
+list reads against the real writers with `node --test tests/blog-cli-installation.test.cjs`.
+The generated knowledge index describes bundled sources independently of the
+configured origin.
+
+Admin-editable service records use
 the authorized remoteDB contract. `db list` and `schema list` are offline.
 Remote requests require the installation's configured endpoint and connection
 password. `db status` skips the direct probe in explicit remote mode.

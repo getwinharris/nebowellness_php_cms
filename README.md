@@ -105,6 +105,8 @@ The synthetic settings and chat scenarios live under `tests/browser/`.
 4. Replace reference copy, articles, media, policies, service definitions,
    support knowledge and campaigns before going live. A published site
    profile does not rewrite these files or configure all page content.
+   Follow the [installation content guide](content/site/README.md) for
+   articles, customer guides, categories and legal documents.
    On independent hosts, keep optional Support topics in
    `content/site/support-navigation.yaml`. Move any custom topics previously
    kept at `content/support-navigation.yaml` to that installation path.
@@ -215,7 +217,8 @@ flowchart LR
 | What are the agent rules? | `AGENTS.md` | matching `.agents/skills/*/SKILL.md` |
 | Does a route/service/view/collection exist? | `docs/project-index.json` | original PHP/schema file |
 | How is a request wired? | `.agents/map.mmd` | `app/routes.php` → controller → service → view |
-| Where is a blog or image? | `.agents/index.yaml` narrow concept/filename search | returned Markdown/image path |
+| Which articles belong to this installation? | `./bapXcms read blog` | [Installation content](content/site/README.md) |
+| Where is a bundled article or image? | `.agents/index.yaml` narrow concept/filename search | returned Markdown/image path |
 | What is the database shape? | `storage/schema/collections.php` | owning service/admin form |
 | What is a live editable value? | hosted records through `DatabaseService` | configured lowercase `/remotedb` endpoint |
 | Which REA skill should I use? | .agents/REA/README.md | ./bapXcms rea skills and native adaptation routing |
@@ -243,7 +246,8 @@ and the [release guide](docs/releases.md) and [changelog](docs/changelog.md) for
 - Use the configured lowercase `/remotedb` endpoint for an authorized isolated
   environment. Contract tests use temporary synthetic loopback records.
   Never copy customer or production catalogue data into local fixtures.
-- Blog bodies live in `content/blog/posts/*.md` with YAML frontmatter.
+- Articles and guides use Markdown with YAML frontmatter. Independent sites
+  use `content/site/blog/posts/`. The Nebo reference uses `content/blog/posts/`.
 - Image binaries live under `assets/images/` or the writable upload location.
 - `storage/schema/collections.php` is the canonical database schema.
 - `MediaService` stores new upload metadata in MySQL `media_files`; bundled media and legacy YAML are protected compatibility inputs.
@@ -265,7 +269,8 @@ app/Controllers/               request/auth/response handling
 app/Services/                  domain and persistence boundaries
 views/                         server-rendered PHP templates
 assets/                        CSS, JavaScript, and image binaries
-content/blog/posts/            Markdown blog/help articles
+content/site/blog/posts/       Installation articles and customer guides
+content/blog/posts/            Nebo reference articles and customer guides
 storage/schema/collections.php canonical MySQL schema
 docs/project-index.json        generated existence inventory
 .agents/map.mmd                generated dependency graph
@@ -305,8 +310,10 @@ browser-test credentials and the test customer ID in an ignored
 ./bapXcms skills                 # tool-compatible project skills
 ./bapXcms db status              # direct/remote database readiness
 ./bapXcms schema show campaign_pages
-./bapXcms read blog [slug]
+./bapXcms read blog [slug]       # all local articles, including drafts
 ./bapXcms write blog [slug]
+./bapXcms read docs [slug]       # help-category guides only, also read doc
+./bapXcms write docs [slug]
 ./bapXcms blog:image <slug> <image> [options]
 ./bapXcms dev:user --dry-run
 ./bapXcms logs --limit 20
@@ -314,6 +321,10 @@ browser-test credentials and the test customer ID in an ignored
 ./bapXcms update                 # regenerate REA progress, maps and indexes
 ./bapXcms ci                     # lint, tests, drift validation, smoke
 ```
+
+Run these article commands in the same installation with the same `APP_URL`
+as its web editor. Omitting the slug lists the selected collection on reads
+and starts a new draft on writes. Keep private drafts out of shared logs.
 
 There is no `bapXcms tui` or agent-orchestration CLI. Web QA uses the active coding
 client's browser capability and is not part of the application runtime.

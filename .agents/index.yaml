@@ -43,7 +43,7 @@ query_examples:
   - "rg -n '<term>' docs/project-index.json .agents/map.mmd .agents/index.yaml"
 summary:
   concepts: 382
-  relationships: 348
+  relationships: 350
   by_type:
     blog: 5
     controller: 14
@@ -4853,6 +4853,12 @@ relationships:
   - from: "controller:TherapyController"
     to: "service:TherapySessionService"
     relation: "uses"
+  - from: "doc:agentic-monorepo"
+    to: "doc:README"
+    relation: "references"
+  - from: "doc:architecture"
+    to: "doc:README"
+    relation: "references"
   - from: "doc:progress"
     to: "doc:historical-agent-audit"
     relation: "references"

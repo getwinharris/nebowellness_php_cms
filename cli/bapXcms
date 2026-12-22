@@ -131,10 +131,10 @@ set -euo pipefail
 #   bapXcms skills                 — list available skills
 #
 # ── Read / Write Content ────────────────────────────────────────
-#   bapXcms read blog [slug]        — read blog post (list all if no slug)
+#   bapXcms read blog [slug]        — read installation articles, including drafts
 #   bapXcms write blog [slug]       — create/edit blog post with auto-slug/date/URL
-#   bapXcms read docs [slug]        — read customer guide (list all if no slug)
-#   bapXcms write docs [slug]       — create/edit customer guide
+#   bapXcms read docs [slug]        — read installation help guides (alias: doc)
+#   bapXcms write docs [slug]       — create/edit a help guide (alias: doc)
 #
 # ── Generic File Operations (no direct shell/edit/write) ─────────
 #   bapXcms read file <path>        — read arbitrary file with line numbers
