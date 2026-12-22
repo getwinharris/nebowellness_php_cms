@@ -63,6 +63,14 @@ errors, and save or delete feedback. Confirm that submitting one form preserves
 values in the other forms. Record any unrun browser checks and run `./bapXcms ci`
 before review.
 
+For first-time Site profile setup, test a pre-authorized synthetic owner
+against isolated empty, legacy, unavailable and initialized settings. Only a
+successful empty read may offer **Review site modules**. Follow the link by
+keyboard, check the selected modules, submit once and verify one audit event
+and one `app_settings` record. Return to the profile editor. Check the
+feedback and fragment target with scripts disabled. The wire contract in
+`tests/remote-collection-contract.cjs` covers the storage boundary.
+
 ## Keeping this skill current
 
 Update when an admin route, sidebar group, or CRUD form contract changes. The sidebar is gated by `SettingsService::modules()`; re-check both the on and off states.
@@ -209,3 +217,13 @@ Check Enter and touch on Retrieved records, direct Tab access to sources,
 no extra requests, rejection of card-only model responses and a retry
 while a different draft is in the composer. Keep explicit blog draft forms
 usable. Do not treat a simulated response as evidence of provider health.
+
+### Brand appearance
+
+Run `node tests/browser/appearance.cjs` with a local Chromium fixture.
+Check both sides of the artwork breakpoint, keyboard and no-script saves,
+local image previews, contrast feedback, and distinct save and reset POST
+bodies. Use synthetic artwork only. On production, change swatches without
+saving and reload to verify persisted values. Never reset a live palette as
+a test. Recheck the home link and social metadata after a missing-file test
+on an independent installation.

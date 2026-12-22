@@ -81,7 +81,7 @@ $__active = static fn(string $path): string => $__path === $path ? ' class="acti
             <div class="admin-submenu" id="menu-appearance">
                 <a href="/admin/media"<?= $__active('/admin/media') ?>>Media Library</a>
                 <a href="/admin/site-profile"<?= $__active('/admin/site-profile') ?>>Site profile</a>
-                <a href="/admin/appearance"<?= $__active('/admin/appearance') ?>>Logo & Favicon</a>
+                <a href="/admin/appearance"<?= $__active('/admin/appearance') ?>>Brand appearance</a>
             </div>
             <button type="button" class="admin-nav-toggle" aria-controls="menu-settings" aria-expanded="true">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
@@ -141,7 +141,7 @@ $__active = static fn(string $path): string => $__path === $path ? ' class="acti
                 'backups'=>'Backups','audit-log'=>'Audit Log',
                 'contact-submissions'=>'Contacts','support-tickets'=>'Support',
                 'email-inbox'=>'Email Inbox','email-outbox'=>'Email Outbox',
-                'appearance'=>'Logo & Favicon','media'=>'Media Library',
+                'appearance'=>'Brand appearance','media'=>'Media Library',
                 'environment'=>'Environment','developer'=>'Developer',
                 'project-map'=>'Project Map','contact_submissions'=>'Contacts',
             ];
@@ -169,7 +169,7 @@ $__active = static fn(string $path): string => $__path === $path ? ' class="acti
             if (!in_array($__type, ['success','error','warning','info'], true)) $__type = 'info';
             $__section = $__flash['section'] ?? '';
             $__sections = match ($__path) {
-                '/admin/settings' => ['contact-channels','consultation-catalogue'],
+                '/admin/settings' => ['contact-channels','consultation-catalogue','site-modules'],
                 '/admin/site-profile' => ['site-navigation'],
                 '/admin/integrations' => ['cashfree'],
                 default => [],

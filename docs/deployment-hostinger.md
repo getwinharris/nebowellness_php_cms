@@ -46,6 +46,35 @@ the authorized operator must complete the following cutover.
    Never publish a history-bearing distribution on the strength of an
    ignore rule or a passing credential-free test.
 
+## First owner access
+
+For a new independent installation, keep public access restricted during
+setup. Have the authorized operator verify the domain, database target and
+schema against the installation record. Use the existing hosted remoteDB
+contract. A successful `./bapXcms db status` does not verify owner access or
+the presence of site settings.
+
+The operator must provision a dedicated owner through the installation’s
+trusted account process before opening the site. Use a unique `users`
+identity with the approved owner's email, `role` set to `admin` and a
+`password_hash` created with PHP’s `password_hash()`. Deliver initial access
+through a private channel. Keep passwords and hashes out of Git, shell
+arguments, logs and issue comments. Never copy an account from another
+installation, promote the first public registration or add a default
+administrator to the source. If that process is unavailable, pause setup.
+
+1. Confirm the owner can sign in at `/login` and open `/admin/site-profile`.
+   Check separately that a guest and a customer cannot open the editor.
+2. For a confirmed empty settings collection, follow **Review site modules**
+   to **Site Settings → Site Modules**. Check both switches before choosing
+   **Save Modules**. The chosen visibility applies immediately. Return to
+   **Site profile** and verify the identity editor is available.
+3. An existing `settings/app_settings` record needs no first save. If settings
+   are unexpectedly empty, unreadable or stored under a legacy ID, verify
+   the target and restore access first. Back up existing records before
+   any separately reviewed migration. Never replace a legacy row to unlock
+   the editor.
+
 ## Deployment steps
 
 1. Confirm the repository and destination directory. In Hostinger hPanel,
@@ -57,8 +86,8 @@ the authorized operator must complete the following cutover.
    `.agents/` and raw article sources is denied.
 3. Use the installation's own `APP_NAME`, `APP_URL` and `BAPX_MYSQL_*`
    connection settings. The Nebo public origin is `https://www.nebowellness.com`.
-   Use only the existing authorized backend. An independent installation
-   needs its own initialized settings and owner before profile setup.
+   Use only the existing authorized backend. For an independent installation,
+   complete the [first owner checks](#first-owner-access) before profile setup.
 4. Configure provider secrets through Admin → Integrations. For mail, verify
    the installation-specific sender, recipient routing and SMTP configuration
    before enabling a queue worker. Example for an authorized account only.

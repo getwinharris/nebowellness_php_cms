@@ -7,7 +7,7 @@ final class BrandAssetService
 {
     public const PALETTE = [
         'palette_primary'=>'#4472C4','palette_secondary'=>'#70AD47',
-        'palette_canvas'=>'#F7F9FA','palette_text'=>'#222222','palette_link'=>'#4472C4',
+        'palette_canvas'=>'#F7F9FA','palette_text'=>'#222222','palette_link'=>'#416FC0',
     ];
 
     private const TYPES = [
@@ -120,6 +120,8 @@ final class BrandAssetService
     public static function prepare(array $settings,array $input,array $files): array {
         if (isset($input['reset_palette'])&&$input['reset_palette']!=='1') throw new \InvalidArgumentException('Invalid palette reset selection.');
         $patch=self::palettePatch($settings,$input);
+        // Older clients can submit file and removal controls alongside a reset.
+        if (isset($input['reset_palette'])) return ['patch'=>$patch,'pending'=>[]];
         $pending=[];
         foreach (['logo','favicon'] as $kind) {
             if (isset($input[$kind.'_remove'])&&$input[$kind.'_remove']!=='1') throw new \InvalidArgumentException('Invalid restore-default selection.');
@@ -183,9 +185,7 @@ final class BrandAssetService
         $before=self::effectivePalette($settings);
         $after=$before;
         if (($input['reset_palette']??null)==='1') {
-            // The old default link is slightly below 4.5:1 against the default canvas.
-            $after=array_replace(self::PALETTE,['palette_link'=>'#416FC0']);
-            return $after;
+            return self::PALETTE;
         }
         foreach (self::PALETTE as $key=>$_) {
             if (!array_key_exists($key,$input)) continue;

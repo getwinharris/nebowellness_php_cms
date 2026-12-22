@@ -125,3 +125,10 @@ host without a profile, a published profile with a private draft and a
 site with custom topics in content/site/support-navigation.yaml. Check
 guest, customer and owner destinations with modules off. Inspect the
 page title, social metadata, icons and both manifests for inherited art.
+
+### Artwork and palette fallback
+
+Test an independent profile with present, missing and restored local artwork.
+Check the header, drawer and icon and social tags. Verify primary action
+contrast with both white and dark swatches on the contact form. Use
+`tests/site-profile.test.cjs` and `tests/browser/appearance.cjs`.

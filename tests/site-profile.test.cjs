@@ -191,17 +191,23 @@ test('Integrations leaves the sender override empty until an owner sets it',()=>
     assert.match(field({mail_from_name:'Orchid & Team'}),/value="Orchid &amp; Team"/);
 });
 
-test('Support isolates installation topics, published contact details and customer links',t=>{
-    const fs=require('node:fs');
-    const site=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'support-site-'));
+const fs=require('node:fs');
+function isolatedSite(t){
+    const site=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'profile-site-'));
     t.after(()=>fs.rmSync(site,{recursive:true,force:true}));
     fs.mkdirSync(path.join(site,'app'));
     fs.mkdirSync(path.join(site,'content/site'),{recursive:true});
     fs.copyFileSync(path.join(root,'app/bootstrap.php'),path.join(site,'app/bootstrap.php'));
-    for (const name of ['app/Controllers','app/Services','app/Router.php','app/routes.php','config','integrations','assets','views','storage/schema']) {
+    for (const name of ['app/Controllers','app/Services','app/Router.php','app/routes.php','config','integrations','views','storage/schema']) {
         fs.mkdirSync(path.dirname(path.join(site,name)),{recursive:true});
         fs.symlinkSync(path.join(root,name),path.join(site,name));
     }
+    return site;
+}
+
+test('Support isolates installation topics, published contact details and customer links',t=>{
+    const site=isolatedSite(t);
+    fs.symlinkSync(path.join(root,'assets'),path.join(site,'assets'));
     fs.copyFileSync(path.join(root,'content/support-navigation.yaml'),path.join(site,'content/support-navigation.yaml'));
     const base={id:'app_settings'},published={...base,site_profile:state(alpha,beta),clinic_phones:['+12025550123']};
     function page(settings,role='',reference=false) {
@@ -256,15 +262,68 @@ test('independent published brands discard bundled artwork without removing thei
     for(const route of ['/contact','/admin/agent','/manifest.json','/admin/manifest.json']){
         assert.doesNotMatch(render(route,settings),/nebo-official-logo|nebo-symbol/);
     }
-    const override={...settings,logo_url:'/assets/images/brand/local-logo.webp',favicon_url:'/assets/images/brand/local-icon.png'};
-    const contact=render('/contact',override);
-    assert.match(contact,/src="\/assets\/images\/brand\/local-logo.webp"/);
-    assert.match(contact,/href="\/assets\/images\/brand\/local-icon.png"/);
-    assert.match(contact,/property="og:image"[^>]*local-logo.webp/);
     const reference=evaluate(String.raw`
         $_SERVER['APP_URL']='https://nebowellness.com';
         $p=App\Services\SiteProfileService::resolve($in);
         echo json_encode([$p['logo_url'],$p['favicon_url']]);
     `,settings);
     assert.deepEqual(reference,[settings.logo_url,settings.favicon_url]);
+});
+
+test('only available installation artwork reaches the public site, SEO and Appearance preview',t=>{
+    const site=isolatedSite(t);
+    fs.mkdirSync(path.join(site,'assets/images/brand'),{recursive:true});
+    for(const file of fs.readdirSync(path.join(root,'assets')).filter(name=>name.endsWith('.js'))) {
+        fs.symlinkSync(path.join(root,'assets',file),path.join(site,'assets',file));
+    }
+    const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64');
+    const logo='/assets/images/brand/logo-'+'a'.repeat(32)+'.png';
+    const favicon='/assets/images/brand/favicon-'+'b'.repeat(32)+'.png';
+    const settings={id:'app_settings',site_profile:state(alpha,beta),logo_url:logo,favicon_url:favicon};
+    const inspect=(row=settings)=>JSON.parse(execFileSync('php',['-r',String.raw`
+        session_save_path(getcwd());
+        $_SERVER['REQUEST_URI']='/contact';
+        $_SERVER['REQUEST_METHOD']='GET';
+        require 'app/bootstrap.php';
+        $row=json_decode(stream_get_contents(STDIN),true,flags:JSON_THROW_ON_ERROR);
+        (new ReflectionProperty(App\Services\SettingsService::class,'cache'))->setValue(null,$row);
+        $preview=array_map([App\Services\SiteProfileService::class,'imagePath'],[$row['logo_url'],$row['favicon_url']]);
+        ob_start();
+        (new App\Router(require app_path('app/routes.php')))->dispatch('GET','/contact');
+        echo json_encode(['html'=>ob_get_clean(),'preview'=>$preview]);
+    `],{cwd:site,env,input:JSON.stringify(row),encoding:'utf8'}));
+    const fallback=()=>{
+        const {html,preview}=inspect();
+        assert.deepEqual(preview,['','']);
+        assert.equal((html.match(/class="brand__text">Orchid Studio</g)||[]).length,2);
+        assert.doesNotMatch(html,/images\/brand\/|property="og:image"|name="twitter:image"|rel="(?:icon|apple-touch-icon)"|nebo-official-logo|nebo-symbol/);
+    };
+    const available=row=>{
+        const {html,preview}=inspect(row);
+        assert.deepEqual(preview,[row.logo_url,row.favicon_url]);
+        assert.ok(html.includes('src="'+row.logo_url+'"'));
+        assert.ok(html.includes('rel="icon" type="image/png" href="'+row.favicon_url+'"'));
+        assert.ok(html.includes('property="og:image" content="http://profile-fixture.test'+row.logo_url+'"'));
+    };
+    fallback();
+    const files=[logo,favicon].map(url=>path.join(site,url));
+    for(const file of files)fs.writeFileSync(file,png);
+    available(settings);
+    assert.deepEqual(inspect({...settings,site_profile:state(null,beta)}).preview,[logo,favicon]);
+    for(const file of files)fs.chmodSync(file,0);
+    fallback();
+    for(const file of files)fs.chmodSync(file,0o600);
+    available(settings);
+    fs.unlinkSync(files[0]);
+    assert.deepEqual(inspect().preview,['',favicon]);
+    fs.symlinkSync(files[1],files[0]);
+    assert.deepEqual(inspect().preview,['',favicon]);
+    fs.unlinkSync(files[0]);fs.writeFileSync(files[0],'invalid');fs.writeFileSync(files[1],'');
+    fallback();
+    const legacy={...settings,logo_url:'/assets/images/brand/local-logo.png',favicon_url:'/assets/images/brand/local-icon.png'};
+    for(const url of [legacy.logo_url,legacy.favicon_url])fs.writeFileSync(path.join(site,url),png);
+    available(legacy);
+    for(const bad of ['https://other.test/logo.png','/assets/images/../other.png',[],null]){
+        assert.deepEqual(inspect({...legacy,logo_url:bad}).preview,['',legacy.favicon_url]);
+    }
 });

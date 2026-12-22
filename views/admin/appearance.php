@@ -1,113 +1,88 @@
-<div class="admin-card">
-    <h2 style="font-size:1.1rem; margin:0 0 var(--space-sm);">Logo & Favicon</h2>
-    <p style="margin:0 0 var(--space-lg); color:var(--color-text-muted); font-size:0.9rem;">Upload your brand assets. Files are saved to <code>assets/images/brand/</code> and applied site-wide.</p>
-</div>
-
-<?php if (!empty($appearance_error)): ?>
-    <div class="flash flash--error" role="alert"><?= e($appearance_error) ?></div>
-<?php endif; ?>
-<div class="admin-card">
-    <form method="post" action="/admin/appearance/save" class="admin-form" enctype="multipart/form-data">
+<?php
+$identityMode = $__profile['mode'];
+$defaults = $identityMode==='reference' ? \App\Services\SiteProfileService::resolve([]) : [];
+$assets = [
+    'logo'=>['Site logo', 'PNG or JPEG · up to 512 × 512 px and 100 KB', 'image/png,image/jpeg', $logo_url ?? ''],
+    'favicon'=>['Browser icon', 'PNG or PNG-compressed ICO · up to 64 × 64 px and 50 KB', 'image/png,image/x-icon,image/vnd.microsoft.icon', $favicon_url ?? ''],
+];
+$swatches = ['palette_primary'=>'Primary', 'palette_secondary'=>'Accent', 'palette_canvas'=>'Background', 'palette_text'=>'Text', 'palette_link'=>'Links'];
+?>
+<div class="appearance-workspace">
+    <section class="admin-card appearance-status" aria-labelledby="appearance-heading">
+        <h2 id="appearance-heading"><?= e($__profile['name']) ?></h2>
+        <?php if (!empty($appearance_error)): ?>
+            <p class="flash flash--error" role="alert"><?= e($appearance_error) ?></p>
+        <?php elseif ($identityMode === 'unconfigured'): ?>
+            <p>Save artwork here, then publish your identity in <a href="/admin/site-profile">Site Profile</a> to display it publicly. Saved colours apply immediately.</p>
+        <?php elseif ($identityMode === 'unavailable'): ?>
+            <p role="alert">The public identity is unavailable. Check <a href="/admin/site-profile">Site Profile</a> before changing the artwork.</p>
+        <?php else: ?>
+            <p>Saving changes the public site immediately. Edit the name and business details in <a href="/admin/site-profile">Site Profile</a>.</p>
+        <?php endif; ?>
+    </section>
+    <form id="appearance-form" method="post" action="/admin/appearance/save" class="admin-form" enctype="multipart/form-data">
         <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
         <input type="hidden" name="appearance_revision" value="<?= e($appearance_revision ?? '') ?>">
-        <h3 style="font-size:1rem; margin:0 0 var(--space-md);">Site Logo</h3>
-        <div class="admin-form__row" style="gap:var(--space-xl); align-items:start;">
-            <div>
-                <label>Upload Logo</label>
-                <div style="background:var(--color-bg-alt); border:2px dashed var(--color-border); border-radius:var(--radius-md); padding:var(--space-lg); text-align:center; margin-bottom:var(--space-sm);">
-                    <input type="file" name="logo_file" accept="image/png,image/jpeg,image/jpg" style="margin:0 auto var(--space-sm); display:block;">
-                    <p style="margin:0; font-size:0.8rem; color:var(--color-text-muted);"><strong>Maximum:</strong> 512×512 px · Max 100 KB · PNG or JPEG</p>
+        <section class="admin-card" aria-labelledby="artwork-title">
+            <h2 id="artwork-title">Brand artwork</h2>
+            <?php foreach ($assets as $kind=>[$label,$hint,$accept,$raw]):
+                $saved = \App\Services\SiteProfileService::imagePath($raw);
+                $fallback = $defaults[$kind.'_url'] ?? '';
+                $source = $saved ?: $fallback;
+                $emptyLabel = $kind==='logo' ? $__profile['name'] : 'No icon';
+            ?>
+            <div class="appearance-asset">
+                <div class="appearance-tile">
+                    <img data-appearance-image="<?= $kind ?>" data-default="<?= e($fallback) ?>" alt="<?= e($label) ?> preview" <?= $source!=='' ? 'src="'.e($source).'"' : 'hidden' ?>>
+                    <span <?= $source!=='' ? 'hidden' : '' ?>><?= e($emptyLabel) ?></span>
                 </div>
-                <label style="flex-direction:row; align-items:center; gap:var(--space-xs); font-weight:400; font-size:0.85rem;">
-                    <input type="checkbox" name="logo_remove" value="1"> Restore default logo
-                </label>
-            </div>
-            <div>
-                <label>Current Logo Preview</label>
-                <div style="background:var(--color-ink); border-radius:var(--radius-md); padding:var(--space-lg); display:flex; align-items:center; justify-content:center; min-height:120px;">
-                    <?php if(!empty($logo_url)): ?>
-                        <img src="<?= e($logo_url) ?>" alt="Logo" style="max-width:120px; max-height:60px; object-fit:contain;">
-                    <?php else: ?>
-                        <span style="color:rgba(255,255,255,0.5); font-size:0.85rem; font-family:var(--font-serif);"><?= e($__profile['name']) ?></span>
+                <div>
+                    <label for="<?= $kind ?>-file"><?= e($label) ?></label>
+                    <p id="<?= $kind ?>-help"><?= e($hint) ?></p>
+                    <input type="file" data-max="<?= $kind==='logo'?102400:51200 ?>" id="<?= $kind ?>-file" name="<?= $kind ?>_file" accept="<?= e($accept) ?>" aria-describedby="<?= $kind ?>-help">
+                    <?php if ($raw!=='' && $saved===''): ?>
+                        <p role="alert">The saved image is unavailable. Upload it again or remove it.</p>
                     <?php endif; ?>
+                    <label class="appearance-remove"><input type="checkbox" name="<?= $kind ?>_remove" value="1">
+                        <?= $fallback!=='' ? 'Use default ' : 'Remove custom ' ?><?= strtolower($label) ?>
+                    </label>
+                    <span class="appearance-note" role="status"></span>
                 </div>
             </div>
-        </div>
-
-        <h3 style="font-size:1rem; margin:var(--space-xl) 0 var(--space-md);">Favicon</h3>
-        <div class="admin-form__row" style="gap:var(--space-xl); align-items:start;">
-            <div>
-                <label>Upload Favicon</label>
-                <div style="background:var(--color-bg-alt); border:2px dashed var(--color-border); border-radius:var(--radius-md); padding:var(--space-lg); text-align:center; margin-bottom:var(--space-sm);">
-                    <input type="file" name="favicon_file" accept="image/png,image/x-icon,image/vnd.microsoft.icon" style="margin:0 auto var(--space-sm); display:block;">
-                    <p style="margin:0; font-size:0.8rem; color:var(--color-text-muted);"><strong>Maximum:</strong> 64×64 px · Max 50 KB · PNG or PNG-compressed ICO</p>
+            <?php endforeach; ?>
+        </section>
+        <section class="admin-card" aria-labelledby="colours-title">
+            <h2 id="colours-title">Brand colours</h2>
+            <p>Choose a swatch to change its colour. Text and links need at least 4.5:1 contrast with the background.</p>
+            <div class="appearance-colours">
+                <?php foreach ($swatches as $key=>$label): ?>
+                <div>
+                    <input type="color" name="<?= $key ?>" id="<?= $key ?>" value="<?= e($$key) ?>">
+                    <label for="<?= $key ?>"><?= e($label) ?></label>
+                    <output for="<?= $key ?>"><?= e($$key) ?></output>
                 </div>
-                <label style="flex-direction:row; align-items:center; gap:var(--space-xs); font-weight:400; font-size:0.85rem;">
-                    <input type="checkbox" name="favicon_remove" value="1"> Restore default favicon
-                </label>
+                <?php endforeach; ?>
             </div>
-            <div>
-                <label>Current Favicon Preview</label>
-                <div style="background:var(--color-bg-alt); border-radius:var(--radius-md); padding:var(--space-lg); display:flex; align-items:center; justify-content:center; min-height:80px;">
-                    <?php if(!empty($favicon_url)): ?>
-                        <img src="<?= e($favicon_url) ?>" alt="Favicon" style="max-width:64px; max-height:64px;">
-                    <?php else: ?>
-                        <span style="color:var(--color-text-muted); font-size:0.75rem;">No favicon set</span>
-                    <?php endif; ?>
-                </div>
+            <noscript>Colour codes show the saved values. Save to refresh them.</noscript>
+            <div id="appearance-preview" hidden>
+                <span class="appearance-accent" aria-hidden="true"></span>
+                <strong><?= e($__profile['name']) ?></strong>
+                <span><?= e($__profile['tagline'] ?: 'Your site tagline') ?></span>
+                <span class="appearance-sample">Sample action</span>
+                <span class="appearance-link">Sample link</span>
             </div>
-        </div>
-
-        <h3 style="font-size:1rem; margin:var(--space-xl) 0 var(--space-md);">Color Palette</h3>
-        <p style="margin:0 0 var(--space-md); color:var(--color-text-muted); font-size:0.85rem;">Customize brand colors site-wide. Uses the <code>--color-*</code> CSS custom property naming.</p>
-        <div class="admin-form__row" style="column-gap:var(--space-xl);">
-            <div>
-                <label>Primary <span style="font-weight:400; font-size:0.8rem; color:var(--color-text-muted);">(clinic blue)</span></label>
-                <div style="display:flex; gap:var(--space-sm); align-items:center;">
-                    <input type="color" name="palette_primary" value="<?= e($palette_primary) ?>" style="width:44px; height:44px; border:0; padding:0; cursor:pointer; border-radius:6px; flex-shrink:0;">
-                    <code style="font-size:0.85rem;"><?= e($palette_primary) ?></code>
-                </div>
-            </div>
-            <div>
-                <label>Secondary <span style="font-weight:400; font-size:0.8rem; color:var(--color-text-muted);">(wellness green)</span></label>
-                <div style="display:flex; gap:var(--space-sm); align-items:center;">
-                    <input type="color" name="palette_secondary" value="<?= e($palette_secondary) ?>" style="width:44px; height:44px; border:0; padding:0; cursor:pointer; border-radius:6px; flex-shrink:0;">
-                    <code style="font-size:0.85rem;"><?= e($palette_secondary) ?></code>
-                </div>
-            </div>
-            <div>
-                <label>Canvas <span style="font-weight:400; font-size:0.8rem; color:var(--color-text-muted);">(page background)</span></label>
-                <div style="display:flex; gap:var(--space-sm); align-items:center;">
-                    <input type="color" name="palette_canvas" value="<?= e($palette_canvas) ?>" style="width:44px; height:44px; border:0; padding:0; cursor:pointer; border-radius:6px; flex-shrink:0;">
-                    <code style="font-size:0.85rem;"><?= e($palette_canvas) ?></code>
-                </div>
-            </div>
-            <div>
-                <label>Text <span style="font-weight:400; font-size:0.8rem; color:var(--color-text-muted);">(body copy)</span></label>
-                <div style="display:flex; gap:var(--space-sm); align-items:center;">
-                    <input type="color" name="palette_text" value="<?= e($palette_text) ?>" style="width:44px; height:44px; border:0; padding:0; cursor:pointer; border-radius:6px; flex-shrink:0;">
-                    <code style="font-size:0.85rem;"><?= e($palette_text) ?></code>
-                </div>
-            </div>
-            <div>
-                <label>Link <span style="font-weight:400; font-size:0.8rem; color:var(--color-text-muted);">(inline links)</span></label>
-                <div style="display:flex; gap:var(--space-sm); align-items:center;">
-                    <input type="color" name="palette_link" value="<?= e($palette_link) ?>" style="width:44px; height:44px; border:0; padding:0; cursor:pointer; border-radius:6px; flex-shrink:0;">
-                    <code style="font-size:0.85rem;"><?= e($palette_link) ?></code>
-                </div>
-            </div>
-        </div>
-
-        <?php if(!empty($upload_error)): ?>
-            <div class="flash flash--error" style="margin-top:var(--space-md);"><?= e($upload_error) ?></div>
-        <?php endif; ?>
-        <?php if(!empty($upload_success)): ?>
-            <div class="flash flash--success" style="margin-top:var(--space-md);"><?= e($upload_success) ?></div>
-        <?php endif; ?>
-
-        <div class="admin-card__actions" style="gap:var(--space-md); margin-top:var(--space-lg);">
-            <button class="btn btn-primary" <?= empty($appearance_revision) ? 'disabled' : '' ?>>Save Appearance</button>
-            <button type="submit" name="reset_palette" value="1" class="btn btn-ghost" <?= empty($appearance_revision) ? 'disabled' : '' ?>>Reset to Defaults</button>
+            <div class="appearance-contrast" role="status"></div>
+        </section>
+        <div class="appearance-actions">
+            <button type="submit" class="btn btn-primary" <?= empty($appearance_revision) ? 'disabled' : '' ?>>Save appearance</button>
+            <a href="/admin/appearance">Discard edits</a>
         </div>
     </form>
+    <form id="appearance-reset" class="admin-form" method="post" action="/admin/appearance/save">
+        <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
+        <input type="hidden" name="appearance_revision" value="<?= e($appearance_revision ?? '') ?>">
+        <p>Restores the five default colours. Your saved logo and icon stay in place. Unsaved edits will be lost.</p>
+        <button type="submit" name="reset_palette" value="1" class="btn btn-outline" <?= empty($appearance_revision) ? 'disabled' : '' ?>>Reset colours</button>
+    </form>
 </div>
+<script defer src="/assets/admin-appearance.js?v=<?= filemtime(app_path('assets/admin-appearance.js')) ?>"></script>
