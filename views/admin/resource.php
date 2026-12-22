@@ -78,15 +78,12 @@
                 <div class="admin-image-preview" id="product-image-preview"></div>
             </div>
             <?php if(!empty($mediaFiles)): ?>
-                <div class="admin-media-picker">
-                    <div class="admin-media-picker__head">
-                        <strong>Media Library</strong>
-                        <span>Newest first</span>
-                    </div>
+                <details class="admin-media-picker">
+                    <summary>Choose from library (<?= count($mediaFiles) ?>)</summary>
                     <div class="admin-media-grid">
                         <?php foreach($mediaFiles as $media): ?>
                             <div class="admin-media-tile">
-                                <img src="<?= e($media['url'] ?? $media['path']) ?>" alt="<?= e($media['original_name'] ?? $media['filename'] ?? 'Media') ?>">
+                                <img loading="lazy" src="<?= e($media['url'] ?? $media['path']) ?>" alt="<?= e($media['original_name'] ?? $media['filename'] ?? 'Media') ?>">
                                 <small><?= e(substr((string)($media['created_at'] ?? ''), 0, 10)) ?></small>
                                 <?php if($collection === 'products'): ?>
                                     <button type="button" class="btn btn-sm btn-ghost use-media" data-field="image_url" data-path="<?= e($media['url'] ?? $media['path']) ?>">Primary</button>
@@ -97,7 +94,7 @@
                             </div>
                         <?php endforeach; ?>
                     </div>
-                </div>
+                </details>
             <?php endif; ?>
         <?php endif; ?>
         <div style="margin-top:var(--space-md); display:flex; gap:var(--space-sm);">

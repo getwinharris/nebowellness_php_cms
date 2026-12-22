@@ -7,8 +7,8 @@ function render(archived,eligible) {
     const php=`
         require 'app/bootstrap.php';
         $csrf='fixture';$archived=(bool)$argv[1];
-        $items=$archived?[]:[['url'=>'/assets/bundled.jpg','selectable'=>false,'in_use'=>false]];
-        if($argv[2])$items[]=['id'=>'fixture-upload','url'=>'/assets/upload.jpg','selectable'=>true,'in_use'=>false];
+        $items=$archived?[]:[['url'=>'/assets/protected.jpg','managed'=>true,'selectable'=>false,'in_use'=>true]];
+        if($argv[2])$items[]=['id'=>'fixture-upload','url'=>'/assets/upload.jpg','managed'=>true,'selectable'=>true,'in_use'=>false];
         echo '<!doctype html><link rel="stylesheet" href="/assets/css/band.css">';
         require app_path('views/admin/media.php');`;
     return execFileSync('php',['-r',php,String(+archived),String(+eligible)],{cwd:root,env:{...process.env,BAPX_TEST_MODE:'1'}});
@@ -39,7 +39,7 @@ function render(archived,eligible) {
             const confirm=form.locator('input[name=confirm_change]');
             await select.check();
             await form.locator('[data-copy-images]').click();
-            assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'https://media.test/assets/bundled.jpg');
+            assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'https://media.test/assets/protected.jpg');
             assert.ok(await submit.isDisabled());
             assert.equal(await form.evaluate(f=>new FormData(f).has('media_ids[]')),false);
             eligible=true;
@@ -48,7 +48,7 @@ function render(archived,eligible) {
             await confirm.check();
             await select.first().check();
             assert.ok(!await confirm.isChecked() && await submit.isDisabled());
-            await form.locator('[data-upload-filter] input').check();
+            await page.locator('[data-upload-filter] input').check();
             assert.equal(await form.locator('.admin-media-tile:visible').count(),1);
             assert.ok(await submit.isDisabled());
             for (const action of ['archive','restore']) {

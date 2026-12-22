@@ -6,16 +6,16 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {spawn}=require('node:child_process');
-const {mkdtemp,rm,readFile,writeFile,rename}=require('node:fs/promises');
+const {mkdir,copyFile,symlink,mkdtemp,rm,readFile,writeFile,rename}=require('node:fs/promises');
 const http=require('node:http'),path=require('node:path'),os=require('node:os');
 const root=path.resolve(__dirname,'..');
 const token='remote-contract-fixture-only';
 const schemaNames=new Set(['secrets','settings','users','cms_pages','agent_sessions','campaign_pages','consultants','media_files']);
 const wireRow=row=>({id:row.id,_data:JSON.stringify(row)});
-function php(code,args=[],env={}){
+function php(code,args=[],env={},cwd=root){
     return new Promise((resolve,reject)=>{
         const proc=spawn('php',['-r','require "app/bootstrap.php"; '+code,...args],{
-            cwd:root,env:{...process.env,BAPX_TEST_MODE:'0',BAPX_DB_MODE:'remote',APP_URL:'http://fixture-client.test',
+            cwd,env:{...process.env,BAPX_TEST_MODE:'0',BAPX_DB_MODE:'remote',APP_URL:'http://fixture-client.test',
                 BAPX_MYSQL_HOST:'127.0.0.1',BAPX_MYSQL_PORT:'1',BAPX_MYSQL_DB:'unused_fixture',
                 BAPX_MYSQL_USER:'unused_fixture',BAPX_MYSQL_PASS:token,...env},stdio:['ignore','pipe','pipe']});
         let out='',err='';proc.stdout.on('data',v=>out+=v);proc.stderr.on('data',v=>err+=v);
@@ -171,6 +171,37 @@ test('existing remoteDB client reads and patches canonical collections without a
             'echo json_encode(compact("before","after","duplicate","draft","stale","published","hidden","restored"),JSON_THROW_ON_ERROR);'
         ].join(' '));
         assert.equal(page.before,false);assert.equal(page.after,true);assert.equal(page.duplicate,true);assert.equal(page.draft,null);assert.equal(page.stale,true);assert.equal(page.hidden,null);assert.deepEqual(page.restored,page.published);
+        // Run the serving operation on a disposable app tree. No dependency on reference artwork.
+        const tree=path.join(dir,'site'),art=path.join(tree,'assets/images');
+        for(const folder of ['app','config','storage/media','assets/images/editorial','assets/images/media/2026/06',
+            'assets/images/pwa','assets/images/media/uploads','assets/images/brand','assets/images/.private']) {
+            await mkdir(path.join(tree,folder),{recursive:true});
+        }
+        await copyFile(path.join(root,'app/bootstrap.php'),path.join(tree,'app/bootstrap.php'));
+        await copyFile(path.join(root,'config/database.php'),path.join(tree,'config/database.php'));
+        await symlink(path.join(root,'app/Services'),path.join(tree,'app/Services'),'dir');
+        for(const name of ['hero.webp','editorial/team.webp','pwa/icon.png','media/2026/06/old.webp','media/2026/06/old.png',
+            'nebo-official-logo.jpg','editorial/nebo-arrival.webp','media/uploads/orphan.webp','brand/orphan.png','.private/picture.jpg','file.php']) await writeFile(path.join(art,name),'fixture');
+        await symlink(path.join(art,'hero.webp'),path.join(art,'linked.webp'));
+        await writeFile(path.join(tree,'storage/media/products.yaml'),'media:\n  - id: old\n    url: /assets/images/media/2026/06/old.png\n    original_name: Old photo.png\n    context: products\n');
+        const mediaState=JSON.parse(await readFile(file,'utf8'));
+        mediaState.media_files={};await writeFile(file,JSON.stringify(mediaState));
+        const mediaRun=(script,args=[])=>php('$lib=new App\\Services\\MediaService();'+script,args,env,tree);
+        const listMedia=()=>mediaRun('echo json_encode([$lib->library(false),$lib->library(true),array_keys($lib->pageImages())]);');
+        const [active,empty,choices]=await listMedia();
+        assert.equal(active.length,5);assert.equal(empty.length,0);assert.equal(choices.length,5);
+        assert.ok(active.every(row=>row.selectable&&row.bundled&&!row.managed));
+        const ids=active.filter(row=>row.url.includes('/media/')).map(row=>row.id);
+        assert.equal(ids.length,2);assert.equal(new Set(ids).size,2);
+        const change=(values,archive)=>mediaRun('echo json_encode($lib->archiveWhileLocked(json_decode($argv[1],true),$argv[2]==="1"));',[JSON.stringify(values),archive?'1':'0']);
+        assert.deepEqual(await change(ids,true),{changed:ids,blocked:0,failed:0});
+        const [remaining,hidden,pickers]=await listMedia();
+        assert.equal(remaining.length,3);assert.equal(hidden.length,2);assert.equal(pickers.length,3);
+        assert.ok(!pickers.some(url=>url.includes('/media/')));
+        assert.equal(await readFile(path.join(art,'media/2026/06/old.png'),'utf8'),'fixture');
+        assert.equal((await change([...ids,'lib-'+'0'.repeat(32)],true)).blocked,3);
+        assert.deepEqual(await change(ids,false),{changed:ids,blocked:0,failed:0});
+        assert.deepEqual((await listMedia())[2],choices);
         // Public indexes must agree across publication changes without loading any private bodies.
         const snapshot=JSON.parse(await readFile(file,'utf8'));
         const archivedUrl='/assets/images/media/uploads/2026/12/example-1234abcd.webp';
