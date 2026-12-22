@@ -1,4 +1,8 @@
 <?php
+    // Use only topics already published by this site's navigation.
+    $topic = (string)($meta['category'] ?? '');
+    $topicNames = array_column($__blogCats ?? [], 'name', 'slug');
+    $topicName = trim((string)($topicNames[$topic] ?? ''));
     $schemaBase = rtrim(\App\Services\SeoService::publicUrl('/'), '/');
     $schemaUrl = $schemaBase . '/blog/' . rawurlencode($slug ?? '');
     $schemaImage = $seo['og_image'] ?? '';
@@ -37,12 +41,15 @@
 <section class="blog-post-page blog-article">
   <div class="container">
     <nav class="breadcrumbs blog-article__breadcrumbs" aria-label="Breadcrumb">
-      <a href="/blog">Journal</a><span aria-hidden="true">/</span><span><?= e($meta['category'] ?? 'Article') ?></span>
+      <a href="/blog">Journal</a><span aria-hidden="true">/</span>
+      <?php if ($topicName !== ''): ?>
+        <a href="/blog/category/<?= e(rawurlencode($topic)) ?>"><?= e($topicName) ?></a>
+      <?php else: ?><span><?= e($topic ?: 'Article') ?></span><?php endif; ?>
     </nav>
 
     <article class="blog-post">
       <header class="blog-post__header">
-        <?php if (!empty($meta['category'])): ?><span class="eyebrow serif-accent"><?= e($meta['category']) ?></span><?php endif; ?>
+        <?php if (!empty($meta['category'])): ?><span class="eyebrow serif-accent"><?= e($topicName ?: $topic) ?></span><?php endif; ?>
         <h1><?= e($meta['title'] ?? '') ?></h1>
         <?php if (!empty($meta['excerpt'])): ?><p class="blog-post__dek"><?= e($meta['excerpt']) ?></p><?php endif; ?>
         <div class="blog-post__meta">

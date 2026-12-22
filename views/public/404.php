@@ -10,6 +10,9 @@
                 <p class="lede">Return to <?= e($__profile['name']) ?> or contact our team for help finding the right page.</p>
                 <div class="not-found-actions">
                     <a href="/" class="btn btn-primary">Home</a>
+                    <?php if (!empty($__modules['blog']) && str_starts_with($currentPath ?? '', '/blog/')): ?>
+                        <a href="/blog" class="btn btn-outline">Back to journal</a>
+                    <?php endif; ?>
                     <?php if ($__modules['campaigns']): ?><a href="/campaigns" class="btn btn-outline">Services</a><?php endif; ?>
                     <a href="/contact" class="btn btn-ghost">Contact</a>
                 </div>

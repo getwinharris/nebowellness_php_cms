@@ -2,7 +2,9 @@
   <div class="container">
     <header class="campaign-index__intro">
       <h1><?= $__referenceSite ? 'Therapy Services' : 'Services' ?></h1>
-      <p>Explore services from <?= e($__profile['name']) ?> and ask our team about availability.</p>
+      <?php if (!empty($pages)): ?>
+        <p>Explore <?= count($pages) ?> <?= count($pages) === 1 ? 'service' : 'services' ?> from <?= e($__profile['name']) ?> and <a href="/contact#contact-form">ask about availability</a>.</p>
+      <?php endif; ?>
     </header>
     <?php if (empty($pages)): ?>
       <div class="campaign-empty">

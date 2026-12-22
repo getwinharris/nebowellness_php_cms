@@ -8,6 +8,7 @@
                 <button class="btn btn-primary" type="button" id="support-page-launch" aria-controls="support-panel" aria-expanded="false" hidden>Open chat</button>
                 <a href="/contact#contact-form" class="btn btn-outline">Contact the team</a>
             </div>
+            <a class="support-privacy-link" href="/privacy#support-privacy">How support conversations are handled</a>
         </header>
 
         <nav class="support-grid" aria-label="Support topics">

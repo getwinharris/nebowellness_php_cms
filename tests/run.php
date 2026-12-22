@@ -1270,7 +1270,7 @@ $tests['home hero leads with wellness and working consultation and program links
     assertTrue(!str_contains($view, 'Spiritual Products Online in Chennai'), 'Home hero headline should not say products online in Chennai');
     assertTrue(!str_contains($view, 'Remote Astrology Consultation</a>'), 'Home hero retired consultation button should remain absent');
     assertTrue(str_contains(strip_tags($view), 'Where Science Meets Nature for Lifelong Wellness'), 'Home hero should retain the complete headline');
-    foreach (['href="/contact#contact-form"', 'href="#programs"', 'Book Your Consultation', 'Explore Our Programs'] as $needle) {
+    foreach (['href="/contact#contact-form"', 'href="#programs"', 'Request a consultation', 'Explore Our Programs'] as $needle) {
         assertTrue(str_contains($view, $needle), "Home hero should include {$needle}");
     }
     assertTrue(!str_contains($view, 'href="/consult"'), 'Home hero should not link to retired consultation pages');
@@ -3210,7 +3210,7 @@ $tests['editorial scroll choreography preserves content and owner headings'] = f
     $css = file_get_contents(app_path('assets/css/band.css'));
     foreach (['nebo-media-unveil','nebo-media-depth','animation-timeline: view(block)','nebo-rule-draw','prefers-reduced-motion: no-preference','nebo-profile-settle'] as $needle) assertTrue(str_contains($css,$needle),'Motion contract '.$needle);
     $script = file_get_contents(app_path('assets/site-motion.js'));
-    foreach (["body.querySelectorAll('h2')","link.textContent = heading.textContent.trim()","link.href = '#' + heading.id","outline.hidden = false","slice(0, 12)"] as $needle) assertTrue(str_contains($script,$needle),'Outline uses bounded published headings: '.$needle);
+    foreach (["body.querySelectorAll(sections)",": 'h2'","body.matches('.cms-document')","link.textContent = heading.textContent.trim()","link.href = '#' + heading.id","outline.hidden = false","slice(0, 12)"] as $needle) assertTrue(str_contains($script,$needle),'Outline uses bounded published headings: '.$needle);
     assertTrue(str_contains(file_get_contents(app_path('views/public/campaign.php')), 'data-program-outline'), 'Programme outline is progressive enhancement');
 };
 
