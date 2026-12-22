@@ -200,7 +200,6 @@ Shape should stay consistent within a component family -- don't mix `sm` and `lg
 - **Search/filter:** one rounded (`pill`) search control, or a quiet grouped filter row. No nested cards for filters.
 - **Product cards (`product-card`):** linked image/title, short description, price, Buy Now and one stateful cart control. Initially show Add to Cart; adding one unit replaces it in place with `− quantity +`. The number is the actual cart quantity. Each press updates the cart immediately; decrementing the final unit restores Add to Cart. Keep 44px targets, native form fallback, visible focus and disabled controls during requests. Do not show a separate Quantity row or redundant in-cart link.
 - **Cart quantity:** provide `−` and `+` controls beside every product, update line totals and the cart count, and remove the line when decreased to zero. Repeated additions of the same product merge into one line. Distinguish selecting a quantity to add from editing the quantity already in the cart.
-- **Commerce responsiveness:** use `minmax(0, 1fr)` for purchase-button columns, wrap quantity labels when space is tight, and keep keyboard focus visible. Verify home, shop, product and cart at 375px and desktop in the built-in Browser. Do not shrink purchase controls to 30px to force them onto one row.
 - **Consultant cards (`card-consultant`):** white, `8px` radius, face-forward portrait, name, speciality, language/experience metadata, review summary when present, and one clear profile/booking action. Every card uses equal media and content tracks so rows align.
 - **Section rhythm** begins with the Foundation introduction, figures, vision, and pillars. Programs follow. Use the same Foundation, vision and pillars copy on About. Present Our Focus Areas as four care topics with links into the separate Programs catalogue. Use the [home motion score](#home-motion-score) for the later chapters, including the image-led care areas. On phones, keep each care principle's copy below its title. About pairs the story heading and consultation action with a labelled tropical-garden illustration. Keep the action before the image on phones.
 - **Authentication:** login and registration are task pages, not marketing pages. Use a centered form surface, suppress the public footer, and keep the complete form visible on common mobile heights.
@@ -497,3 +496,15 @@ bubble. Never render model HTML, add horizontal scrolling to ordinary result
 text, hide the existing answer, or use visual styling to imply that an enquiry
 is a confirmed appointment. Use the shared catalog and verify both real chat
 templates at desktop and narrow mobile widths with malformed-surface fallback.
+
+### Owner workspace
+
+Use the published admin name in the shared header. Keep long names inside
+the navigation and leave the menu control reachable at phone widths.
+Group links under Services, Content, Enquiries, Appearance and Settings.
+Mark one current page in the sidebar, using the exact path even when a
+query string changes. The finder mirrors enabled destinations. Keep
+dashboard actions readable at 375px and preserve keyboard access when
+the menu opens, closes or crosses the desktop breakpoint. In Media,
+distinguish library assets, referenced uploads and archived files.
+Link only to enabled editors and keep confirmation beside the action.

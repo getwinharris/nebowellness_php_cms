@@ -8,8 +8,8 @@ description: Use when editing owner/admin pages, CRUD forms, media library, envi
 - Render records, initial form values, and native submissions in PHP templates. Use JavaScript for interactive controls, media selection, previews, and asynchronous feedback through existing routes. Load browser behavior from focused deferred scripts under `assets/`.
 - Keep mutations, authorization, CSRF, validation, and audit logging in controllers and services. Local interaction state stays in the browser and persisted state comes from the server response.
 - Put new and migrated styles in `assets/css/band.css`. Preserve the cascade when migrating existing template CSS and remove the corresponding duplicate rules.
-- Use schema-driven resource fields and the media library for product, campaign, and consultant media.
-- Keep the sidebar grouped as Clinic, Content, Enquiries, Commerce, Appearance, and Settings. `SettingsService::modules()` hides complete feature groups and related settings without hiding Enquiries.
+- Use schema-driven resource fields and the media library for campaign, blog, and consultant media.
+- Keep the sidebar grouped as Services, Content, Enquiries, Appearance, and Settings. `SettingsService::modules()` hides complete feature groups and related settings without hiding Enquiries.
 - Campaign landing forms are schema-driven: restrict custom definitions to the supported field allowlist, validate select values against configured options, retain safe values after errors, and keep existing campaigns compatible when no custom fields are defined.
 - In Campaign Pages, use visual field rows and the enquiry preview. Keep saved field keys stable through label and order changes, and report invalid definitions by row while keeping the form open for correction.
 - Treat consultants as admin-managed public profiles. Their optional professional registration number is plain text and must be editable and clearable. Historical appointments remain owner-only. Do not create or display provider login credentials unless authentication is explicitly added as a separate product change.
@@ -116,3 +116,10 @@ Update when an admin route, sidebar group, or CRUD form contract changes. The si
   `revision=new`, a blank editable slug and the blog type. Reset hidden
   values explicitly. Run the revision and editorial browser fixtures with
   both editor assets loaded, including 720px and 721px for comparisons.
+
+- Check every routed owner page with a long installation name. The sidebar
+  and finder must expose the same enabled routes. Match the exact path
+  without query parameters. Check Pages versus PageSpeed and Agent versus
+  Agent sessions. Test keyboard focus, Escape and the no-script fallback at
+  375, 390, 768 and 769px. In Media verify Blog and Campaign module gates,
+  working reference links and explicit confirmation for eligible uploads.
