@@ -117,6 +117,7 @@
                 'title' => ['type' => 'string', 'required' => true],
                 'summary' => ['type' => 'text'],
                 'body' => ['type' => 'text'],
+                'detail_sections' => ['type' => 'array'],
                 'homepage_program' => ['type' => 'boolean'],
                 'program_area' => ['type' => 'slug'],
                 'program_area_label' => ['type' => 'string'],

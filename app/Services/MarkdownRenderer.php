@@ -3,12 +3,12 @@ namespace App\Services;
 
 final class MarkdownRenderer
 {
-    public function render(string $markdown): string
+    public function render(string $markdown, string $sectionId = ''): string
     {
         $html = $markdown;
         $codeBlocks=[];
         $html = $this->renderCodeBlocks($html,$codeBlocks);
-        $html = $this->renderHeadings($html);
+        $html = $this->renderHeadings($html, $sectionId);
         $html = $this->renderHorizontalRules($html);
         $html = $this->renderTables($html);
         $html = $this->renderUnorderedLists($html);
@@ -201,13 +201,18 @@ final class MarkdownRenderer
         }, $html);
     }
 
-    private function renderHeadings(string $html): string
+    private function renderHeadings(string $html, string $sectionId): string
     {
-        return preg_replace_callback('/^(#{1,6})\s+(.+)$/m', function ($m) {
+        $prefix = preg_match('/^[a-f0-9]{16}$/D', $sectionId) ? $sectionId . '-' : '';
+        $seen = [];
+        return preg_replace_callback('/^(#{1,6})\s+(.+)$/m', function ($m) use ($prefix, &$seen) {
             $level = strlen($m[1]);
             $text = trim($m[2]);
-            $id = 'heading-' . preg_replace('/[^a-z0-9]+/i', '-', strtolower($text));
-            $id = trim($id, '-');
+            $slug = trim(preg_replace('/[^a-z0-9]+/i', '-', strtolower($text)), '-');
+            $base = 'heading-' . $prefix . substr($slug !== '' ? $slug : 'section', 0, 170);
+            $id = $base;
+            for ($i = 2; isset($seen[$id]); $i++) $id = $base . '-' . $i;
+            $seen[$id] = true;
             return '<h' . $level . ' id="' . $id . '">' . e($text) . '</h' . $level . '>';
         }, $html);
     }

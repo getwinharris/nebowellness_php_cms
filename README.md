@@ -101,6 +101,46 @@ The synthetic settings and chat scenarios live under `tests/browser/`.
    Browser on desktop, at 375px and at 390×844 for public pages. Verify the
    deployed commit separately from these functional checks.
 
+### Editing programmes
+
+[Programme editing and preview](docs/admin-guide.md#edit-and-preview-programme-details)
+covers the original Markdown body, optional ordered text and FAQs, enquiry
+fields and payment settings. The same validated visible content feeds the
+public page and published information tools.
+
+#### Current programme data flow
+
+```mermaid
+flowchart LR
+    Owner[Campaign editor] --> Gate[Owner, module, CSRF and revision checks]
+    Gate --> Validate[Validate Markdown and typed sections]
+    Validate -->|Preview only| Preview[Private overview]
+    Validate -->|Save| DB[(campaign_pages)]
+    DB -->|Published records| Visible[Visible content]
+    Visible --> Page[Public programme page]
+    Visible --> Tools[Published knowledge and API]
+    Page --> Form[Programme enquiry]
+    Form --> Approval[Owner approval]
+    Approval -->|Enabled and priced| Payment[Signed-in customer checkout]
+```
+
+The preview creates no enquiry or payment. The approval path requires a
+valid offer, an enabled gateway and the customer's own request.
+
+#### Planned reuse across pages
+
+[Issue #125](https://github.com/getwinharris/nebowellness_php_cms/issues/125)
+tracks reusable records. Today each programme stores its own FAQ and
+enquiry fields. Independent pages already share validated section types.
+
+```mermaid
+flowchart LR
+    Library[Shared FAQ and form definitions] -.-> Draft[Page or programme draft]
+    Draft -.-> Check[Owner preview and approval]
+    Check -.-> Revision[Published revision]
+    Revision -.-> Consumers[Public pages and authorized reads]
+```
+
 ## Start here
 
 | Question | First source | Then verify |
@@ -110,7 +150,7 @@ The synthetic settings and chat scenarios live under `tests/browser/`.
 | How is a request wired? | `.agents/map.mmd` | `app/routes.php` → controller → service → view |
 | Where is a blog or image? | `.agents/index.yaml` narrow concept/filename search | returned Markdown/image path |
 | What is the database shape? | `storage/schema/collections.php` | owning service/admin form |
-| What is a live editable value? | hosted MySQL through `DatabaseService` | lowercase `/remotedb` fallback |
+| What is a live editable value? | hosted records through `DatabaseService` | configured lowercase `/remotedb` endpoint |
 | Which REA skill should I use? | .agents/REA/README.md | ./bapXcms rea skills and native adaptation routing |
 | What remains from REA research? | docs/research/rea/progress.md | canonical register, pinned evidence and acceptance tests |
 | What controls UI? | `Design.md` | `assets/css/band.css` and PHP view |
@@ -131,9 +171,11 @@ and the [release guide](docs/releases.md) and [changelog](docs/changelog.md) for
 ## Source-of-truth boundaries
 
 - Admin-editable services, consultants, campaign pages, enquiries, users, settings,
-  secrets, and related records live only in hosted MySQL.
-- Local development uses direct hosted MySQL or configured `<APP_URL>/remotedb`; it
-  must not create a local customer-data or service catalogue copy.
+  secrets, and related records use the existing hosted database through
+  `DatabaseService`. Keep its deployed backing implementation in place.
+- Use the configured lowercase `/remotedb` endpoint for an authorized isolated
+  environment. Contract tests use temporary synthetic loopback records.
+  Never copy customer or production catalogue data into local fixtures.
 - Blog bodies live in `content/blog/posts/*.md` with YAML frontmatter.
 - Image binaries live under `assets/images/` or the writable upload location.
 - `storage/schema/collections.php` is the canonical database schema.

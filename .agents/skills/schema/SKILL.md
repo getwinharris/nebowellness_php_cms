@@ -24,3 +24,8 @@ description: Use when changing MySQL database collections, fields, admin forms, 
 ## Keeping this skill current
 
 Update `storage/schema/collections.php` **before** changing any collection shape, admin field, or media field — it is canonical and the rest of the tree follows it.
+
+For optional ordered campaign sections, verify the older editor's omitted
+field separately from an explicit empty list. Keep nested section validation
+in the existing CMS registry and check the route with the loopback remoteDB
+fixture. Public page, knowledge, search and preview must agree on visibility.

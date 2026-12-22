@@ -26,7 +26,7 @@ if(preg_match('~^/assets/[a-zA-Z0-9_./-]+[.](css|js|woff2|svg|png|webp|jpg)$~D',
     if (!is_file(__DIR__.$path)) { http_response_code(404);exit; }
     return false;
 }
-if (!preg_match('~^/(admin/campaigns|admin/campaign_pages/save|admin/integrations(?:/save)?|campaigns/demo-[0-9]+|login)$~D',$path)) {http_response_code(404);exit;}
+if (!preg_match('~^/(admin/campaigns|admin/campaign_pages/save|admin/integrations(?:/save)?|campaigns/(?:demo|details)-[0-9]+|login)$~D',$path)) {http_response_code(404);exit;}
 if (getenv('BAPX_DB_MODE')!=='remote'||!preg_match('~^http://localhost:[0-9]+/remotedb$~D',getenv('BAPX_REMOTE_DB_URL'))) exit;
 function curl_exec($handle) {
     $url=curl_getinfo($handle,CURLINFO_EFFECTIVE_URL);
@@ -51,7 +51,7 @@ if (hash_equals(getenv('QA_OWNER_TOKEN'),$_COOKIE['owner_fixture']??'')) {
 }
 (new App\Router(require app_path('app/routes.php')))->dispatch($_SERVER['REQUEST_METHOD'],$_SERVER['REQUEST_URI']);
 `;
-let db={},php,browser,dbServer,base,logs='',stage='boot',revisionWrites=0,unexpected=0;
+let writes=0,db={},php,browser,dbServer,base,logs='',stage='boot',revisionWrites=0,unexpected=0;
 const respond=(res,code,body)=>{res.writeHead(code,{'Content-Type':'application/json'});res.end(JSON.stringify(body))};
 function reset(){db={settings:{app_settings:{id:'app_settings',module_campaigns:'1',module_blog:'1'}}};}
 function store(req,res) {
@@ -69,6 +69,7 @@ function store(req,res) {
   const rows=Object.values(db[match[1]]||{}).filter(r=>!match[2]||r.id===body.params[0]);
   return ok({data:rows.map(r=>({id:r.id,_data:JSON.stringify(r)}))});
  }
+ writes++;
  const c=body.collection,r=body.record;
  if(!schema.has(c)||!['secrets','audit_events','campaign_pages'].includes(c)||body.action!=='upsert'||typeof r?.id!=='string')return reject();
  const old=db[c]?.[r.id];
@@ -148,7 +149,7 @@ async function viewport(width){
  }
  if(mode!=='cash'){
  stage=width+' campaign default';await go(p,campaigns);await dim(p);
- const slug='demo-'+width;
+ let slug='demo-'+width;
  const edit=page=>page.locator('tr').filter({hasText:slug}).locator('.edit-item').click();
  const toggle=p.locator('#campaign-payment-enabled'),fee=p.locator('#campaign-payment-fee'),saveButton=p.locator('#save-btn');
  const submit=async(page=p,expected=200)=>{
@@ -175,6 +176,62 @@ async function viewport(width){
  await guest.close();
  stage=width+' campaign conflict';await other.fill('#campaign-payment-fee','999.01');await submit(other,409);assert.equal(record().payment_enabled,false);assert.equal(record().payment_fee_paise,0);assert.match(await other.locator('#campaign-save-error').innerText(),/changed|reload/i);
  console.log(width,'PASS programme off/on, keyboard and decimal validation, save/reload, preview, public price, disable, stale conflict');
+ {
+ slug='details-'+width;
+ await go(p,campaigns);
+ const rows=p.locator('#campaign-detail-list > li');
+ const details=()=>p.locator('#resource-form').evaluate(f=>new FormData(f).get('detail_sections'));
+ const saveUrl='/admin/campaign_pages/save';
+ const preview=async(page=p,expected=200)=>{
+   const before=JSON.stringify(db),beforeWrites=writes;
+   const [response]=await Promise.all([page.waitForResponse(r=>r.url().endsWith(saveUrl)),page.locator('#campaign-preview-details').click()]);
+   const result=await response.json();
+   assert.equal(response.status(),expected);
+   assert.equal(writes,beforeWrites,'preview attempted to write');
+   assert.ok(JSON.stringify(db)===before,'preview changed a collection');
+   if(expected!==200) {await page.locator('#campaign-details-error').waitFor({state:'visible'}); assert.ok(typeof result.error==='string');return result.error}
+   await page.locator('#campaign-details-preview').waitFor({state:'visible'});
+   assert.ok(typeof result.html==='string');assert.doesNotMatch(result.html,/<(?:script|iframe|form)\b|onerror=/i);
+   await dim(page);return result.html;
+ };
+ const add=type=>p.locator('[data-detail-add='+type+']').click();
+ await p.fill('#field-title','Trial programme '+width);await p.fill('#field-slug',slug);
+ await p.fill('#field-body','Original **body**');
+ stage=width+' new record preview with no write';assert.match(await preview(),/<strong>body<\/strong>/);assert.equal(record(),undefined);
+ await add('faq');
+ await p.locator('#campaign-payment-enabled').check();
+ await p.fill('#campaign-payment-fee','234.05');
+ await p.locator('#campaign-field-add').click();
+ await p.locator('#campaign-field-rows [data-label]').fill('What is your goal?');
+ stage=width+' incomplete draft';await submit();await edit(p);
+ assert.equal(record().status,'draft');assert.equal(record().detail_sections.length,1);assert.match(record().detail_sections[0].id,/^[a-f0-9]{16}$/);
+ assert.equal(await details(),null);
+ const stable=record().detail_sections[0].id;
+ await p.selectOption('#field-status','published');
+ stage=width+' reject empty FAQ';assert.match(await preview(p,422),/required|question|text|section|body/i);
+ await rows.first().locator('[data-detail-heading]').fill('How can I prepare?');
+ await rows.first().locator('[data-detail-body]').fill('Bring **a notebook**');
+ await add('rich_text');await rows.last().locator('[data-detail-heading]').fill('Before you arrive');
+ await rows.last().locator('[data-detail-body]').fill('Use the **main entrance**.');
+ await rows.last().locator('[data-detail-move="-1"]').press('Enter');
+ await add('rich_text');await rows.last().locator('[data-detail-body]').fill('Hidden fixture note');await rows.last().locator('[data-detail-visible]').uncheck();
+ stage=width+' existing preview cap';await p.fill('#field-body','x'.repeat(12000));assert.match(await preview(p,422),/12000/);
+ await p.fill('#field-body','Original **body**');
+ stage=width+' publish preview';const html=await preview();assert.match(html,/main entrance/);assert.match(html,/notebook/);assert.doesNotMatch(html,/Hidden fixture note/);assert.ok(html.indexOf('main entrance')<html.indexOf('notebook'));assert.equal(record().status,'draft');
+ await p.locator('#campaign-details-preview summary').press('Enter');assert.match(await p.locator('#campaign-details-preview').innerText(),/a notebook/);
+ await go(other,campaigns);await edit(other);
+ stage=width+' publish';await submit();await edit(p);assert.equal(record().status,'published');assert.equal(record().detail_sections.length,3);
+ assert.equal(record().detail_sections[1].id,stable);assert.equal(record().detail_sections[2].visible,false);assert.equal(record().payment_fee_paise,23405);assert.equal(record().form_fields[0].label,'What is your goal?');
+ stage=width+' stale preview';assert.match(await preview(other,409),/changed|reload/i);
+ stage=width+' omitted sections preserve';const before=JSON.stringify(record().detail_sections);await p.fill('#field-title','Updated title '+width);assert.equal(await details(),null);await submit();await edit(p);assert.equal(JSON.stringify(record().detail_sections),before);
+ stage=width+' public view';const guest=await browser.newPage({viewport:{width,height:844},serviceWorkers:'block',reducedMotion:'reduce'});
+ await guest.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+ guest.on('pageerror',err=>errors.push(err.message));await go(guest,'/campaigns/'+slug);await dim(guest);
+ const content=guest.locator('.campaign-page__body');await content.locator('summary').press('Enter');assert.match(await content.innerText(),/notebook/);assert.doesNotMatch(await guest.content(),/Hidden fixture note/);assert.match(await guest.locator('.campaign-hero').innerText(),/234.05/);
+ assert.match(await guest.locator('.campaign-enquiry__card').innerText(),/What is your goal/);
+ stage=width+' explicit clear';for(let i=0;i<3;i++)await rows.first().locator('[data-detail-remove]').click();assert.equal(await details(),'[]');await submit();assert.deepEqual(record().detail_sections,[]);await guest.reload();assert.equal(await content.locator('.cms-section').count(),0);assert.match(await content.innerText(),/Original body/);await guest.close();
+ console.log(width,'PASS isolated real preview + save + publish + stale + omission + clear, 0 writes for 5 previews');
+ }
  }
  assert.equal(errors.length,0,'browser script errors');safe(JSON.stringify(db));await ctx.close();
 }

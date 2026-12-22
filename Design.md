@@ -544,3 +544,12 @@ profiles before asking a question and after a failed request. Give the
 selected topic an expanded state, keep source links visible, and preserve
 drafts when switching topics. Only label a message Retry when the identical
 failed question can be resubmitted. Never replace a user edit with a starter.
+
+### Programme overview and FAQs
+
+The programme body stays full width. Optional text and FAQ rows follow in
+reading order. Each row exposes its visibility and position, with labelled
+move and remove buttons. Offer undo for the last removal and keep the
+preview close to the editor. The rendered overview uses the public heading
+hierarchy, lists and keyboard-operable FAQ disclosures. Enquiry form preview
+and price controls stay separate from editing programme information.

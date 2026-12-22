@@ -953,7 +953,7 @@
       "title": "Reusable service form/FAQ templates",
       "status": "partial",
       "acceptance": "Reusable intake/form/FAQ and CTA definitions with draft preview.",
-      "finding": "Campaign-specific forms exist; general reusable builder missing.",
+      "finding": "Campaign-specific forms and ordered FAQ sections are available. Shared templates across pages remain pending.",
       "issues": [
         125,
         121,
@@ -3356,6 +3356,21 @@
         "harness-09"
       ],
       "summary": "Validate cleaned answers and required current evidence before counting a model success. Keep failures scoped to each surface, discard prior tool results on model switch and label rejections with fixed codes. Both controllers exercised by tests/agent-failover.test.cjs including missing evidence on programme lists. Provider uptime remains independently verified."
+    },
+    {
+      "id": "123-campaign-visible-sections",
+      "date": "2026-12-22",
+      "issues": [
+        123,
+        125
+      ],
+      "components": [
+        "cms-02",
+        "cms-06",
+        "service-01",
+        "service-08"
+      ],
+      "summary": "Extend campaign Pages with optional ordered rich text and FAQ rows. Reuse CMS validation in CampaignPageService, the sanitized public overview for the revision-guarded owner preview, and visible-only text in ClinicKnowledgeService. Check the native lookup byte limit before upload or publication and keep matched terms in long excerpts. Verify in tests/run.php, tests/remote-collection-contract.cjs, tests/browser/campaign-details.cjs and tests/browser/cashfree-settings.cjs. Shared FAQ records and campaign revision history remain separate."
     }
   ]
 }

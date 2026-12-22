@@ -10,7 +10,7 @@
         <input type="hidden" name="id" id="resource-id">
         <?php if ($collection === 'campaign_pages'): ?><input type="hidden" name="revision" id="resource-revision"><?php endif; ?>
         <div class="admin-form__row" style="grid-template-columns:repeat(auto-fit, minmax(min(100%, 220px), 1fr));">
-            <?php foreach($fields as $field): if ($collection === 'campaign_pages' && in_array($field, ['form_fields', 'payment_enabled', 'payment_fee_paise'], true)) continue; ?>
+            <?php foreach($fields as $field): if ($collection === 'campaign_pages' && in_array($field, ['body', 'detail_sections', 'form_fields', 'payment_enabled', 'payment_fee_paise'], true)) continue; ?>
                 <label><?= e(ucwords(str_replace('_',' ',$field))) ?>
                     <?php if(in_array($field, ['description','image_urls','summary','body','seo_description','form_intro','form_success'], true)): ?>
                         <textarea name="<?= e($field) ?>" id="field-<?= e($field) ?>" rows="<?= $field === 'body' ? 10 : 3 ?>"></textarea>
@@ -65,7 +65,10 @@
             <?php endforeach; ?>
         </div>
         <?php if ($collection === 'campaign_pages'): ?><div id="campaign-save-error" class="campaign-editor-error" role="alert" tabindex="-1" hidden></div><?php endif; ?>
-        <?php if ($collection === 'campaign_pages') require __DIR__ . '/_campaign-fields.php'; ?>
+        <?php if ($collection === 'campaign_pages'):
+            require __DIR__ . '/_campaign-details.php';
+            require __DIR__ . '/_campaign-fields.php';
+        endif; ?>
         <?php if(in_array($collection, ['products','campaign_pages','consultants'], true)): ?>
             <div class="admin-upload-panel">
                 <label>Upload Media Files

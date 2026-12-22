@@ -10,7 +10,7 @@ const {mkdtemp,rm,readFile,writeFile,rename}=require('node:fs/promises');
 const http=require('node:http'),path=require('node:path'),os=require('node:os');
 const root=path.resolve(__dirname,'..');
 const token='remote-contract-fixture-only';
-const schemaNames=new Set(['secrets','settings','users','cms_pages','agent_sessions','campaign_pages','consultants']);
+const schemaNames=new Set(['secrets','settings','users','cms_pages','agent_sessions','campaign_pages','consultants','media_files']);
 const wireRow=row=>({id:row.id,_data:JSON.stringify(row)});
 function php(code,args=[],env={}){
     return new Promise((resolve,reject)=>{
@@ -142,6 +142,8 @@ test('existing remoteDB client reads and patches canonical collections without a
         assert.equal(page.before,false);assert.equal(page.after,true);assert.equal(page.duplicate,true);assert.equal(page.draft,null);assert.equal(page.stale,true);assert.equal(page.hidden,null);assert.deepEqual(page.restored,page.published);
         // Public indexes must agree across publication changes without loading any private bodies.
         const snapshot=JSON.parse(await readFile(file,'utf8'));
+        const archivedUrl='/assets/images/media/uploads/2026/12/example-1234abcd.webp';
+        snapshot.media_files={archived:{id:'archived',url:archivedUrl,source:'upload',archived_at:'2026-12-22T00:00:00Z'}};
         snapshot.campaign_pages={
             live:{id:'live',status:'published',slug:'coaching',title:'Team coaching',body:'Private field sentinel'},
             draft:{id:'draft',status:'draft',slug:'unreleased',title:'Do not index'},
@@ -149,6 +151,42 @@ test('existing remoteDB client reads and patches canonical collections without a
         snapshot.cms_pages.hidden={id:'hidden',version:1,draft:{title:'Draft page'},published:null};
         snapshot.cms_pages['fixture-page'].draft={title:'Unpublished revision'};
         await writeFile(file,JSON.stringify(snapshot),{mode:0o600});
+        const campaignAction=(post,role='admin')=>run(String.raw`
+            $_SERVER['REQUEST_METHOD']='POST';$_SERVER['REQUEST_URI']='/admin/campaign_pages/save';
+            $_SERVER['HTTP_ACCEPT']='application/json';
+            $_SESSION['csrf_token']='fixture-only';$_SESSION['user']=['role'=>$argv[2],'email'=>'fixture@example.test'];
+            $_POST=json_decode($argv[1],true,flags:JSON_THROW_ON_ERROR);
+            http_response_code(200);
+            ob_start(static fn($body)=>json_encode(['status'=>http_response_code(),'response'=>json_decode($body,true)],JSON_THROW_ON_ERROR));
+            (new App\Router(require app_path('app/routes.php')))->dispatch('POST',$_SERVER['REQUEST_URI']);
+        `,[JSON.stringify(post),role]);
+        const preview={_csrf:'fixture-only',_preview_details:'1',id:'live',revision:await run(
+            'echo json_encode(App\\Services\\ResourceService::revision(json_decode($argv[1],true,flags:JSON_THROW_ON_ERROR)));',
+            [JSON.stringify(snapshot.campaign_pages.live)]),body:'## Unsaved overview',status:'published',
+            detail_sections:JSON.stringify([
+                {id:'',type:'faq',visible:true,content:{heading:'Can I join?',body:'Check **dates** first.'}},
+                {id:'',type:'rich_text',visible:false,content:{heading:'Hidden text',body:'Do not share'}},
+            ])};
+        const beforePreview=await readFile(file,'utf8'),firstPreview=requests.length;
+        const rendered=await campaignAction(preview);
+        assert.equal(rendered.status,200);
+        assert.match(rendered.response.html,/Unsaved overview/);
+        assert.match(rendered.response.html,/<summary>Can I join\?<\/summary>/);
+        assert.match(rendered.response.html,/<strong>dates<\/strong>/);
+        assert.doesNotMatch(rendered.response.html,/Hidden text|Do not share|<form|payment_session|<script/);
+        assert.equal((await campaignAction({...preview,_csrf:''})).status,419);
+        assert.equal((await campaignAction({...preview,revision:'old'})).status,409);
+        assert.equal((await campaignAction({...preview,id:'deleted'})).status,409);
+        assert.equal((await campaignAction({...preview,detail_sections:'[{}]'})).status,422);
+        assert.equal((await campaignAction({...preview,_preview_details:'invalid'})).status,422);
+        const mediaSections = JSON.parse(preview.detail_sections);
+        mediaSections[0].content.body='![Example]('+archivedUrl+')';
+        const archived = await campaignAction({...preview,detail_sections:JSON.stringify(mediaSections)});
+        assert.equal(archived.status,422);
+        assert.match(archived.response.error,/archived or missing/);
+        assert.notEqual((await campaignAction(preview,'customer')).status,200);
+        assert.ok(requests.slice(firstPreview).every(req=>req.action==='query'));
+        assert.equal(await readFile(file,'utf8'),beforePreview);
         const discover=path=>run(String.raw`
             $_SERVER['REQUEST_URI']=$argv[1];http_response_code(200);ob_start();
             (new App\Router(require app_path('app/routes.php')))->dispatch('GET',$argv[1]);
@@ -249,6 +287,45 @@ test('existing remoteDB client reads and patches canonical collections without a
         assert.deepEqual(form.fields[3].options,['Remote','In person']);
         assert.deepEqual(form.fields[4].options,['Yes']);
         assert.deepEqual(form.fields[5].options,[]);
+        // Use the real revision-checked collection patch. An older editor subsequently
+        // changes the title without knowing about the visible and hidden sections.
+        const sections=[
+            {id:'',type:'rich_text',visible:true,content:{heading:'Orientation',body:'Published itinerary'}},
+            {id:'',type:'faq',visible:false,content:{heading:'Privatesentinel',body:'Never publish this'}},
+            {id:'',type:'faq',visible:true,content:{heading:'What should I bring?',body:'Bring a sketchbook.'}},
+        ];
+        const projected=await run(String.raw`
+            $db=new App\Services\DatabaseService();
+            $resource=new App\Services\ResourceService('campaign_pages',$db);
+            $record=$db->find('campaign_pages','live');
+            foreach ([['detail_sections'=>$argv[1]],['title'=>'New coaching title']] as $post) {
+                $patch=App\Services\CampaignPageService::detailFields($post,$record);
+                $record=$resource->save(['id'=>'live','slug'=>'coaching','title'=>$post['title']??$record['title']]+$patch,
+                    App\Services\ResourceService::revision($record));
+            }
+            $knowledge=new App\Services\ClinicKnowledgeService($db);
+            echo json_encode(['saved'=>array_column($record['detail_sections'],'visible'),
+                'public'=>$knowledge->search('sketchbook')['matches'],'hidden'=>$knowledge->search('Privatesentinel')['matches']],JSON_THROW_ON_ERROR);
+        `,[JSON.stringify(sections)]);
+        assert.deepEqual(projected.saved,[true,false,true]);
+        assert.deepEqual(projected.hidden,[]);
+        assert.equal(projected.public[0].url,'/campaigns/coaching');
+        assert.match(projected.public[0].excerpt,/What should I bring\?\nBring a sketchbook/);
+        const updated=await read(detail);
+        assert.equal(updated.status,200);
+        assert.equal(updated.data.body,'Published coaching detail\n\nOrientation\nPublished itinerary\n\nWhat should I bring?\nBring a sketchbook.');
+        const corrupt=JSON.parse(await readFile(file,'utf8'));
+        corrupt.campaign_pages.live.summary='s'.repeat(6000);
+        corrupt.campaign_pages.live.body='a'.repeat(11000);
+        await writeFile(file,JSON.stringify(corrupt));
+        const tail=await run(String.raw`
+            echo json_encode((new App\Services\ClinicKnowledgeService())->search('sketchbook')['matches'],JSON_THROW_ON_ERROR);
+        `);
+        assert.match(tail[0].excerpt,/Bring a sketchbook/,'A long summary cannot displace the last visible FAQ');
+        corrupt.campaign_pages.live.detail_sections[1].visible='false';
+        await writeFile(file,JSON.stringify(corrupt));
+        assert.equal((await read(detail)).status,503,'Corrupt visibility never publishes a hidden answer');
+        await writeFile(file,JSON.stringify(snapshot));
         assert.equal((await read(programmes+'/unreleased/form')).status,404);
         assert.equal((await read(programmes+'/bad_slug/form')).status,400);
         assert.equal((await read(programmes,'role=admin')).status,400);

@@ -1,12 +1,12 @@
 ---
 type: doc
 title: Admin Guide
-description: Use the dashboard to manage products, categories, coupons, orders, historical service records, and more.
+description: Manage services, campaigns, published content, enquiries and integrations.
 category: docs
 ---
 # Admin Guide
 
-Use the dashboard to manage products, categories, coupons, orders, practitioner profiles, campaign landing pages, historical service records, shipping, integrations, backups, audit logs, blog content, and the developer project map.
+Use the dashboard to manage practitioner profiles, campaign landing pages, consultation requests, support conversations, integration settings, media and published content.
 
 Public visitors send consultation enquiries through the contact form. Practitioner profiles, credentials, optional professional registration numbers, visibility, display order and images are editable under Consultants. Leave the registration field blank if no approved number is supplied; clearing it removes it from the public profile. Only visible MySQL profiles appear on the homepage. An intentionally empty visible collection hides the Team section; no named hardcoded practitioner is substituted. Historical appointment records remain under Sessions, and Consultation Analytics summarizes those retained records.
 
@@ -47,6 +47,32 @@ The GA4 measurement ID configures visitor measurement separately from report acc
 ### Owner-managed programmes
 
 In Campaign pages, use the existing title, summary, body, image and enquiry settings. Enable Show in homepage programmes, enter a stable lowercase category key and label, optional duration, and numerical display order. Only published opted-in campaigns are included; the public cards lead to their own detail pages. Other campaigns remain separate. Draft or uncheck to remove a card. Category links in the menu and homepage filters come from published programmes. Legacy focus-area links fall back to Contact if their category no longer has a published programme.
+
+#### Edit and preview programme details
+
+1. In **Campaign pages**, choose **Edit**. The Markdown body appears first.
+   Keep approved care guidance and any clinical limitations intact.
+2. Choose **Add text** for a heading, paragraphs or a Markdown list. Choose
+   **Add FAQ** for one question and answer. Move sections up or down, clear
+   **Show on page** to hide one, or use **Undo removal** to recover the
+   most recently removed section before saving.
+3. Choose **Preview details** to see the body and visible sections. Preview
+   leaves published content, enquiry settings, payments and uploads alone.
+   A stale revision requires reloading the campaign before trying again.
+4. Check **Custom enquiry fields** and preview the form separately.
+   **Enable payment after approval** reveals the INR price. Keep it off for
+   enquiry-only programmes. The gateway and programme switches are independent.
+5. Check the publication status before saving. Saving a published campaign
+   changes the public page immediately. Saving as draft removes it from public
+   listings and detail pages. Verify the page, enquiry link and homepage card.
+
+Each campaign can contain 20 sections. With visible sections, keep the body,
+headings, answers and separators within 12,000 characters combined. A visible
+section needs text before publication and an FAQ also needs a question.
+Before publication the complete public lookup, including the summary, must
+also fit in 48,000 encoded bytes. If a long multilingual page exceeds that
+limit, shorten the summary or visible text. Drafts can still be saved.
+These sections belong to this campaign. They do not change another page.
 
 ### Homepage Foundation figure
 

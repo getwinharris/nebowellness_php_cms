@@ -8,6 +8,8 @@ namespace App\Services;
  */
 final class NativeAbilityRegistry
 {
+    public const MAX_OUTPUT_BYTES = 48000;
+
     public function __construct(private DatabaseService $store,private string $scope,private array $modules,private ?\Closure $contextLoader=null) {
         if (!in_array($scope,['support','admin','public-http'],true)) throw new \InvalidArgumentException('Unknown native ability scope.');
     }
@@ -298,7 +300,7 @@ final class NativeAbilityRegistry
                 }
             }
             $encoded=json_encode($result,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
-            if (strlen($encoded)>48000||!AbilitySchema::valid($result,$definition['output_schema'])) {
+            if (strlen($encoded)>self::MAX_OUTPUT_BYTES||!AbilitySchema::valid($result,$definition['output_schema'])) {
                 return self::error('ability_invalid_output','The lookup did not return a valid bounded result.');
             }
             return $result;

@@ -2676,6 +2676,96 @@ $tests['homepage programmes are opt-in, published and owner ordered'] = function
     fileContains('app/Controllers/AdminController.php', 'CampaignPageService::programFields');
 };
 
+$tests['programme sections validate stable identities, visibility and combined publication limits'] = function (): void {
+    $service = App\Services\CampaignPageService::class;
+    $new = ['id'=>'','type'=>'rich_text','visible'=>true,'content'=>['heading'=>' Overview ','body'=>' First ']];
+    $faq = ['id'=>'','type'=>'faq','visible'=>false,'content'=>['heading'=>'Private question','body'=>'Private answer']];
+    $save = static fn(array $rows, array $existing = [], string $status = 'published', string $body = ''): array =>
+        $service::detailFields(['detail_sections'=>json_encode($rows, JSON_THROW_ON_ERROR),'status'=>$status,'body'=>$body], $existing);
+    $reject = static function (callable $attempt, string $message): void {
+        try { $attempt(); } catch (InvalidArgumentException) { assertTrue(true, $message); return; }
+        throw new RuntimeException($message);
+    };
+    $record = $save([$new, $faq]) + ['body'=>'Original medical guidance','status'=>'published'];
+    [$text, $hidden] = $record['detail_sections'];
+    assertTrue((bool)preg_match('/^[a-f0-9]{16}$/D', $text['id']) && $text['id'] !== $hidden['id'], 'Server assigns unique IDs');
+    assertSame('First', $text['content']['body'], 'CMS normalizes the content');
+    assertSame([], $service::detailFields([]), 'Legacy form creates no new field');
+    assertSame($record, array_replace($record, $service::detailFields(['status'=>'published'], $record)), 'Missing field preserves both visible and hidden rows');
+    assertSame(['detail_sections'=>[$hidden,$text]], $save([$hidden,$text], $record), 'Reorder preserves identity and visibility');
+    assertSame(['detail_sections'=>[]], $save([], $record), 'An explicit list clears the sections');
+    assertSame([], $service::visibleDetail($save([$hidden], $record))['sections'], 'Hiding all additional sections is valid');
+    $empty = array_replace($faq, ['visible'=>true, 'content'=>['heading'=>'','body'=>'']]);
+    $draft = $save([$empty], [], 'draft');
+    $reject(fn()=>$service::detailFields(['status'=>'published'], $draft), 'An old editor cannot publish an incomplete draft');
+    $reject(fn()=>$save([$text]), 'A new campaign cannot import a saved identity');
+    $reject(fn()=>$save([$text,$text], $record), 'Duplicate identity rejected');
+    $reject(fn()=>$save([array_replace($text, ['type'=>'faq'])], $record), 'Existing type cannot be changed');
+    $reject(fn()=>$save(array_fill(0,$service::MAX_DETAIL_SECTIONS+1,$new)), 'Reject excess sections');
+    foreach (['', '{}', 'null', '[', '{"0":{}}', [], null] as $invalid) {
+        $reject(fn()=>$service::detailFields(['detail_sections'=>$invalid]), 'Malformed JSON does not clear saved sections');
+    }
+    foreach ([
+        ['visible'=>'false'],['id'=>null],['type'=>'hero'],['type'=>'programmes'],['script'=>'injected'],
+        ['content'=>['heading'=>'Title','body'=>'## Competing heading']],
+        ['content'=>['heading'=>'Title','body'=>'<img src=x>']],
+        ['content'=>['heading'=>'Title','body'=>str_repeat('a',6001)]],
+        ['content'=>['heading'=>str_repeat('a',181),'body'=>'Answer']],
+        ['content'=>['heading'=>'Title','body'=>'Answer','url'=>'/admin']],
+    ] as $change) $reject(fn()=>$save([array_replace($new,$change)]), 'Reject unsupported section shape or markup');
+    $limit = str_repeat('é', $service::MAX_DETAIL_LENGTH - mb_strlen("\n\nOverview\nFirst"));
+    $bounded = $save([$new,$faq], [], 'published', $limit) + ['body'=>$limit];
+    assertSame($service::MAX_DETAIL_LENGTH, mb_strlen($service::visibleDetail($bounded)['text']), 'Multibyte text fits the exact public budget');
+    $reject(fn()=>$service::detailFields(['body'=>$limit.'x'], $bounded), 'Omitted controls cannot cause silent clipping');
+    $large = array_replace($bounded, ['title'=>'Test', 'slug'=>'test', 'summary'=>str_repeat('म',5000), 'status'=>'published', 'body'=>str_repeat('म',mb_strlen($limit))]);
+    $reject(fn()=>App\Services\ClinicKnowledgeService::assertProgrammeProjection($large), 'Check encoded lookup budget even for valid character counts');
+    App\Services\ClinicKnowledgeService::assertProgrammeProjection(array_replace($large, ['summary'=>'Short']));
+    App\Services\ClinicKnowledgeService::assertProgrammeProjection(array_replace($large, ['status'=>'draft']));
+    $hit = App\Services\ClinicKnowledgeService::rank('sketchbook', [['title'=>'Example','url'=>'/campaigns/example','type'=>'programme','text'=>str_repeat('म',2100).' Sketchbook']]);
+    assertTrue(mb_strlen($hit[0]['excerpt'])===1800 && str_contains($hit[0]['excerpt'],'Sketchbook'), 'A long answer keeps its matched term in the excerpt');
+    assertSame([], $service::detailFields(['body'=>str_repeat('x',15000)]), 'Legacy overview remains compatible');
+};
+
+$tests['programme preview and public markup share safe ordered content without private sections'] = function (): void {
+    $service = App\Services\CampaignPageService::class;
+    $campaign = ['title'=>'Fixture','slug'=>'fixture','status'=>'published','body'=>"## Original\n\nClinical boundary preserved."];
+    $render = static function (array $campaign, string $path = 'partials/campaign-overview'): string {
+        ob_start();
+        require app_path("views/$path.php");
+        return trim(ob_get_clean());
+    };
+    $legacy = $render($campaign);
+    assertSame((new App\Services\MarkdownRenderer())->render($campaign['body']), $legacy, 'Legacy Markdown renders unchanged');
+    $campaign += $service::detailFields(['status'=>'published', 'detail_sections'=>json_encode([
+        ['id'=>'','type'=>'rich_text','visible'=>true,'content'=>['heading'=>'Plan & care','body'=>"### Step one\n\n- List item\n\n1. Ordered item\n\n[unsafe](javascript:alert(1))"]],
+        ['id'=>'','type'=>'faq','visible'=>false,'content'=>['heading'=>'Private question','body'=>'Private answer']],
+        ['id'=>'','type'=>'faq','visible'=>true,'content'=>['heading'=>'Is it optional?','body'=>'**Yes**.']],
+    ], JSON_THROW_ON_ERROR)]);
+    $session = $_SESSION;
+    $preview = $render($campaign);
+    assertSame($session, $_SESSION, 'Preview has no enquiry or payment side effects');
+    $public = $render($campaign, 'public/campaign');
+    $_SESSION = $session;
+    assertTrue(str_contains($public, $preview) && str_starts_with($preview, $legacy), 'Public page includes the same overview with original content first');
+    foreach (['<h2 id="section-heading-', 'Plan &amp; care', '<h3 ', '<ul>', '<ol>', '<details><summary>Is it optional?</summary>', '<strong>Yes</strong>'] as $markup) {
+        assertTrue(str_contains($preview,$markup), 'Semantic programme markup: '.$markup);
+    }
+    assertTrue(!str_contains($public,'Private') && !str_contains($public,'javascript:'), 'Hidden rows and unsafe links do not render');
+    $repeated = $campaign;
+    $repeated['body'] = "### Step one";
+    $repeated['detail_sections'][2]['content'] = ['heading'=>'0', 'body'=>"### Step one\n\n### Step one"];
+    $repeatedHtml = $render($repeated);
+    preg_match_all('/<h3 id="([^"]+)"/',$repeatedHtml,$ids);
+    assertSame(4,count(array_unique($ids[1])),'Each repeated heading has its own fragment across sections');
+    assertTrue(str_contains($repeatedHtml,'<summary>0</summary>'),'Numeric FAQ question stays literal');
+    $visible = $service::visibleDetail($campaign);
+    assertSame(['rich_text','faq'], array_column($visible['sections'],'type'), 'Only public rows are projected in order');
+    assertTrue(!str_contains(json_encode($visible),'Private') && str_contains($visible['text'], "Is it optional?\n**Yes**."), 'Knowledge contains the visible FAQ only');
+    $campaign['detail_sections'][1]['visible'] = 'false';
+    $unavailable = $render($campaign);
+    assertTrue(str_contains($unavailable, $legacy) && str_contains($unavailable,'temporarily unavailable') && !str_contains($unavailable,'Private'), 'Corrupt records preserve legacy guidance and fail closed');
+};
+
 $tests['programme payment requires explicit opt-in, a valid INR price and the original quoted programme'] = function (): void {
     $service = \App\Services\CampaignPageService::class;
     $off = ['payment_enabled'=>false, 'payment_fee_paise'=>0];

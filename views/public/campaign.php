@@ -17,7 +17,9 @@ $formValues = $formState['values'] ?? [];
 $customFields = is_array($campaign['form_fields'] ?? null) ? $campaign['form_fields'] : [];
 $copy = static fn(string $field, string $fallback): string => trim((string)($campaign[$field] ?? '')) ?: $fallback;
 $summary = trim((string)($campaign['summary'] ?? ''));
-$overview = trim((new \App\Services\MarkdownRenderer())->render((string)($campaign['body'] ?? '')));
+ob_start();
+require __DIR__ . '/../partials/campaign-overview.php';
+$overview = trim(ob_get_clean());
 ?>
 <article class="campaign-page">
   <header class="campaign-hero">

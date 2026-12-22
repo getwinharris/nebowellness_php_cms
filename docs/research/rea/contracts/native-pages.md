@@ -94,3 +94,40 @@ migrated. Database-backed route fixtures exercise current records, limits,
 draft/hidden exclusions, module disable, source edits without republish,
 empty and malformed sources. Responsive no-DB fixtures exercise the
 shared preview/public states; no production page was created to test.
+
+## Optional campaign sections
+
+Issue #123 uses the native block registry and ordered section adaptation
+in this contract with `rea-wp-block-development`, `rea-wp-patterns`,
+`rea-wp-interactivity-api` and `rea-wp-rest-api`. It reuses the two literal
+types `rich_text` and `faq`. The existing `campaign_pages` record owns its
+optional `detail_sections` list. There is no new collection or migration.
+This preserves approved Markdown and existing campaigns without sections.
+Campaigns retain their existing publication status and optimistic revision.
+Unlike the CMS page workflow, saving a campaign as a draft unpublishes it.
+
+The owner posts to the existing campaign save handler. Missing section input
+preserves the stored list and an explicit empty list removes it. Each new
+row has an empty ID until PHP assigns one. Existing IDs and types must match
+the edited record. The shared CMS registry limits the list to 20 sections,
+validates exact keys and visibility, and requires complete visible sections
+on publication. A visible extension limits the combined text to 12,000
+characters, including headings and separators. Older long Markdown alone
+remains intact. New managed media references and promoted sections must
+resolve to active media.
+
+Preview uses the same owner session, CSRF, module and revision checks.
+Only an explicit preview flag with a JSON request can enter the preview
+branch. Render the public overview partial and return before loading files,
+creating enquiry state, handling payment configuration or saving anything.
+Unrecognized preview flags fail closed. Browser responses from older edits
+are discarded. Public detail, published search and native read tools use
+visible content only. If stored sections are damaged the public page retains
+the original guidance with an availability warning and knowledge reads fail
+closed. Reusable cross-page FAQ records and campaign revision history remain
+separate capabilities.
+
+Run the campaign detail browser suite, the campaign cases in the Cashfree
+browser suite and the remoteDB contract. Exercise draft, publish, revision
+conflict, missing key, explicit clear, disabled modules, public and hidden
+sections, preview write counts, image switching, fee and enquiry preservation.

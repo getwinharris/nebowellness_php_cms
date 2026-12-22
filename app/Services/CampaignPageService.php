@@ -22,6 +22,89 @@ final class CampaignPageService {
     public const MAX_LABEL_LENGTH = 80;
     public const MAX_OPTION_LENGTH = 80;
 
+    public const MAX_DETAIL_SECTIONS = CmsSectionRegistry::LIMIT;
+    public const MAX_DETAIL_LENGTH = 12000;
+
+    /** Existing editors omit the key. Only an explicit empty JSON list clears saved sections. */
+    public static function detailFields(array $input, array $existing = []): array {
+        $submitted = array_key_exists('detail_sections', $input);
+        if (!$submitted && !array_key_exists('detail_sections', $existing)) return [];
+        $sections = array_key_exists('detail_sections', $existing) ? $existing['detail_sections'] : [];
+        if ($submitted) {
+            $json = $input['detail_sections'];
+            if (!is_string($json) || strlen($json) > 2000000 || !str_starts_with(ltrim($json), '[')) {
+                throw new \InvalidArgumentException('Send programme sections as a JSON list.');
+            }
+            try {
+                $rows = json_decode($json, true, 8, JSON_THROW_ON_ERROR);
+            } catch (\JsonException) {
+                throw new \InvalidArgumentException('Enter a valid programme section list.');
+            }
+            if (count($rows) > self::MAX_DETAIL_SECTIONS) {
+                throw new \InvalidArgumentException('Use at most ' . self::MAX_DETAIL_SECTIONS . ' programme sections.');
+            }
+            if (!is_array($sections)) throw new \InvalidArgumentException('Invalid saved programme sections.');
+            $saved = array_column(CmsSectionRegistry::list($sections), 'type', 'id');
+            foreach ($rows as $index => $row) {
+                if (!is_array($row) || !is_string($row['id'] ?? null) || !in_array($row['type'] ?? null, ['rich_text', 'faq'], true)) {
+                    throw new \InvalidArgumentException('Choose a rich text or FAQ section.');
+                }
+                if ($row['id'] === '') {
+                    $rows[$index]['id'] = CmsSectionRegistry::fresh($row['type'])['id'];
+                } elseif (($saved[$row['id']] ?? null) !== $row['type']) {
+                    throw new \InvalidArgumentException('The saved section changed. Reload before editing.');
+                }
+            }
+            $sections = $rows;
+        }
+        $body = $input['body'] ?? $existing['body'] ?? '';
+        $record = [
+            'body' => is_string($body) ? trim($body) : $body,
+            'status' => $input['status'] ?? $existing['status'] ?? 'draft',
+            'detail_sections' => $sections,
+        ];
+        $document = self::detailDocument($record);
+        return $submitted ? ['detail_sections' => $document['sections']] : [];
+    }
+
+    /** Validate the same ordered document for saving, preview, public display and knowledge. */
+    private static function detailDocument(array $record): array {
+        $body = $record['body'] ?? '';
+        $sections = array_key_exists('detail_sections', $record) ? $record['detail_sections'] : [];
+        if (!is_string($body) || !mb_check_encoding($body, 'UTF-8') || !is_array($sections)) {
+            throw new \InvalidArgumentException('Invalid programme content.');
+        }
+        // A programme has its own legacy overview. Unlike a standalone CMS page,
+        // it may publish with no extra sections, including when all are hidden.
+        $hasVisible = in_array(true, array_column($sections, 'visible'), true);
+        $sections = CmsSectionRegistry::list($sections, $hasVisible && ($record['status'] ?? '') === 'published');
+        $parts = $body === '' ? [] : [$body];
+        foreach ($sections as $section) {
+            if (!in_array($section['type'], ['rich_text', 'faq'], true)) {
+                throw new \InvalidArgumentException('Only rich text and FAQ sections are supported on programmes.');
+            }
+            if (!$section['visible']) continue;
+            $content = $section['content'];
+            $parts[] = ($content['heading'] === '' ? '' : $content['heading'] . "\n") . $content['body'];
+        }
+        $text = implode("\n\n", $parts);
+        if ($hasVisible && mb_strlen($text) > self::MAX_DETAIL_LENGTH) {
+            throw new \InvalidArgumentException('Keep the overview and visible programme sections within ' . self::MAX_DETAIL_LENGTH . ' characters.');
+        }
+        return compact('body', 'sections', 'text');
+    }
+
+    /** Publication is selected by findPublished/published. Preview uses the same visible rows. */
+    public static function visibleDetail(array $campaign): array {
+        try {
+            $document = self::detailDocument($campaign);
+        } catch (\InvalidArgumentException $error) {
+            throw new \DomainException('Programme details are unavailable.', 0, $error);
+        }
+        $document['sections'] = array_values(array_filter($document['sections'], static fn(array $row): bool => $row['visible']));
+        return $document;
+    }
+
     public static function editorialImage(array $campaign): string {
         $default = '/assets/images/nebo-programs.webp';
         $configured = trim((string)($campaign['image_url'] ?? ''));

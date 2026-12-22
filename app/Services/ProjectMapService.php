@@ -7,7 +7,7 @@ final class ProjectMapService {
 
     public const SHARED_CONTROLLERS = ['BaseController'];
     public const SHARED_SERVICES = ['SeoService', 'SmtpMailer', 'ImageOptimizerService', 'DocsMapService', 'RateLimiter', 'KnowledgeGraphService'];
-    public const SHARED_VIEWS = ['account/_nav', 'admin/_campaign-fields', 'admin/_cashfree', 'layouts/admin', 'layouts/app', 'partials/care-icon', 'partials/home-figures', 'partials/therapy-products', 'partials/cms-page-document', 'partials/cms-dynamic-section', 'public/404', 'admin/environment'];
+    public const SHARED_VIEWS = ['account/_nav', 'admin/_campaign-fields', 'admin/_campaign-details', 'admin/_cashfree', 'layouts/admin', 'layouts/app', 'partials/care-icon', 'partials/home-figures', 'partials/therapy-products', 'partials/campaign-overview', 'partials/cms-page-document', 'partials/cms-text-section', 'partials/cms-dynamic-section', 'public/404', 'admin/environment'];
     public const KNOWN_UNWIRED_COLLECTIONS = ['wallet_transactions'];
 
     /** Public reads have fixed routes and handlers. An ability name is never taken from user input. */
@@ -34,7 +34,7 @@ final class ProjectMapService {
             ['method'=>'GET','path'=>'/temples','name'=>'temples','page'=>'public/about','controller'=>'PublicController@temples','services'=>[]],
             ['method'=>'GET','path'=>'/temples/{slug}','name'=>'temple.show','page'=>'public/about','controller'=>'PublicController@temple','services'=>[]],
             ['method'=>'GET','path'=>'/campaigns','name'=>'campaigns','page'=>'public/campaigns','controller'=>'PublicController@campaigns','services'=>['CampaignPageService']],
-            ['method'=>'GET','path'=>'/campaigns/{slug}','name'=>'campaign.show','page'=>'public/campaign','controller'=>'PublicController@campaign','services'=>['CampaignPageService','MarkdownRenderer','SeoService']],
+            ['method'=>'GET','path'=>'/campaigns/{slug}','name'=>'campaign.show','page'=>'public/campaign','controller'=>'PublicController@campaign','services'=>['CampaignPageService','CmsSectionRegistry','MarkdownRenderer','SeoService']],
             ['method'=>'POST','path'=>'/campaigns/{slug}/enquire','name'=>'campaign.enquire','page'=>'public/campaign','controller'=>'PublicController@campaignEnquire','services'=>['CampaignPageService','ContactService','MailQueueService']],
             ['method'=>'POST','path'=>'/mcp','name'=>'mcp.post','page'=>'public/404','controller'=>'McpController@handle','services'=>['McpReadService','McpGrantService','NativeAbilityRegistry','SiteProfileService','SettingsService','RateLimiter','DatabaseService']],
             ['method'=>'GET','path'=>'/mcp','name'=>'mcp.get','page'=>'public/404','controller'=>'McpController@handle','services'=>['McpReadService','McpGrantService','NativeAbilityRegistry','SiteProfileService','SettingsService','RateLimiter','DatabaseService']],
@@ -121,7 +121,7 @@ final class ProjectMapService {
             ['method'=>'POST','path'=>'/admin/media/upload','name'=>'admin.media.upload','page'=>'admin/media','controller'=>'AdminController@uploadMedia','services'=>['MediaService','AuditLogService']],
             ['method'=>'POST','path'=>'/admin/consultants/save','name'=>'admin.consultants.save','page'=>'admin/consultant-form','controller'=>'AdminController@saveConsultant','services'=>['ResourceService','AuditLogService']],
             ['method'=>'POST','path'=>'/admin/consultants/delete','name'=>'admin.consultants.delete','page'=>'admin/consultant-form','controller'=>'AdminController@deleteConsultant','services'=>['ResourceService','AuditLogService']],
-            ['method'=>'POST','path'=>'/admin/campaign_pages/save','name'=>'admin.campaigns.save','page'=>'admin/resource','controller'=>'AdminController@saveCampaign','services'=>['ResourceService','CampaignPageService','AuditLogService']],
+            ['method'=>'POST','path'=>'/admin/campaign_pages/save','name'=>'admin.campaigns.save','page'=>'admin/resource','controller'=>'AdminController@saveCampaign','services'=>['ResourceService','CampaignPageService','MarkdownRenderer','CmsSectionRegistry','MediaService','AuditLogService']],
             ['method'=>'POST','path'=>'/admin/campaign_pages/delete','name'=>'admin.campaigns.delete','page'=>'admin/resource','controller'=>'AdminController@deleteCampaign','services'=>['ResourceService','AuditLogService']],
             ['method'=>'POST','path'=>'/admin/integrations/test-email','name'=>'admin.integrations.test-email','page'=>'admin/integrations','controller'=>'AdminController@testEmail','services'=>['SecretService','SmtpMailer','AuditLogService']],
             ['method'=>'POST','path'=>'/admin/integrations/test-ai','name'=>'admin.integrations.test-ai','page'=>'admin/integrations','controller'=>'AdminController@testAi','services'=>['SecretService','AiClient','ProviderProbeTools','AuditLogService']],
@@ -463,6 +463,11 @@ final class ProjectMapService {
         }
         $lines[] = '  ' . self::viewId('admin/integrations') . ' -. includes .-> ' . self::viewId('admin/_cashfree');
         $lines[] = '  ' . self::viewId('admin/resource') . ' -. includes .-> ' . self::viewId('admin/_campaign-fields');
+        $lines[] = '  ' . self::viewId('admin/resource') . ' -. includes .-> ' . self::viewId('admin/_campaign-details');
+        $lines[] = '  ' . self::controllerId('AdminController') . ' -. previews .-> ' . self::viewId('partials/campaign-overview');
+        $lines[] = '  ' . self::viewId('public/campaign') . ' -. includes .-> ' . self::viewId('partials/campaign-overview');
+        $lines[] = '  ' . self::viewId('partials/campaign-overview') . ' -. includes .-> ' . self::viewId('partials/cms-text-section');
+        $lines[] = '  ' . self::viewId('partials/cms-page-document') . ' -. includes .-> ' . self::viewId('partials/cms-text-section');
 
         $routeByGetPath = [];
         foreach ($scan['routes'] as $route) {

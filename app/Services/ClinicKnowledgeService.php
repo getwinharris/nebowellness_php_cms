@@ -47,13 +47,32 @@ final class ClinicKnowledgeService {
         if (empty((new SettingsService($this->store))->strictModules()['campaigns'])) throw new \DomainException('Campaigns are unavailable.');
         $page=(new CampaignPageService($this->store))->findPublished($slug);
         if ($page===null) return null;
-        $body=$page['body']??'';
-        if (!is_string($body)||!mb_check_encoding($body,'UTF-8')) throw new \DomainException('Invalid programme body.');
+        return self::programmeProjection($page);
+    }
+
+    /** Check the exact public payload before a new visible section can break agent lookups. */
+    public static function assertProgrammeProjection(array $page): void {
+        if (($page['status'] ?? '') !== 'published' ||
+            !in_array(true, array_column($page['detail_sections'] ?? [], 'visible'), true)) return;
+        try {
+            $result = self::programmeProjection($page);
+        } catch (\DomainException $error) {
+            throw new \InvalidArgumentException('Check the published title, summary, duration and programme text.', 0, $error);
+        }
+        if (strlen($page['slug']) > 120) throw new \InvalidArgumentException('Keep the programme slug within 120 characters.');
+        if (strlen(json_encode($result, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)) > NativeAbilityRegistry::MAX_OUTPUT_BYTES) {
+            throw new \InvalidArgumentException('Shorten the summary or visible content. The public programme lookup exceeds 48,000 bytes.');
+        }
+    }
+
+    private static function programmeProjection(array $page): array {
+        $slug = $page['slug'];
+        $body=CampaignPageService::visibleDetail($page)['text'];
         return ['title'=>self::publicText($page['title']??null,200,true),
             'summary'=>self::publicText($page['summary']??null,6000),
             'duration'=>self::publicText($page['program_duration']??null,80),
             'url'=>'/campaigns/'.$slug,
-            'body'=>self::publicText(mb_substr(strip_tags($body),0,12000),12000)];
+            'body'=>self::publicText(mb_substr(strip_tags($body),0,CampaignPageService::MAX_DETAIL_LENGTH),CampaignPageService::MAX_DETAIL_LENGTH)];
     }
     /** Local lexical knowledge RAG. Published records remain the source of truth. */
     public function search(string $query): array {
@@ -69,8 +88,7 @@ final class ClinicKnowledgeService {
         if (!empty($modules['campaigns'])) foreach (array_slice((new CampaignPageService($this->store))->published(),0,80) as $row) {
             $slug=self::publicText($row['slug']??null,120,true);
             if (!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D',$slug)) throw new \DomainException('Invalid programme slug.');
-            $body=$row['body']??'';
-            if (!is_string($body)||!mb_check_encoding($body,'UTF-8')) throw new \DomainException('Invalid programme body.');
+            $body=CampaignPageService::visibleDetail($row)['text'];
             $documents[]=['type'=>'programme','title'=>self::publicText($row['title']??null,200,true),'url'=>'/campaigns/'.$slug,
                 'text'=>implode("\n",[self::publicText($row['summary']??null,6000),self::publicText($row['program_duration']??null,80),mb_substr($body,0,16000)])];
         }
@@ -125,15 +143,26 @@ final class ClinicKnowledgeService {
         $hits=[];
         foreach ($documents as $document) {
             $title=mb_strtolower((string)$document['title']);
-            $text=mb_substr(trim(strip_tags((string)$document['text'])),0,16000);
+            // Include a complete programme overview after the bounded summary, duration and two line breaks.
+            $limit=$document['type']==='programme' ? 6000 + 80 + 2 + CampaignPageService::MAX_DETAIL_LENGTH : 16000;
+            $text=mb_substr(trim(strip_tags((string)$document['text'])),0,$limit);
             $titleScore=0;
             foreach ($words as $word) if (str_contains($title,$word)) $titleScore+=4;
             $chunks=preg_split('/\R{2,}/u',$text)?:[$text]; $best=null;
             foreach ($chunks as $chunk) {
                 $chunk=trim($chunk); if ($chunk==='') continue;
                 $normalized=mb_strtolower($chunk); $score=$titleScore;
-                foreach ($words as $word) if (str_contains($normalized,$word)) $score++;
-                if ($score>0&&($best===null||$score>$best['score'])) $best=['score'=>$score,'excerpt'=>mb_substr($chunk,0,1800)];
+                $first = null;
+                foreach ($words as $word) {
+                    $position = mb_strpos($normalized, $word);
+                    if ($position === false) continue;
+                    $score++;
+                    $first = $first === null ? $position : min($first, $position);
+                }
+                if ($score>0&&($best===null||$score>$best['score'])) {
+                    $start = max(0, min(($first ?? 0) - 900, mb_strlen($chunk) - 1800));
+                    $best=['score'=>$score,'excerpt'=>mb_substr($chunk,$start,1800)];
+                }
             }
             if ($best===null && $titleScore>0) $best=['score'=>$titleScore,'excerpt'=>''];
             if ($best===null) continue;
