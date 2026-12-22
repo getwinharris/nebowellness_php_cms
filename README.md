@@ -110,7 +110,7 @@ done
 | --- | --- |
 | `smoke` | Owner navigation, disabled modules and no-script menus. Guest, customer and owner chat tools, keyboard controls and failure recovery. Media search, protected selection, confirmation, archive and restore. Simulated checkout, reconciliation and private receipt access. |
 | `public` | Public pages, legal documents, enquiries, Support directory, handoff and sources, and read-only result cards on both chat surfaces. |
-| `owner` | Owner tables, submit and Back behavior, section navigation and shared-form validation, appearance, profile, AI diagnostics and PageSpeed reports. |
+| `owner` | Owner tables, submit and Back behavior, section navigation and shared-form validation, owner report permissions and counts, appearance, profile, AI diagnostics and PageSpeed reports. |
 | `content` | Native page editing, form embeds, image selection, programme details and article suggestions and revisions. |
 | `accounts` | Customer pages, sign-in and programme return, write-only payment settings and programme pricing. |
 | `settings` | Owner navigation editing, publication and restoration, contact settings and the Support handoff. |

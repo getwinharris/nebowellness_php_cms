@@ -8,6 +8,14 @@ final class SupportTicketService {
         return $this->store->read('support_tickets');
     }
 
+    /** The inbox and every linked summary must count the same actionable tickets. */
+    public function inbox(): array {
+        return array_values(array_filter($this->all(), static fn(array $row): bool =>
+            is_string($row['message'] ?? null) && trim($row['message']) !== '' &&
+            is_string($row['id'] ?? null) && preg_match('/^(?:[a-f0-9]{16}|[a-f0-9]{32})$/D', $row['id']) === 1
+        ));
+    }
+
     public function forUser(string $email): array {
         if (trim($email) === '') return [];
         return array_values(array_filter($this->all(), fn($t) => strcasecmp((string)($t['customer_email'] ?? ''), $email) === 0));

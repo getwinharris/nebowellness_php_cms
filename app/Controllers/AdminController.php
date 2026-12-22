@@ -481,7 +481,59 @@ final class AdminController extends BaseController {
         catch (\Throwable $error) { error_log('Agent workspace monitoring unavailable: ' . get_class($error)); }
         $this->render('admin/agent',['pageTitle'=>'Enterprise Agent','modelConfig'=>$modelConfig,'attachables'=>$attachables,'shopEnabled'=>module_on('shop'),'campaignsEnabled'=>module_on('campaigns'),'agentMonitoring'=>$agentMonitoring,'agentTraces'=>$agentTraces]);
     }
+    /** Explicit owner reads use the same checked records as the model and never enter the conversation. */
+    private function quickReport(): void {
+        header('Cache-Control: private, no-store');
+        $report = $_POST['quick_report'];
+        if (!is_string($report) || array_diff(array_keys($_POST), ['_csrf','quick_report']) || $_FILES) {
+            $this->jsonResponse(['error'=>'Choose one report.'], 422);
+        }
+        $ability = match ($report) {
+            'overview' => 'owner_dashboard_summary',
+            'support' => 'support_enquiries',
+            'appointments' => 'appointment_summary',
+            'therapy' => 'therapy_enquiry_summary',
+            default => null,
+        };
+        if ($ability === null) $this->jsonResponse(['error'=>'Unknown report.'], 422);
+        try {
+            $db = new \App\Services\DatabaseService();
+            $registry = new \App\Services\NativeAbilityRegistry($db, 'admin', (new SettingsService($db))->strictModules());
+            if (!$registry->inspect($ability)) $this->jsonResponse(['error'=>'This report is unavailable.'], 404);
+            $data = $registry->invoke($ability, []);
+            if (isset($data['error'])) $this->jsonResponse(['error'=>'Could not load the report. Try again.'], 503);
+            // Expose only the numeric projection. The provider and the client cannot choose fields or source links.
+            [$scope, $source, $counts] = match ($report) {
+                'overview' => ['Current totals across the site.', '/admin', [
+                    'Registered users'=>$data['registered_users'], 'Practitioners'=>$data['consultants'],
+                    'Support enquiries'=>$data['support_tickets'], 'Historical appointments'=>$data['historical_appointments'],
+                ]],
+                'support' => ['All inbox enquiries. Awaiting reply includes closed enquiries without a reply.', '/admin/support-tickets', [
+                    'Total'=>$data['total'], 'Open'=>$data['by_status']['open'],
+                    'Awaiting reply'=>$data['awaiting_reply'], 'Closed'=>$data['by_status']['closed'],
+                ]],
+                'appointments' => ['Historical appointments only. Current therapy requests are separate.', '/admin/appointments', [
+                    'Total'=>$data['total'], 'Completed'=>$data['by_status']['completed'],
+                    'Cancelled'=>$data['by_status']['cancelled'], 'Declined'=>$data['by_status']['declined'],
+                ]],
+                'therapy' => ['Programme enquiries received in the last 30 days. These counts do not confirm any appointments.', '/admin/contact-submissions', [
+                    'Requests'=>$data['request_count'], 'New'=>$data['inbox_status']['new'],
+                    'Read'=>$data['inbox_status']['read'], 'Closed'=>$data['inbox_status']['closed'],
+                ]],
+            };
+            $metrics = [];
+            foreach ($counts as $label=>$value) {
+                if (!is_int($value) || $value < 0) throw new \UnexpectedValueException();
+                $metrics[] = ['label'=>$label, 'value'=>$value];
+            }
+            $this->jsonResponse(compact('report','metrics','scope','source'));
+        } catch (\Throwable) {
+            $this->jsonResponse(['error'=>'Could not load the report. Try again.'], 503);
+        }
+    }
+
     public function agentAsk(): void{
+        if (array_key_exists('quick_report', $_POST)) { $this->quickReport(); return; }
         $message = is_string($_POST['message'] ?? null) ? trim($_POST['message']) : '';
         $chat = new AgentConversation('admin');
         $turnId = $this->handleConversation($chat, $message);
@@ -818,7 +870,7 @@ final class AdminController extends BaseController {
     public function supportTickets(): void {
         header('Cache-Control: private, no-store');
         $service = new \App\Services\SupportTicketService();
-        $tickets = array_values(array_filter($service->all(), static fn(array $row): bool => trim((string)($row['message'] ?? '')) !== '' && preg_match('/^(?:[a-f0-9]{16}|[a-f0-9]{32})$/D',(string)($row['id'] ?? ''))));
+        $tickets = $service->inbox();
         usort($tickets,static fn(array $a,array $b): int => strcmp((string)($b['updated_at'] ?? $b['created_at'] ?? ''),(string)($a['updated_at'] ?? $a['created_at'] ?? '')));
         $filter = is_string($_GET['status'] ?? null) && in_array($_GET['status'],['open','answered','closed'],true) ? $_GET['status'] : 'all';
         $search = is_string($_GET['q'] ?? null) ? mb_substr(trim($_GET['q']),0,120) : '';

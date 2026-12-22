@@ -77,6 +77,110 @@
         suggestionGroup.hidden = active;
     }
     const csrfToken = form.elements.namedItem('_csrf').value;
+
+    // Owner-only aggregate reads are separate from both chat history and the public directory.
+    const reports = document.getElementById('agent-reports');
+    if (reports && typeof reports.showModal === 'function') {
+        const open = document.getElementById('agent-report-open');
+        const choices = Array.from(reports.querySelectorAll('[data-report]'));
+        const refresh = reports.querySelector('[data-report-refresh]');
+        const status = reports.querySelector('[role=status]');
+        const metrics = reports.querySelector('dl');
+        const source = reports.querySelector('a');
+        const sources = {
+            overview: ['/admin', 'Dashboard'],
+            support: ['/admin/support-tickets', 'Support tickets'],
+            therapy: ['/admin/contact-submissions', 'Contact enquiries'],
+            appointments: ['/admin/appointments', 'Appointments']
+        };
+        const text = (value, limit) => typeof value === 'string' && value.trim() && Array.from(value).length <= limit;
+        const validMetric = row => row && Object.keys(row).length === 2 && text(row.label, 60)
+            && Number.isSafeInteger(row.value) && row.value >= 0;
+        let active = choices[0];
+        let pending;
+
+        function reset() {
+            pending?.abort();
+            pending = null;
+            metrics.hidden = source.hidden = true;
+            metrics.replaceChildren();
+            source.removeAttribute('href');
+            status.textContent = '';
+        }
+
+        async function read(choice) {
+            const key = choice.dataset.report;
+            if (!Object.hasOwn(sources, key) || (key === 'therapy' && form.dataset.programmes !== '1')) return;
+            const [path, label] = sources[key];
+            reset();
+            active = choice;
+            choices.forEach(item => item.setAttribute('aria-pressed', String(item === active)));
+            const request = pending = new AbortController();
+            const timeout = setTimeout(() => request.abort(), 15000);
+            status.textContent = 'Loading ' + choice.textContent + '…';
+            refresh.setAttribute('aria-disabled', 'true');
+            try {
+                const response = await fetch(form.action, {
+                    method: 'POST', mode: 'same-origin', credentials: 'same-origin', cache: 'no-store', redirect: 'error',
+                    headers: {Accept: 'application/json'},
+                    body: new URLSearchParams({_csrf: csrfToken, quick_report: key}),
+                    signal: request.signal
+                });
+                if (response.status !== 200) throw new Error();
+                const data = await response.json();
+                if (pending !== request) return;
+                if (!data || Object.keys(data).length !== 4 || data.report !== key || data.source !== path
+                    || !text(data.scope, 160) || !Array.isArray(data.metrics) || data.metrics.length < 1
+                    || data.metrics.length > 5 || !data.metrics.every(validMetric)) throw new Error();
+                const cards = data.metrics.map(metric => {
+                    const card = document.createElement('div');
+                    const title = document.createElement('dt');
+                    const count = document.createElement('dd');
+                    title.textContent = metric.label;
+                    count.textContent = metric.value.toLocaleString();
+                    card.append(title, count);
+                    return card;
+                });
+                metrics.replaceChildren(...cards);
+                source.href = path;
+                source.firstElementChild.textContent = label;
+                metrics.hidden = source.hidden = false;
+                status.textContent = data.scope;
+            } catch {
+                if (pending === request) status.textContent = 'Could not load this report. Refresh to try again.';
+            } finally {
+                clearTimeout(timeout);
+                if (pending === request) {
+                    pending = null;
+                    refresh.removeAttribute('aria-disabled');
+                }
+            }
+        }
+
+        open.hidden = false;
+        open.addEventListener('click', () => {
+            reports.showModal();
+            read(choices[0]);
+        });
+        choices.forEach(choice => choice.addEventListener('click', () => {
+            if (choice !== active) read(choice);
+        }));
+        refresh.addEventListener('click', () => { if (!pending) read(active); });
+        reports.querySelector('[data-report-close]').addEventListener('click', () => reports.close());
+        reports.addEventListener('close', () => {
+            if (reports.open) return;
+            reset();
+            // A queued close event must not steal focus from the next keyboard action.
+            if (document.activeElement === document.body || reports.contains(document.activeElement)) {
+                open.focus({preventScroll: true});
+            }
+        });
+        window.addEventListener('pagehide', () => {
+            reset();
+            reports.close();
+        });
+    }
+
     const blogEnabled = form.dataset.blog === '1';
     const chat = new window.AgentConversation(form, form.action, csrfToken);
     composer.hidden = false;

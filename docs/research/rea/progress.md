@@ -181,6 +181,7 @@ Native retrieval, execution, sessions, observability and recovery.
 
 ## Scope reviews and updates
 
+- 2026-12-22 · `128-owner-reports` — Expose four fixed registry-backed numeric reads to authenticated owners through the existing admin agent POST. Align support counts with the inbox. Test actual routing and denial in owner-report-routes.cjs and the browser dialog in agent-workspace.cjs. No transport expansion, new model capability or provider reliability claim.
 - 2026-12-22 · `245-public-journeys` — Add a native public service list and catalogue facts from published campaigns, matched to programme details and the enquiry. Improve navigation, fee discovery and reading order. Validate published and disabled states in tests/browser/public-reading.cjs. No changes to payment or booking writes.
 - 2026-12-22 · `245-customer-access` — Shared profile-coloured account artwork and navigation, customer-only therapy access, password visibility and matching registration/reset validation. Browser checks in customer-pages.cjs and programme-auth.cjs cover synthetic sign-in, returns, account isolation and receipts. No change to payment execution or existing login credentials.
 - 2026-12-22 · `245-owner-settings` — Focus Integrations and Settings by task, preserve credentials and shared form validation, and expose profile groups without scripting. Verify through tests/browser/owner-focus.cjs with real templates and isolated data. No new stored fields or merchant settlement claim.

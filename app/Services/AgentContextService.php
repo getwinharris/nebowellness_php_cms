@@ -32,7 +32,7 @@ final class AgentContextService {
             $shopEnabled ? $this->store->read('products') : [],
             count($this->store->read('consultants')),
             count($this->store->read('appointments')),
-            count(array_filter($this->store->read('support_tickets'),static fn(array $row):bool=>trim((string)($row['message']??''))!==''))
+            count((new SupportTicketService($this->store))->inbox())
         );
     }
 
