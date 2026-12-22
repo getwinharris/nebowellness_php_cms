@@ -121,7 +121,7 @@ if (parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) === '/' && preg_matc
     data-pixel="<?= e($__measurement['pixel']) ?>" data-page="<?= e($__measurement['page']) ?>"></script>
 <?php endif; ?>
 </head>
-<body>
+<body id="top">
 <a class="skip-content" href="#main-content">Skip to content</a>
 <?php $currentPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/'; ?>
 <?php $_SESSION['csrf_token'] ??= bin2hex(random_bytes(16)); ?>
@@ -327,16 +327,23 @@ $__handoff = (new \App\Services\ClinicContactService())->supportHandoff();
                 <h2><?= e($__profile['name']) ?></h2>
                 <?php if ($__profile['footer_description']!==''): ?><p class="footer-desc"><?= e($__profile['footer_description']) ?></p><?php endif; ?>
             </div>
-            <a class="footer-contact__action" href="/contact#contact-form">Contact us <span class="action-arrow" aria-hidden="true"></span></a>
+            <div class="footer-actions">
+                <a class="footer-contact__action" href="/contact#contact-form">Contact us <span class="action-arrow" aria-hidden="true"></span></a>
+                <a class="footer-top-link" href="#top" aria-label="Back to top" title="Back to top"><?php $careIcon='up'; require __DIR__.'/../partials/care-icon.php'; ?></a>
+            </div>
         </div>
         <div class="footer-grid">
             <?php if ($__profile['instagram_url']!==''||$__profile['facebook_url']!==''||$__profile['youtube_url']!==''): ?>
             <div>
                 <h3 class="footer-heading">Follow <?= e($__profile['short_name']) ?></h3>
-                <div class="footer-social" aria-label="<?= e($__profile['short_name']) ?> social channels">
-                    <?php if ($__profile['instagram_url']!==''): ?><a href="<?= e($__profile['instagram_url']) ?>" target="_blank" rel="noopener noreferrer">Instagram <span class="action-arrow" aria-hidden="true"></span></a><?php endif; ?>
-                    <?php if ($__profile['facebook_url']!==''): ?><a href="<?= e($__profile['facebook_url']) ?>" target="_blank" rel="noopener noreferrer">Facebook <span class="action-arrow" aria-hidden="true"></span></a><?php endif; ?>
-                    <?php if ($__profile['youtube_url']!==''): ?><a href="<?= e($__profile['youtube_url']) ?>" target="_blank" rel="noopener noreferrer">YouTube <span class="action-arrow" aria-hidden="true"></span></a><?php endif; ?>
+                <div class="footer-social" role="group" aria-label="<?= e($__profile['short_name']) ?> social channels">
+                    <?php foreach (['instagram'=>'Instagram','facebook'=>'Facebook','youtube'=>'YouTube'] as $careIcon=>$channel):
+                        $channelUrl = $__profile[$careIcon.'_url'];
+                        if ($channelUrl === '') continue; ?>
+                        <a href="<?= e($channelUrl) ?>" aria-label="<?= e($channel) ?>" title="<?= e($channel) ?>" target="_blank" rel="noopener noreferrer">
+                            <?php require __DIR__.'/../partials/care-icon.php'; ?>
+                        </a>
+                    <?php endforeach; ?>
                 </div>
             </div>
             <?php endif; ?>
@@ -364,9 +371,9 @@ $__handoff = (new \App\Services\ClinicContactService())->supportHandoff();
             <div class="footer-details">
                 <h3 class="footer-heading">Get in touch</h3>
                 <ul class="footer-links">
-                    <?php foreach (($__clinicChannels['phones']??[]) as $number): ?><li><a href="tel:<?= e($number) ?>"><?= e($number) ?></a></li><?php endforeach; ?>
-                    <?php if ($__profile['public_email']!==''): ?><li><a href="mailto:<?= e($__profile['public_email']) ?>"><?= e($__profile['public_email']) ?></a></li><?php endif; ?>
-                    <?php if ($__profile['address']!==''): ?><li><?= e($__profile['address']) ?></li><?php endif; ?>
+                    <?php foreach (($__clinicChannels['phones']??[]) as $number): ?><li><?php $careIcon='phone'; require __DIR__.'/../partials/care-icon.php'; ?><a href="tel:<?= e($number) ?>"><?= e($number) ?></a></li><?php endforeach; ?>
+                    <?php if ($__profile['public_email']!==''): ?><li><?php $careIcon='mail'; require __DIR__.'/../partials/care-icon.php'; ?><a href="mailto:<?= e($__profile['public_email']) ?>"><?= e($__profile['public_email']) ?></a></li><?php endif; ?>
+                    <?php if ($__profile['address']!==''): ?><li><?php $careIcon='pin'; require __DIR__.'/../partials/care-icon.php'; ?><span><?= e($__profile['address']) ?></span></li><?php endif; ?>
                 </ul>
             </div>
             <?php endif; ?>

@@ -24,10 +24,25 @@ if ($path === '/contact') {
     }
     class_alias(ReadingFeeStore::class, App\Services\DatabaseService::class);
 }
-(new ReflectionProperty(App\Services\SettingsService::class, 'cache'))->setValue(null, [
+$settings = [
     'module_blog'=>$path === '/blog/disabled' ? '0' : '1',
     'id'=>'app_settings', 'clinic_phones'=>['+12025550123'], 'clinic_whatsapp'=>[],
-]);
+];
+if (in_array($path, ['/support', '/blog/missing'], true)) {
+    // Exercise published channels even when the source export has no reference identity.
+    $profile = [
+        'name'=>'Fixture Studio', 'short_name'=>'Studio', 'admin_name'=>'Studio staff',
+        'organization_type'=>'Organization', 'youtube_url'=>'https://www.youtube.com/@fixture-studio',
+    ];
+    if ($path === '/support') {
+        $profile['instagram_url'] = 'https://www.instagram.com/fixture_studio/';
+        $profile['facebook_url'] = 'https://www.facebook.com/fixture.studio';
+    }
+    $profile += array_fill_keys(array_keys(App\Services\SiteProfileService::FIELDS), '');
+    $settings['site_profile'] = App\Services\SiteProfileService::transition($settings, 'save_draft', $profile);
+    $settings['site_profile'] = App\Services\SiteProfileService::transition($settings, 'publish');
+}
+(new ReflectionProperty(App\Services\SettingsService::class, 'cache'))->setValue(null, $settings);
 if (in_array($path, ['/privacy', '/terms', '/ai-assistants', '/about'], true)) {
     (new App\Router(require app_path('app/routes.php')))->dispatch('GET', $path);
     exit;
