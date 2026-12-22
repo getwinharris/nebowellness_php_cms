@@ -7,15 +7,16 @@ const {chromium} = require('playwright');
 
 const root = path.resolve(__dirname, '../..');
 const origin = 'https://reading.test';
-const profiles = ['Amina Vale', 'Bill Lake', 'Casey Moss', 'Dev Snow', 'Emi North', 'Fran Stone'].map((name, i) => ({
+const fullTeam = ['Amina Vale', 'Bill Lake', 'Casey Moss', 'Dev Snow', 'Emi North', 'Fran Stone'].map((name, i) => ({
     name: 'Dr ' + name, speciality: 'Practice ' + (i + 1), credentials: 'Credential ' + i,
     registration_number: i === 5 ? 'EXAMPLE-123' : '',
     description: i === 3 ? 'An intentionally longer biography for the fourth practitioner. '.repeat(3) : 'Biography ' + i,
     photo_url: i === 2 ? '/assets/default-male.webp' : i === 4 ? '' : '/fixture-' + i + '.svg',
 }));
 
-// Reuse the fixture's isolated configuration, then render the actual layout with a six-person team.
-const html = execFileSync('php', ['-r', `
+// The first row simulates a surviving inventory URL whose image was lost on deployment.
+const smallTeam = [{...fullTeam[0], photo_url:'/assets/images/media/uploads/2026/12/missing-abcdef12.webp'}, fullTeam[1]];
+const render = profiles => execFileSync('php', ['-r', `
     ob_start();
     require 'tests/fixtures/public-reading.php';
     ob_end_clean();
@@ -27,7 +28,10 @@ const html = execFileSync('php', ['-r', `
         BAPX_MYSQL_HOST: '127.0.0.1', BAPX_MYSQL_PORT: '1', BAPX_REMOTE_DB_URL: 'http://127.0.0.1:1/remotedb'},
 });
 
-async function verify(browser, width, js) {
+const teams = [fullTeam, smallTeam.slice(0,1), smallTeam].map(profiles => ({profiles, html:render(profiles)}));
+
+async function verify(browser, width, js, {profiles, html} = teams[0]) {
+    const small = profiles.length <= 2;
     const mobile = width < 744;
     const page = await browser.newPage({viewport:{width,height:844}, javaScriptEnabled:js, hasTouch:mobile,
         serviceWorkers:'block', reducedMotion:'reduce'});
@@ -53,13 +57,14 @@ async function verify(browser, width, js) {
         const controls = page.locator('[data-team-controls]');
         const click = el => mobile ? el.tap() : el.click();
         assert.equal(await portraits.count(), profiles.length);
-        assert.deepEqual(await portraits.locator('.team-slide__initials').allTextContents(), ['CM','EN']);
-        assert.equal(await controls.isVisible(), js);
+        assert.deepEqual(await portraits.locator('.team-slide__initials').allTextContents(), small ? ['AV'] : ['CM','EN']);
+        assert.equal(await controls.isVisible(), js && profiles.length > 1);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         for (const [i,profile] of profiles.entries()) {
             const portrait = portraits.nth(i);
             assert.equal(await portrait.getAttribute('aria-label'), 'View ' + profile.name);
             const image = portrait.locator('img');
-            if ([2,4].includes(i)) assert.equal(await image.count(), 0);
+            if (small ? i === 0 : [2,4].includes(i)) assert.equal(await image.count(), 0);
             else assert.equal(await image.getAttribute('src'), profile.photo_url);
         }
         async function verifyBio(bio, profile) {
@@ -69,11 +74,28 @@ async function verify(browser, width, js) {
             assert.ok((await bio.textContent()).includes(profile.credentials));
             assert.ok((await bio.textContent()).includes(profile.description.trim()));
             assert.equal((await bio.textContent()).includes('EXAMPLE-123'), Boolean(profile.registration_number));
+            assert.ok(await bio.locator('a').isVisible());
             const contact = new URL(await bio.locator('a').getAttribute('href'), origin);
             assert.equal(contact.origin + contact.pathname + contact.hash, origin + '/contact#contact-form');
             assert.equal(contact.searchParams.get('consultant'), profile.name);
         }
-        if (js) {
+        if (js && small) {
+            assert.equal(await rail.locator('.team-slide__media:visible').count(), profiles.length);
+            const current = page.locator('#team-detail .team-slide__body:visible');
+            await verifyBio(current, profiles[0]);
+            assert.ok(await portraits.first().locator('.team-slide__initials').isVisible());
+            if (profiles.length === 2) {
+                for (const direction of ['prev', 'next']) {
+                    for (const index of [1, 0]) {
+                        await click(page.locator(`[data-rail-${direction}=team-rail]`));
+                        await verifyBio(current, profiles[index]);
+                        assert.equal(await portraits.nth(index).getAttribute('aria-pressed'), 'true');
+                        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+                    }
+                }
+                await portraits.last().locator('img').evaluate(img => img.decode());
+            }
+        } else if (js) {
             async function selected(i) {
                 await page.locator(`[data-team-index="${i}"][aria-pressed="true"]`).waitFor();
                 assert.equal(await portraits.and(page.locator('[aria-pressed=true]')).count(), 1);
@@ -176,7 +198,7 @@ async function verify(browser, width, js) {
             for (const [i,profile] of profiles.entries()) await verifyBio(rail.locator('.team-slide__body').nth(i), profile);
         }
         assert.deepEqual(errors, []);
-        console.log('PASS homepage team', width, js ? 'enhanced' : 'without JavaScript');
+        console.log('PASS homepage team', profiles.length, 'profiles', width, js ? 'enhanced' : 'without JavaScript');
     } finally { await page.close(); }
 }
 
@@ -184,6 +206,12 @@ async function verify(browser, width, js) {
     const browser = await chromium.launch({channel:'chrome'});
     try {
         for (const width of [375,390,743,744,1440]) await verify(browser,width,true);
-        for (const width of [375,1440]) await verify(browser,width,false);
+        for (const width of [375,1440]) {
+            await verify(browser,width,false);
+            for (const team of teams.slice(1)) {
+                await verify(browser,width,true,team);
+                await verify(browser,width,false,team);
+            }
+        }
     } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

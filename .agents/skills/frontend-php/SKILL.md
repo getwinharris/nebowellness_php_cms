@@ -161,3 +161,4 @@ with the module on and off, and the unavailable CMS page. Each code field
 must refer to its own status. Keep no-script alternatives usable without
 claiming delivery or skipping verification.
 - Verify the public footer with three, one and zero configured networks. Check the visible icon size, accessible link name, keyboard focus, legal and contact access, and Back to top without scripts. Run `node tests/browser/public-reading.cjs`. For scroll-linked effects compare computed styles at the start, intermediate positions and after reversing. Recheck with reduced motion.
+- Run `node tests/browser/team-showcase.cjs` for the Team selector and missing-image fallback. This suite also runs in the PR smoke group. Verify small team sizes as well as the six-profile navigation cycle.
