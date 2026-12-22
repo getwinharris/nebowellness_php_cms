@@ -25,7 +25,7 @@ category: docs
 - MySQL is the primary runtime data store, accessed through `DatabaseService`.
 - Collection schema lives in `storage/schema/collections.php`. Data is stored in MySQL tables (not JSON files).
 - Business records use the existing hosted remoteDB contract. The serving host uses its existing backing store. Development can use `BAPX_DB_MODE=remote` with an explicitly separate `BAPX_REMOTE_DB_URL`. Never replicate production records locally.
-- Blog posts are file-based: `content/blog/posts/*.md` with YAML frontmatter.
+- `BlogService` uses Markdown with YAML frontmatter. `SiteProfileService::contentPath('blog/posts')` selects the same [installation content](../content/site/README.md) for the editor and CLI readers and writers.
 - Media metadata lives in MySQL `media_files` collection.
 - `AgentContextService` builds safe user-specific context for the support/model assistant.
 
@@ -48,7 +48,8 @@ app/
 assets/
   css/                  Shared stylesheets
 cli/                    bapXcms CLI entry point and helper scripts
-content/blog/posts/     Blog post markdown files
+content/site/blog/posts/ Installation articles and customer guides
+content/blog/posts/      Nebo reference articles and customer guides
 docs/                   Project, module, and deployment docs
 storage/schema/         MySQL schema contract (collections.php)
 views/

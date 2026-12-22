@@ -13,8 +13,7 @@ This repo packages the Nebo Lifestyle Clinic backend and frontend together for s
 Remote MySQL is the only runtime data store. All dynamic data, including users, products, consultants, orders, appointments, reviews, settings, and secrets, lives in MySQL tables and is accessed through `DatabaseService`.
 
 File-based storage is used only for:
-- Blog posts: `content/blog/posts/*.md` with YAML frontmatter
-- Blog categories: `content/blog/categories.yaml`
+- Blog posts and customer guides use `posts/*.md` with YAML frontmatter and an optional `categories.yaml` under the [installation blog directory](../content/site/README.md). `SiteProfileService::contentPath('blog')` selects `content/site/blog` or the reference site's `content/blog`.
 - Media metadata: MySQL `media_files` collection (uploaded via Admin → Media)
 - One-time seeding: JSON files in `storage/data/` synced to MySQL via `bapXcms db sync`
 

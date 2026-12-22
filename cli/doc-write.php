@@ -7,7 +7,9 @@ require $root.'/app/bootstrap.php';
 $blog=new App\Services\BlogService();
 try{
     $existing=$editSlug!==''?$blog->find($editSlug):[];
-    if($existing===null)throw new DomainException('Article not found.');
+    if ($existing === null || ($editSlug !== '' && strtolower((string)($existing['category'] ?? '')) !== 'help')) {
+        throw new DomainException('Customer guide not found. Use write blog for other articles.');
+    }
     $ask=static function(string $label,string $default=''):string{
         $value=readline($label.' ['.$default.']: ');
         if($value===false)throw new RuntimeException('Input cancelled.');

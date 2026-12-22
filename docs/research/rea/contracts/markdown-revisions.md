@@ -64,3 +64,15 @@ editor restores create-only fields when opening a new article after an edit.
 History and new files require same-directory hard links. Verify that the
 hosting account allows PHP `link()` and the private sibling directory before
 relying on writes. An unsupported operation must leave existing bytes intact.
+
+## Installation article commands (#121)
+
+The blog and guide readers must select the same installation as the web
+editor and CLI writers through SiteProfileService::contentPath. Reuse
+BlogService metadata and slug validation. Guide reads use the exact checked
+revision and only the help category. A missing or linked content directory
+must never trigger a fallback to reference articles. These operator commands
+include drafts. The public visibility and revision contracts do not change.
+Run node --test tests/blog-cli-installation.test.cjs with disposable article
+trees to check both origins, matching slugs, draft visibility, guide-only
+writes, linked paths and absent storage.

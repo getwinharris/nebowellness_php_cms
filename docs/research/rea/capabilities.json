@@ -3662,6 +3662,18 @@
         "harness-03"
       ],
       "summary": "Render explicit currencies in Contact, CMS and programme editors. ConsultationFeeService and tests/run.php check named fees on both agent paths. tests/browser/cashfree-settings.cjs campaign exercises price selection and toggles. No settlement or provider reliability claim."
+    },
+    {
+      "id": "121-independent-content-cli",
+      "date": "2026-12-22",
+      "issues": [
+        121
+      ],
+      "components": [
+        "cms-01",
+        "cms-07"
+      ],
+      "summary": "CLI article and customer guide commands resolve installation-owned Markdown through SiteProfileService and BlogService. tests/blog-cli-installation.test.cjs checks same-slug draft isolation, missing directories, linked paths and help-category restrictions without changing publishing permissions."
     }
   ]
 }
