@@ -80,17 +80,28 @@ The synthetic settings and chat scenarios live under `tests/browser/`.
 
 ### Configure the new site
 
-1. Use an authorized, isolated installation of the existing remoteDB contract.
-   Confirm that an owner account and the canonical `settings/app_settings`
-   record are available. Public registration always creates a customer.
-   Schema initialization alone does not create a first owner.
+1. Have the authorized operator prepare an isolated backend with the
+   existing remoteDB contract and [verify first-owner access](docs/deployment-hostinger.md#first-owner-access).
+   Public registration and `dev:user` create customers. Schema initialization
+   alone does not create a first owner. The database status check confirms
+   connectivity only.
 2. Follow [local setup](#local-setup). Use your own URL and connection
    credentials. Keep provider keys in Admin → Integrations. Leave external
    mail, sign-in, tracking and payments unconfigured until their targets and
    consent requirements have been reviewed for this installation.
-3. As the owner, open `/admin/site-profile`, save and preview the draft,
-   then publish it. Set the logo, favicon and palette at `/admin/appearance`.
-   Review contact channels and optional modules in Admin → Settings.
+3. Sign in as the owner and open **Site profile** at `/admin/site-profile`.
+   On a new site with empty settings, choose **Review site modules**.
+   Check which sections should be public, choose **Save Modules**, then
+   **Return to Site profile**. This first save creates `settings/app_settings`.
+   If you expected existing settings, stop and verify the target with the
+   operator. Leave legacy records in place for a reviewed migration.
+   Save and preview your identity draft before publishing. Set the logo,
+   favicon and palette in **Appearance → Brand appearance** and contact channels in **Admin → Settings**.
+   Artwork previews stay local until you save. A new installation displays
+   custom artwork after profile publication. Saving colours updates the site
+   immediately. **Reset colours** keeps the saved logo and browser icon.
+   Re-upload missing files after moving hosts or restore the original files
+   to their saved paths.
 4. Replace reference copy, articles, media, policies, service definitions,
    support knowledge and campaigns before going live. A published site
    profile does not rewrite these files or configure all page content.

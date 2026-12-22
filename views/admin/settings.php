@@ -4,7 +4,7 @@
 </div>
 <div class="admin-card" style="margin-bottom:var(--space-lg);">
     <h2 style="font-size:1rem; margin:0 0 var(--space-sm);">Admin Login</h2>
-    <p style="margin:0 0 var(--space-lg); color:var(--color-text-muted); font-size:0.9rem;">These credentials are loaded from <code>.env</code>. Change them before production use.</p>
+    <p style="margin:0 0 var(--space-lg); color:var(--color-text-muted); font-size:0.9rem;">This form updates the administrator login stored in site settings. It does not change an existing user account.</p>
     <form class="admin-form" method="post" action="/admin/settings/admin-credentials">
         <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
         <div class="admin-form__row">
@@ -116,26 +116,25 @@ catch (\Throwable) { $feeCatalogue=null; }
         <button type="submit" class="btn btn-primary">Save Foundation figure</button>
     </form>
 </div>
-<div class="admin-card">
-    <h2 style="font-size:1rem; margin:0 0 var(--space-sm);">Site Modules</h2>
-    <p style="margin:0 0 var(--space-lg); font-size:0.85rem; color:var(--color-text-muted);">
-        Switching a module off hides its navigation links and home page section, and makes its
-        public pages return 404. Existing data is kept and reappears when you switch it back on.
-    </p>
+<section class="admin-card" id="site-modules" aria-labelledby="modules-heading" tabindex="-1">
+    <h2 id="modules-heading">Site Modules</h2>
+    <?= $__feedback['site-modules'] ?? '' ?>
+    <p>Turning off a module hides its links and home page section. Its public pages become unavailable until you turn it back on. Your content stays saved.</p>
     <form class="admin-form" method="post" action="/admin/settings/save">
         <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
-        <?php $__mods = (new \App\Services\SettingsService())->modules(); ?>
         <?php foreach (\App\Services\SettingsService::MODULES as $__key => $__label): ?>
-            <div class="form-group" style="display:flex; flex-direction:row; align-items:center; justify-content:flex-start; gap:var(--space-sm); margin-bottom:var(--space-sm);">
-                <input type="hidden" name="module_<?= e($__key) ?>" value="0">
-                <input type="checkbox" id="module_<?= e($__key) ?>" name="module_<?= e($__key) ?>" value="1"
-                       style="width:18px; height:18px; flex:0 0 auto; margin:0;" <?= $__mods[$__key] ? 'checked' : '' ?>>
-                <label for="module_<?= e($__key) ?>" style="margin:0; font-weight:600; text-transform:none; letter-spacing:0; cursor:pointer;"><?= e($__label) ?></label>
-            </div>
+            <input type="hidden" name="module_<?= e($__key) ?>" value="0">
+            <label for="module_<?= e($__key) ?>">
+                <input type="checkbox" id="module_<?= e($__key) ?>" name="module_<?= e($__key) ?>" value="1" <?= $__settingsModules[$__key] ? 'checked' : '' ?>>
+                <?= e($__label) ?>
+            </label>
         <?php endforeach; ?>
-        <button type="submit" class="btn btn-primary">Save Modules</button>
+        <div class="admin-card__actions">
+            <button type="submit" class="btn btn-primary">Save Modules</button>
+            <a class="btn btn-outline" href="/admin/site-profile">Return to Site profile</a>
+        </div>
     </form>
-</div>
+</section>
 <?php if ($__settingsModules['shop']): ?><div class="admin-card">
     <h2 style="font-size:1rem; margin:0 0 var(--space-lg);">Shipping Configuration</h2>
     <form class="admin-form" method="post" action="/admin/settings/save">

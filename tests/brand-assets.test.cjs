@@ -20,6 +20,18 @@ function ico(w,h) {
     header.writeUInt32LE(data.length,14);header.writeUInt32LE(22,18);
     return Buffer.concat([header,data]);
 }
+test('palette reset never processes artwork from an older combined form',()=>{
+    const value=php(String.raw`
+        $s=App\Services\BrandAssetService::class;
+        $base=['logo_url'=>'logo.png','favicon_url'=>'icon.png'];
+        $input=['reset_palette'=>'1','favicon_remove'=>'1','logo_remove'=>'1','palette_canvas'=>'#333333'];
+        $files=['logo_file'=>['error'=>UPLOAD_ERR_PARTIAL]];
+        $plan=$s::prepare($base,$input,$files);
+        echo json_encode([$plan['pending'],$plan['patch']===$s::palettePatch($base,['reset_palette'=>'1'])]);
+    `);
+    assert.deepEqual(value,[[],true]);
+});
+
 test('published palette is bounded, partial patches preserve other settings, reset is contrast safe',()=>{
     const result=php(String.raw`
     $s=App\Services\BrandAssetService::class;
@@ -36,6 +48,7 @@ test('published palette is bounded, partial patches preserve other settings, res
     assert.deepEqual(result.patch,{palette_primary:'#123456'});
     assert.deepEqual(result.unchanged,[]);
     assert.ok(result.contrast>=4.5);
+    assert.equal(result.effective.palette_link,result.reset.palette_link);
     assert.equal(result.invalid,true);assert.equal(result.badContrast,true);
     assert.ok(!('clinic_phones' in result.patch));
 });

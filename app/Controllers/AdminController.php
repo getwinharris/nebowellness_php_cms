@@ -329,11 +329,14 @@ final class AdminController extends BaseController {
             $settings[$field] = ((string)$_POST[$field] === '1') ? '1' : '0';
             $changedModules[] = $field;
         }
-        try {$service->savePublic($settings);}
-        catch (\DomainException $error) {$this->flash($error->getMessage(),'error');$this->redirect('/admin/settings');}
-        catch (\Throwable) {$this->flash('Could not save site settings.','error');$this->redirect('/admin/settings');}
-        (new AuditLogService())->record('save','settings','public',['fields'=>array_merge(array_values(array_intersect(['shipping_mode','flat_rate','currency','timezone','gstin'], array_keys($_POST))), $changedModules)]);
-        $this->flash('Settings saved.','success');
+        try {
+            $service->savePublic($settings);
+            try { (new AuditLogService())->record('save','settings','public',['fields'=>array_merge(array_values(array_intersect(['shipping_mode','flat_rate','currency','timezone','gstin'], array_keys($_POST))), $changedModules)]); }
+            catch (\Throwable) { error_log('Settings audit unavailable after confirmed save'); }
+            $this->flash($changedModules ? 'Site modules saved.' : 'Settings saved.','success');
+        } catch (\DomainException $error) {$this->flash($error->getMessage(),'error');}
+        catch (\Throwable) {$this->flash('Could not save site settings.','error');}
+        if ($changedModules) $this->redirectToSection('/admin/settings','site-modules');
         $this->redirect('/admin/settings');
     }
     public function saveAdminCredentials(): void{
@@ -666,10 +669,20 @@ final class AdminController extends BaseController {
     }
 
     public function siteProfile(): void{
-        $error='';$editor=null;
-        try {$editor=(new \App\Services\SiteProfileService())->editor();}
+        $error='';$editor=null;$needsSetup=false;
+        try {
+            // An unavailable read or a legacy row must never look like an empty installation.
+            $settings=(new SettingsService())->strictPublic();
+            // Test mode short-circuits DatabaseService::read without checking storage.
+            $needsSetup=$settings===[] && getenv('BAPX_TEST_MODE')!=='1';
+            if (!$needsSetup) $editor=(new \App\Services\SiteProfileService())->editor();
+        }
         catch (\DomainException | \InvalidArgumentException $e) {$error=$e->getMessage();}
         catch (\Throwable) {$error='Site profile settings are unavailable. Reload before editing.';}
+        if ($needsSetup) {
+            $this->render('admin/site-profile',['pageTitle'=>'Site profile','needsSetup'=>true]);
+            return;
+        }
         $navigationEditor=null;
         $navigationError='';
         try { $navigationEditor=(new \App\Services\SiteNavigationService())->editor(); }
@@ -755,7 +768,7 @@ final class AdminController extends BaseController {
         try {$s=$service->appearanceRecord();$revision=ResourceService::revision($s);}
         catch (\DomainException $error) {$s=$service->public();$appearanceError=$error->getMessage();}
         catch (\Throwable) {$s=$service->public();$appearanceError='Site settings are unavailable. Reload before editing.';}
-        $this->render('admin/appearance',['pageTitle'=>'Logo & Favicon','logo_url'=>$s['logo_url']??'','favicon_url'=>$s['favicon_url']??'','appearance_revision'=>$revision,'appearance_error'=>$appearanceError]+\App\Services\BrandAssetService::effectivePalette($s));
+        $this->render('admin/appearance',['pageTitle'=>'Brand appearance','logo_url'=>$s['logo_url']??'','favicon_url'=>$s['favicon_url']??'','appearance_revision'=>$revision,'appearance_error'=>$appearanceError]+\App\Services\BrandAssetService::effectivePalette($s));
     }
     public function saveAppearance(): void{
         $service=new SettingsService();
@@ -770,7 +783,7 @@ final class AdminController extends BaseController {
             $store=new \App\Services\DatabaseService();
             foreach ($created as $url) $store->upsert('media_files',\App\Services\BrandAssetService::mediaRecord($url));
             $service->saveAppearancePatch($patch,$revision);
-            $this->flash($patch===[]?'No appearance changes.':'Appearance saved.','success');
+            $this->flash(isset($_POST['reset_palette'])?'Colours reset. Saved artwork is unchanged.':($patch===[]?'No appearance changes.':'Appearance saved.'),'success');
         } catch (\InvalidArgumentException | \DomainException $error) {
             $this->flash($error->getMessage(),'error');
             $this->redirect('/admin/appearance');

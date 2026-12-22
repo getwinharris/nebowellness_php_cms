@@ -1518,6 +1518,7 @@ concepts:
     services:
       - "SettingsService"
       - "BrandAssetService"
+      - "SiteProfileService"
       - "AuthService"
     view: "admin/appearance"
   - id: "route:get__admin_appointments"

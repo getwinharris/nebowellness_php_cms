@@ -76,7 +76,9 @@ $__palette_semantic = [
     '--color-text-primary' => ['set' => $__palette['palette_text'], 'alias' => '--color-ink'],
     '--color-link' => ['set' => $__palette['palette_link'], 'alias' => ''],
 ];
-$__palette_css = ':root{';
+// Keep palette-backed actions legible even when a new brand uses a pale primary.
+$__primaryInk = \App\Services\BrandAssetService::contrast($__palette['palette_primary'], '#FFFFFF') >= 4.5 ? '#FFFFFF' : '#000000';
+$__palette_css = ':root{--primary-ink:'.$__primaryInk.';';
 foreach ($__palette_semantic as $__n => $__c) {
     $__v = $__c['set'];
     $__palette_css .= $__n . ':' . e($__v) . ';';

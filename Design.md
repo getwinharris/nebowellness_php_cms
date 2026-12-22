@@ -620,3 +620,16 @@ Show the saved checkout environment and both credential states above the
 replacement fields. Text conveys the state without relying on colour or icons.
 Keep connection checks beside the saved pair. On small screens the three
 states stack in reading order. Private values never appear in the markup.
+
+## Brand appearance and initial setup
+
+On a new installation, Site Profile links the owner to Site Modules only
+after an empty settings read. Keep feedback and the return action beside
+the module switches. Make each switch label a 44 px target.
+
+Display logo and browser icon previews beside their file controls. Stack them
+on narrow screens. Label every swatch and show the selected hex value, text
+and link contrast and sample action against the chosen background. Keep
+the colour reset separate from the artwork save. Palette-backed primary
+buttons use a foreground with at least 4.5:1 contrast. If custom artwork
+is missing, preserve a readable home link and omit unavailable metadata.

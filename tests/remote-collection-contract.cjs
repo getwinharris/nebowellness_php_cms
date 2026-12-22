@@ -102,6 +102,37 @@ test('existing remoteDB client reads and patches canonical collections without a
         await new Promise(r=>server.listen(0,'127.0.0.1',r));
         const env={BAPX_REMOTE_DB_URL:'http://127.0.0.1:'+server.address().port+'/remotedb'};
         const run=(code,args=[])=>php(code,args,env);
+        // Exercise the owner view before any record exists. Reading the page must never provision it.
+        const profileSetup=()=>run(String.raw`
+            $_SERVER['REQUEST_METHOD']='GET';$_SERVER['REQUEST_URI']='/admin/site-profile';
+            $_SESSION['user']=['role'=>'admin','sub'=>'fixture-owner'];
+            ob_start();(new App\Controllers\AdminController())->siteProfile();$page=ob_get_clean();
+            echo json_encode(['setup'=>str_contains($page,'href="/admin/settings#site-modules"'),
+                'editor'=>str_contains($page,'name="profile_action"')],JSON_THROW_ON_ERROR);
+        `);
+        const original=JSON.parse(await readFile(file,'utf8'));
+        const writeSettings=settings=>writeFile(file,JSON.stringify({...original,settings}),{mode:0o600});
+        await writeSettings({});
+        assert.deepEqual(await profileSetup(),{setup:true,editor:false});
+        for(const failure of ['unavailable','malformed','bad-row']){
+            mode=failure;
+            assert.deepEqual(await profileSetup(),{setup:false,editor:false},failure);
+        }
+        mode='normal';
+        assert.deepEqual(JSON.parse(await readFile(file,'utf8')).settings,{});
+        await writeSettings({legacy:{id:'legacy',module_blog:'0'}});
+        assert.deepEqual(await profileSetup(),{setup:false,editor:false});
+        assert.equal(await run(String.raw`
+            try {(new App\Services\SettingsService())->savePublic(['module_blog'=>'1']);echo 'false';}
+            catch (DomainException) {echo 'true';}
+        `),true);
+        assert.deepEqual(JSON.parse(await readFile(file,'utf8')).settings,{legacy:{id:'legacy',module_blog:'0'}});
+        await writeSettings({});
+        await run(String.raw`(new App\Services\SettingsService())->savePublic(['module_blog'=>'0','module_campaigns'=>'1']);echo 'true';`);
+        assert.deepEqual(JSON.parse(await readFile(file,'utf8')).settings,
+            {app_settings:{id:'app_settings',module_blog:'0',module_campaigns:'1'}});
+        assert.deepEqual(await profileSetup(),{setup:false,editor:true});
+        await writeSettings(original.settings);
         const result=await run([
             '$db=new App\\Services\\DatabaseService();',
             '$before=$db->find("settings","app_settings");$rev=App\\Services\\ResourceService::revision($before);',

@@ -271,6 +271,7 @@
             "services": [
                 "SettingsService",
                 "BrandAssetService",
+                "SiteProfileService",
                 "AuthService"
             ]
         },

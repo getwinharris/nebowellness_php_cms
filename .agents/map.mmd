@@ -914,6 +914,7 @@ flowchart LR
   route_get_admin_appearance --> controller_admincontroller
   controller_admincontroller --> service_settingsservice
   controller_admincontroller --> service_brandassetservice
+  controller_admincontroller --> service_siteprofileservice
   controller_admincontroller --> service_authservice
   controller_admincontroller -. renders .-> view_admin_appearance
   route_post_admin_appearance_save --> controller_admincontroller

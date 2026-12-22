@@ -117,8 +117,22 @@ final class SiteProfileService
         $state=self::transition($record,$action,$input);
         $this->settings->saveSiteProfileState($state,$revision);
     }
-    private static function imagePath(mixed $value): string {
-        return is_string($value)&&preg_match('~^/assets/images/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+\.(?:png|jpe?g|ico|svg|webp|gif)$~iD',$value)?$value:'';
+    /** Check the installation's local artwork without changing stored Appearance settings. */
+    public static function imagePath(mixed $value): string {
+        if (!is_string($value)||!preg_match('~^/assets/images/((?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+\.(?:png|jpe?g|ico|svg|webp|gif))$~iD',$value,$match)) return '';
+        if (!self::referenceEnabled() && in_array(strtolower($value),[
+            '/assets/images/nebo-official-logo.jpg','/assets/images/nebo-symbol.png',
+        ],true)) return '';
+
+        $root=realpath(app_path('assets/images'));
+        if ($root===false) return '';
+        $file=$root.'/'.$match[1];
+        // A copied settings row can outlive the upload. Ignore symlinks and files that
+        // only a privileged process can read, even when running verification as root.
+        if (realpath($file)!==$file || !is_file($file) || !is_readable($file)
+            || !(@fileperms($file)&0444) || !@filesize($file)) return '';
+        if (BrandAssetService::isManagedUrl($value) && @getimagesize($file)===false) return '';
+        return $value;
     }
     public static function resolve(array $settings): array {
         try {
@@ -142,12 +156,6 @@ final class SiteProfileService
             // Never resurrect known stale artwork from the retired deployment copy.
             if (str_contains(strtolower($logo),'logo-small.jpeg')||str_contains(strtolower($logo),'sripanchami')||str_contains($logo,'nebo-symbol.')) $logo='';
             if (str_contains(strtolower($favicon),'sps-')||str_contains(strtolower($favicon),'sripanchami')) $favicon='';
-            // Old installation snapshots can contain the bundled reference artwork explicitly.
-            if (!self::referenceEnabled()) {
-                $referenceArt = ['/assets/images/nebo-official-logo.jpg', '/assets/images/nebo-symbol.png'];
-                if (in_array(strtolower($logo), $referenceArt, true)) $logo = '';
-                if (in_array(strtolower($favicon), $referenceArt, true)) $favicon = '';
-            }
             if ($mode==='reference') {
                 if ($logo==='') $logo='/assets/images/nebo-official-logo.jpg';
                 if ($favicon==='') $favicon='/assets/images/nebo-symbol.png';

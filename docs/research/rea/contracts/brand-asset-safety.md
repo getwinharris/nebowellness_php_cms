@@ -39,3 +39,28 @@ media provenance, archive protection and concurrent settings patches.
 The integration suite runs in CI with a test-only local database. Neither
 fixture is production owner acceptance; a complete configurable site-profile
 editor is still pending.
+
+## Independent site setup and appearance
+
+For #121 and #125, the native rea-blueprint adaptation follows the pinned
+wp-admin/includes/schema.php initialization and wp-admin/options-general.php
+settings separation. Use the existing authenticated owner and explicit
+Site Modules save. A successful read with no settings offers a link from
+Site Profile. Preserve legacy rows and fail closed for unavailable storage.
+The first owner remains a hosting prerequisite. The module form uses its
+existing permission, CSRF, update and audit path. It creates no account.
+
+The Appearance form sends a revision and bounded uploads. Local previews
+hold temporary object URLs in the browser. Colour reset uses a second form.
+BrandAssetService::prepare ignores any file or removal field on a reset,
+including older combined submissions. Neither action deletes artwork.
+SiteProfileService::imagePath suppresses unavailable files without a write.
+Public displays fall back to the installation name or existing reference
+defaults. Restoring the file restores the saved selection. Only a published
+identity displays custom artwork on an independent host. Colours take effect
+on save. The foreground for primary buttons uses black or white for contrast.
+
+Check the real-transport loopback in tests/remote-collection-contract.cjs,
+tests/site-profile.test.cjs, tests/brand-assets.test.cjs and the isolated
+tests/browser/appearance.cjs. Confirm successful publication separately
+before enabling public access on a new host.

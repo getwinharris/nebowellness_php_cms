@@ -1,3 +1,11 @@
+<?php if (!empty($needsSetup)): ?>
+<section class="admin-card" aria-labelledby="setup-heading">
+    <h2 id="setup-heading">Set up your site</h2>
+    <p>This site has no saved settings. Choose which modules to show, select <strong>Save Modules</strong>, then return to Site profile to add your business details.</p>
+    <p>If you expected existing settings, ask your hosting administrator to check the database connection before saving.</p>
+    <a class="btn btn-primary" href="/admin/settings#site-modules">Review site modules</a>
+</section>
+<?php return; endif; ?>
 <div class="admin-card">
     <h2>Site identity</h2>
     <?php if (is_array($navigationEditor ?? null) || !empty($navigationError)): ?>
