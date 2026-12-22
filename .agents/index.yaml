@@ -872,16 +872,15 @@ concepts:
   - id: "image:assets/images/editorial/nebo-workplace-sound-bath.webp"
     type: "image"
     title: "nebo-workplace-sound-bath.webp"
-    description: "Image referenced by 1 project resource(s)."
+    description: "Image with no static repository reference detected."
     resource: "assets/images/editorial/nebo-workplace-sound-bath.webp"
     tags:
       - "image"
-      - "used"
+      - "unreferenced"
     filename: "nebo-workplace-sound-bath.webp"
     mime: "image/webp"
-    usage_count: 1
-    used_in:
-      - "views/public/home.php"
+    usage_count: 0
+    used_in: []
   - id: "image:assets/images/editorial/nebo-workplace-sound-healing.webp"
     type: "image"
     title: "nebo-workplace-sound-healing.webp"

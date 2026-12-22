@@ -1,5 +1,20 @@
 <?php
-$careIconMarkup = match ($careIcon ?? '') {
+// Programmes can share a filter and palette while representing different services.
+$iconKey = $careIcon ?? '';
+if ($iconKey === 'program-cover') {
+    $iconKey = match ($program['area'] ?? '') {
+        'gut' => 'gut-restoration',
+        'metabolic' => 'metabolic-reset',
+        'fertility' => ($program['slug'] ?? '') === 'maternal-vitality' ? 'parent-child' : 'sprout',
+        'lifestyle' => 'habits',
+        default => 'focus',
+    };
+}
+$careIconMarkup = match ($iconKey) {
+    'gut-restoration' => '<path d="M9 2v5a3 3 0 0 1-3 3 3 3 0 0 0-3 3v4a4 4 0 0 0 4 4h9a5 5 0 0 0 5-5v-6a5 5 0 0 0-5-5 3 3 0 0 1-3-3"/><path d="M7 17h8a2 2 0 0 0 0-4h-4a2 2 0 0 1 0-4h5"/>',
+    'metabolic-reset' => '<path d="M20 8a9 9 0 1 0 .5 7M20 3v5h-5"/><path d="m13 6-5 7h4l-1 5 5-7h-4z"/>',
+    'sprout' => '<path d="M12 21v-7c0-6 3-10 10-10 0 6-4 10-10 10ZM12 17C5 17 2 13 2 8c6 0 10 3 10 9ZM6 21h12"/>',
+    'parent-child' => '<circle cx="9" cy="5.5" r="3"/><circle cx="16" cy="12" r="2.5"/><path d="M4 21v-6a5 5 0 0 1 7-4.6M8 14c1 5 9 8 13 1M12 21h4a5 5 0 0 0 5-5v-1"/>',
     'digestive' => '<path d="M10 3v5c0 1.3-.8 2.2-2.1 2.2-2 0-3.9 1.8-3.9 4.7C4 18.3 7.2 21 11 21c5.8 0 9-4 9-8.5 0-4.1-2.5-7-5-7-1.5 0-2.2.9-2.2 2.2V3"/><path d="M8 15c1.5 2 3.7 2.7 6.2 1.3"/>',
     'metabolic' => '<circle cx="12" cy="12" r="9.5"/><path d="M4 12h4l2.1-5 3.7 10 2.1-5H20"/>',
     'habits' => '<path d="M20.5 10a8.6 8.6 0 0 0-15.6-3L3 10m0-5v5h5m-4.5 4a8.6 8.6 0 0 0 15.6 3L21 14m0 5v-5h-5"/><path d="m9 12 2 2 4-4"/>',

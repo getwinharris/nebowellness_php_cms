@@ -3169,6 +3169,19 @@
         "harness-10"
       ],
       "summary": "Separate the PHP session format for new file-backed conversations so a pre-file rollback cannot rearchive their messages in remoteDB. Preserve active v1 identity. Audit the actual removal count and completion flag after a partially failed owner cleanup. Synthetic route coverage includes authorization, confirmation, CSRF, interruption and retry. No coverage promotion, remote deletion or claim of hosted acceptance."
+    },
+    {
+      "id": "197-198-programme-workplace-visuals",
+      "date": "2026-12-22",
+      "issues": [
+        197,
+        198,
+        101
+      ],
+      "components": [
+        "service-01"
+      ],
+      "summary": "Apply rea-wp-patterns to existing public home programme artwork and Workplace wellness. views/partials/care-icon.php uses the service area and published slug without changing persisted data. tests/run.php verifies distinct icons, fallback and two remaining figures. Synthetic browser checks cover 375, 390, 743, 744 and desktop. No coverage change or owner content migration."
     }
   ]
 }
