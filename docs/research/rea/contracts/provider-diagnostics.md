@@ -60,6 +60,25 @@ A synthetic tool challenge proves that isolated transport/continuation contract,
 not actual permissions/retrieval/business facts on either live agent surface.
 Provider outage does not establish unsupported model capability.
 
+## Chat acceptance and routing (#82, completion-03, harness-09)
+
+A diagnostic challenge and an ordinary chat answer have different acceptance
+criteria. Chat routes supply their final-answer checks to the shared client.
+Each model exchange is checked before the existing three-failure transition,
+including the single alternate attempt. A rejected answer increments the
+active model's counter even if transport returned HTTP 200. Keep the trace
+status, attach only a fixed rejection category and clear prior tool evidence
+on a switch. Direct greetings can pass without a lookup. A current programme
+question needs observed evidence belonging to the same exchange.
+
+The route fixture in `tests/agent-failover.test.cjs` runs both controllers
+against an in-memory routing collection and a loopback provider. Verify
+the first two failures, switching in both directions, fresh evidence on a
+retry, discarded earlier sources, wrong retrieved facts, a truncated final
+answer, a transient retry counted once and unchanged compatible routing.
+The checks exercise the application policy. They cannot determine the
+cause of an individual hosted 503 without the matching operational trace.
+
 ## Acceptance
 
 - tests/ai-probe.test.cjs reproduces the old false success on HTTP 200 wrong

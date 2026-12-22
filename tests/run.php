@@ -1408,8 +1408,8 @@ $tests['agent replies never expose the model reasoning scaffold'] = function ():
     // Both agents must share this one implementation.
     assertTrue(str_contains(file_get_contents(app_path('app/Services/SupportBotService.php')), 'AiReplyCleaner'),
         'Support bot should delegate to the shared cleaner');
-    assertTrue(str_contains(file_get_contents(app_path('app/Controllers/AdminController.php')), 'AiReplyCleaner'),
-        'Admin agent should delegate to the shared cleaner');
+    assertTrue(str_contains(file_get_contents(app_path('app/Controllers/AdminController.php')), 'SupportBotService::verifiedReply('),
+        'Admin chat should use the same cleaned-answer and evidence checks as Support before recording success');
 };
 
 $tests['a paying customer lands on their order and a failure explains itself'] = function (): void {
@@ -1854,6 +1854,10 @@ $tests['ticket tracking isolates owners and traces exclude chat content'] = func
     assertSame('unusable_response', $steps[2]['outcome'], 'An unusable HTTP 200 counts as a failed attempt');
     assertTrue(\App\Services\AgentRunTrace::providerFailed($steps[2]['outcome']), 'Unusable responses appear in failure filters');
     assertSame('http_ok', $steps[3]['outcome'], 'A usable retry remains successful');
+    $trace->markProviderResponseUnusable('private user content');
+    assertTrue(!isset($trace->metadata()['steps'][3]['reason']), 'Only fixed rejection codes can enter the audit');
+    assertSame('Unusable response', \App\Services\AgentRunTrace::rejectionLabel('private user content'), 'Dashboard ignores unknown stored reasons');
+    assertSame('Unusable response', \App\Services\AgentRunTrace::rejectionLabel(['invalid']), 'Malformed reasons cannot break the dashboard');
 
 };
 

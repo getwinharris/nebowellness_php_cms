@@ -153,7 +153,7 @@ final class AuditLogService {
             'http_error' => $status >= 100 && $status < 600 ? 'HTTP ' . $status : 'HTTP error',
             'timeout' => 'Timeout',
             'transport_error' => 'Transport error',
-            'unusable_response' => 'Unusable response',
+            'unusable_response' => AgentRunTrace::rejectionLabel($step['reason'] ?? null),
         };
         $row['failure_types'][$reason] = ($row['failure_types'][$reason] ?? 0) + 1;
     }

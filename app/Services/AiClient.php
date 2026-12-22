@@ -166,11 +166,20 @@ final class AiClient
         int $maxTokens = 1024,
         float $temperature = 0.3,
         int $maxRounds = 4,
-        bool $requireTool = true
+        bool $requireTool = true,
+        ?callable $verifyAnswer = null
     ): string {
         $maxRounds=max(1,min(4,$maxRounds));
         $config = $this->secrets->getModelConfig();
-        if (($config['provider'] ?? '') === 'openai') return $this->completeChatWithTools($config,$prompt,$tools,$maxTokens,$maxRounds,$requireTool);
+        // Evaluate the same cleaned answer that the surface will show, while this
+        // exchange still owns its evidence and before recording routing success.
+        $verify = static function(string $answer) use ($verifyAnswer): string {
+            if ($verifyAnswer === null || self::isError($answer) || trim($answer) === '') return $answer;
+            return $verifyAnswer($answer) ?? 'AI request failed: answer verification failed.';
+        };
+        if (($config['provider'] ?? '') === 'openai') {
+            return $verify($this->completeChatWithTools($config,$prompt,$tools,$maxTokens,$maxRounds,$requireTool));
+        }
         if (($config['provider'] ?? '') !== 'google') return 'AI request failed: native tools are not implemented for this provider.';
 
 
@@ -183,14 +192,10 @@ final class AiClient
         catch (\Throwable) { return 'AI request failed: model routing state is unavailable. Run the database schema initializer and try again.'; }
         $this->lastModel = $model;
         $startedAt = microtime(true);
-        $answer = $this->completeGoogleWithTools($config, $model, $prompt, $tools, $maxTokens, $temperature, $maxRounds, 20, $requireTool);
-        return $this->routeGoogleResult(
-            $configuredModel,
-            $model,
-            $answer,
-            fn(string $next, int $timeout): string => $this->completeGoogleWithTools($config, $next, $prompt, $tools, $maxTokens, $temperature, $maxRounds, $timeout, $requireTool),
-            $startedAt
-        );
+        $attempt = fn(string $target, int $timeout): string => $verify($this->completeGoogleWithTools(
+            $config, $target, $prompt, $tools, $maxTokens, $temperature, $maxRounds, $timeout, $requireTool
+        ));
+        return $this->routeGoogleResult($configuredModel, $model, $attempt($model, 20), $attempt, $startedAt);
     }
 
     private function completeGoogleWithTools(
@@ -248,14 +253,18 @@ final class AiClient
             $calls=[];
             foreach ($parts as $part) if (isset($part->functionCall)) $calls[]=$part->functionCall;
             if (!$calls) {
-                if ((!$hasSuccessfulTool && ($requireTool || $callsUsed>0)) || ($candidate->finishReason??($requireComplete?'':'STOP'))!=='STOP') {
-                    $this->trace?->markProviderResponseUnusable(); return 'AI request failed: no completed native tool answer.';
+                $finish = $candidate->finishReason ?? ($requireComplete ? '' : 'STOP');
+                if ($finish !== 'STOP' || (!$hasSuccessfulTool && ($requireTool || $callsUsed>0))) {
+                    $this->trace?->markProviderResponseUnusable(match ($finish) {
+                        'MAX_TOKENS' => 'token_limit', 'STOP' => 'no_successful_tool', default => 'incomplete',
+                    });
+                    return 'AI request failed: no completed native tool answer.';
                 }
                 $visible=json_decode(json_encode($parts,JSON_THROW_ON_ERROR),true);
                 return $this->traceProviderAnswer(self::answerFromParts($visible));
             }
             if ($callsUsed+count($calls)>8 || $round+1 >= $maxRounds) {
-                $this->trace?->markProviderResponseUnusable(); return 'AI request failed: tool execution budget exhausted.';
+                $this->trace?->markProviderResponseUnusable('tool_budget'); return 'AI request failed: tool execution budget exhausted.';
             }
             // Preserve all returned parts and metadata in the same model turn.
             $contents[] = ['role' => 'model', 'parts' => $parts];
@@ -313,16 +322,24 @@ final class AiClient
             $choice=$result['choices'][0]??[];
             $message=$choice['message']??[];
             $calls=$message['tool_calls']??[];
-            if (!is_array($calls)) return 'AI request failed: malformed tool calls.';
+            if (!is_array($calls)) {
+                $this->trace?->markProviderResponseUnusable();
+                return 'AI request failed: malformed tool calls.';
+            }
             if (!$calls) {
-                if ((!$success && ($requireTool || $callsUsed>0)) || ($choice['finish_reason']??($requireComplete?'':'stop'))!=='stop' || !empty($message['refusal'])) {
-                    $this->trace?->markProviderResponseUnusable(); return 'AI request failed: no valid completed tool-grounded response.';
+                $finish = $choice['finish_reason'] ?? ($requireComplete ? '' : 'stop');
+                if ($finish !== 'stop' || !empty($message['refusal']) || (!$success && ($requireTool || $callsUsed>0))) {
+                    $this->trace?->markProviderResponseUnusable(match (true) {
+                        $finish === 'length' => 'token_limit', $finish !== 'stop' || !empty($message['refusal']) => 'incomplete',
+                        default => 'no_successful_tool',
+                    });
+                    return 'AI request failed: no valid completed tool-grounded response.';
                 }
                 $content=is_string($message['content']??null)?$message['content']:'';
                 return $this->traceProviderAnswer(self::fencedAnswer($content)??trim($content));
             }
             if ($callsUsed+count($calls)>8||$round+1 >= $maxRounds) {
-                $this->trace?->markProviderResponseUnusable(); return 'AI request failed: tool execution budget exhausted.';
+                $this->trace?->markProviderResponseUnusable('tool_budget'); return 'AI request failed: tool execution budget exhausted.';
             }
             $cleanCalls=[]; $results=[];
             foreach ($calls as $call) {

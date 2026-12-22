@@ -17,6 +17,7 @@ final class AgentRunTrace
     /** A failover starts a fresh model exchange. Keep earlier attempts for diagnostics,
      * but do not credit their tools or sources to an answer from another exchange. */
     public function beginInferenceAttempt(): void {
+        $this->lastProviderStep = null;
         $this->latestProviderOutcome = null;
         $this->toolAfterProvider = false;
         $this->currentSuccessfulTools = [];
@@ -63,12 +64,25 @@ final class AgentRunTrace
             ? $model : 'custom';
     }
 
-    public function markProviderResponseUnusable(): void
+    /** Only these fixed reason codes can be written or projected in the dashboard. */
+    private const REJECTIONS = [
+        'unusable_answer' => 'Unusable answer', 'evidence_rejected' => 'Evidence check failed',
+        'fact_mismatch' => 'Retrieved facts mismatch', 'bare_figure' => 'Unexplained figure',
+        'token_limit' => 'Output token limit', 'incomplete' => 'Incomplete response',
+        'no_successful_tool' => 'No successful tool', 'tool_budget' => 'Tool budget exhausted',
+    ];
+
+    public static function rejectionLabel(mixed $reason): string {
+        return is_string($reason) && isset(self::REJECTIONS[$reason]) ? self::REJECTIONS[$reason] : 'Unusable response';
+    }
+
+    public function markProviderResponseUnusable(string $reason = ''): void
     {
         if ($this->latestProviderOutcome==='http_ok') $this->latestProviderOutcome='unusable_response';
         $last = $this->lastProviderStep;
         if ($last !== null && $this->steps[$last]['kind'] === 'provider' && $this->steps[$last]['outcome'] === 'http_ok') {
             $this->steps[$last]['outcome'] = 'unusable_response';
+            if (isset(self::REJECTIONS[$reason])) $this->steps[$last]['reason'] = $reason;
         }
     }
 

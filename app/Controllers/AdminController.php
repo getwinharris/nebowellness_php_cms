@@ -469,12 +469,7 @@ final class AdminController extends BaseController {
             } else {
                 $answer = "AI model not configured. Go to Admin → Integrations and set api_endpoint, ai_api_key, and agent_model.";
             }
-            $evidence=$tools->modelResults();
-            $failed = empty($modelConfig['apiKey']) || \App\Services\AiClient::isError($answer)
-                || !(new \App\Services\AiReplyCleaner())->usableAnswer($answer,$message)
-                || !$tools->acceptsEvidence($message,$answer,$trace)
-                || !\App\Services\SupportBotService::matchesRetrievedFacts($message,$answer,$evidence);
-            if ($failed) $trace->markProviderResponseUnusable();
+            $failed = empty($modelConfig['apiKey']) || $answer === '' || \App\Services\AiClient::isError($answer);
             (new AuditLogService())->agentRun('admin', $failed ? 'error' : 'model', $startedAt, $trace);
             if ($failed) {
                 $this->jsonResponse(['error'=>'The model could not answer. Try again or use a clinic workflow from the sidebar.', 'missing'=>$attachments['missing']],502);
@@ -491,33 +486,17 @@ final class AdminController extends BaseController {
         }
     }
     /**
-     * One-shot model call for the blog Enhance buttons. Reuses the configured agent
-     * model rather than adding a second provider path. Returns null when no key is set
-     * so the caller can give the owner a specific message.
-     */
-    /** Shared with the support bot so both agents strip scaffold the same way. */
-    private function cleanAnswer(string $text): string {
-        $cleaner = new \App\Services\AiReplyCleaner();
-        $clean = $cleaner->clean($text, '');
-        if ($clean === '' || $cleaner->looksInternal($clean)) {
-            return '';
-        }
-        return $clean;
-    }
-
-    /**
      * The provider call now lives in AiClient, shared with the customer support agent,
      * which used to hardcode its own endpoint and model and so ignored whatever the
      * admin had configured here. This method keeps the admin's prompt and its
      * error-to-screen behaviour.
      */
-    private function callAiApi(array $config, string $message, string $context, ?\App\Services\AgentRunTrace $trace = null, ?\App\Services\AgentToolRegistry $tools = null): string {
+    private function callAiApi(array $config, string $message, string $context, \App\Services\AgentRunTrace $trace, \App\Services\AgentToolRegistry $tools): string {
         // "Answer directly / give only the final answer" produced a bare "5" for
         // "how many enquiries came for orders" — and that 5 was the order count from
         // the statistics blob, not enquiries, of which there are none. A number with no
         // stated source is unverifiable, so the persona now asks for the figure, how it
         // was arrived at, and what was checked.
-        $tools ??= new \App\Services\AgentToolRegistry(question:$message);
         $prompt = $tools->instructions($message) . "\nYou are the admin analyst for this service business, talking to its authorized owner. If the business identity or contact facts are relevant, look up the published site identity. "
             . "For operational questions be brief and concrete. For drafting, rewriting or explanations, follow the requested format and length.\n"
             . "When you give a number, say what it counts, where it came from, and any judgement you made "
@@ -532,19 +511,17 @@ final class AdminController extends BaseController {
             . "information. Only report what a tool returned; never invent a booking, payment or a "
             . "figure.\n"
             . "\n" . \App\Services\AgentSessionService::redact($context) . "\n\nQuestion: " . \App\Services\AgentSessionService::redact($message);
-        // With tools the agent can answer "where is order 9426" — the data was always
-        // there, but nothing let the model ask for it.
         $client = new \App\Services\AiClient(trace: $trace);
-        $answer = $client->completeWithTools($prompt, $tools, requireTool:false);
-        if (\App\Services\AiClient::isError($answer)) return $answer;
-
-        // A bare unsupported figure is unusable; don't launch a second full loop
-        // outside the shared execution budget.
-        if (self::isBareFigure($answer) && !self::wantsNumberOnly($message)) {
-            $trace?->markProviderResponseUnusable();
-            return '';
-        }
-        return $this->cleanAnswer($answer);
+        return $client->completeWithTools($prompt, $tools, requireTool:false,
+            verifyAnswer:static function(string $answer) use ($message, $tools, $trace): ?string {
+                $candidate = \App\Services\SupportBotService::verifiedReply($message, $answer, $tools, $trace);
+                if ($candidate !== null && self::isBareFigure($candidate) && !self::wantsNumberOnly($message)) {
+                    $trace->markProviderResponseUnusable('bare_figure');
+                    return null;
+                }
+                return $candidate;
+            }
+        );
     }
 
     /** A reply that is only a number, with nothing saying what it counts. */

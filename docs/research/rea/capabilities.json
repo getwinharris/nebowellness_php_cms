@@ -3343,6 +3343,19 @@
         "a2ui-06"
       ],
       "summary": "Separate explicit, anonymous public directory reads from Support inference and ticket submission. Preserve drafts and retry identity, explain conflicts and reject unavailable replies. Verify with tests/browser/support-directory.cjs, tests/support-chat.test.cjs and the existing public GET contract. Actual provider reliability remains a separate acceptance check."
+    },
+    {
+      "id": "82-chat-routing-quality-gate",
+      "date": "2026-12-22",
+      "issues": [
+        82,
+        128
+      ],
+      "components": [
+        "completion-03",
+        "harness-09"
+      ],
+      "summary": "Validate cleaned answers and required current evidence before counting a model success. Keep failures scoped to each surface, discard prior tool results on model switch and label rejections with fixed codes. Both controllers exercised by tests/agent-failover.test.cjs including missing evidence on programme lists. Provider uptime remains independently verified."
     }
   ]
 }
