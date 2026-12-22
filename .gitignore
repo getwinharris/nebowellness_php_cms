@@ -24,3 +24,5 @@ homepage.yml
 
 .tmp/
 storage/.bin/kitten-tts/
+/storage/runtime-key.php
+/storage/cache/

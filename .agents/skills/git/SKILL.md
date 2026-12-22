@@ -52,7 +52,8 @@ eligible pushes including `main`. Check both validation and the actual target
 before merging. Keep the canonical PR automation guard in place.
 
 For source handoff, follow README.md. Check the archive file list and confirm
-only `.env.example` ships among private environment files. A Git fork carries
+only `.env.example` ships among private environment files. Also verify
+that runtime keys, installation caches, logs, backups and uploads are absent. A Git fork carries
 historical objects. Check host cutover readiness before untracking a live file.
 
 Follow `docs/releases.md` for commit subjects, changelog entries, and release tags.

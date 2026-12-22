@@ -4,3 +4,9 @@
 /.env export-ignore
 /.env.* export-ignore
 /.env.example -export-ignore
+/storage/runtime-key.php export-ignore
+/storage/cache export-ignore
+/storage/logs export-ignore
+/storage/backups export-ignore
+/content/blog/cache export-ignore
+/assets/images/media/uploads export-ignore

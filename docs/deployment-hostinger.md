@@ -12,16 +12,21 @@ This guide describes the Nebo reference deployment. For an independent
 installation, start with the [source-only export](../README.md#prepare-an-independent-installation).
 Choose a separate host, repository, domain, deployment directory, owner and
 remoteDB target. The source archive excludes root `.env` files except the
-example. Git clones and native forks still inherit the entire public history.
+example. It also excludes the legacy runtime encryption key, deployment
+caches, logs, backups and uploaded media. Git clones and native forks still inherit the entire public history.
 
-The reference repository has tracked a database credential. Treat it as
-exposed. Ignore rules and export exclusions cannot revoke it. Never print
+The reference repository has tracked installation credentials and cache files.
+Treat them as exposed. Inventory and securely back up the runtime key together
+with the encrypted settings it protects. Verify a recovery copy before changing
+the key or its location. Coordinate re-encryption with the hosting operator
+so existing integrations stay readable. Invalidate old database administration
+sessions separately. Ignore rules and export exclusions cannot revoke it. Never print
 the values in CI, issue comments, terminal transcripts or support requests.
 
 Before a change that removes tracked configuration reaches a live Git checkout,
 the authorized operator must complete the following cutover.
 
-1. Check `git ls-files -- .env` locally and on the deployment host. Inventory
+1. Check `git ls-files -- .env storage/runtime-key.php storage/cache` locally and on the deployment host. Inventory
    dependent hosts and clients by name, without recording any secret. Securely
    back up the active host configuration outside the web root and checkout.
    Verify the backup is readable only by the authorized operator and recoverable.

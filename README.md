@@ -37,7 +37,10 @@ git archive --format=tar --prefix=bapXcms/ --output=../bapXcms-source.tar HEAD
 tar -tf ../bapXcms-source.tar | grep -E '(^|/)\.env($|\.)'
 ```
 
-Expect only `bapXcms/.env.example`. Inspect the full file list before use.
+Expect only `bapXcms/.env.example`. Check that `storage/runtime-key.php`,
+`storage/cache/`, backups, logs, blog caches and uploaded media are absent.
+Inspect the full file list before use. The export excludes these installation
+files even if an older deployment tracked them.
 The archive excludes Git history. It still includes the reference articles,
 assets and research notices. Review content and rights before distribution.
 Extract into an empty private directory and initialize Git there with `git init -b main`.
@@ -46,7 +49,7 @@ A new installation has no automatic link to the Nebo host.
 
 ### Verify the source before configuring a host
 
-Use PHP 8.2 with curl, DOM/libxml, mbstring, GD and fileinfo, plus Git, Bash,
+Use PHP 8.2 with curl, DOM/libxml, mbstring, GD, OpenSSL and fileinfo, plus Git, Bash,
 tar and Node 22 for validation. No provider credentials or SQL server are
 needed for these checks. Use an environment without inherited site credentials.
 
