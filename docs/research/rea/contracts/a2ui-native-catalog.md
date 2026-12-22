@@ -143,3 +143,15 @@ Use tests/browser/a2ui-readonly.cjs to exercise both surfaces at desktop
 and phone widths with valid, unavailable, malformed and empty replies.
 No provider or catalogue permission changes. Negotiation and lifecycle
 coverage are still partial.
+
+### Consultation results (#128)
+
+The read-only card for published_consultation_fees derives the amount from
+validated integer minor units and the ISO currency code, followed by the
+record duration. Both agent instructions distinguish displayed and stored
+units. The response check accepts equivalent symbols and currency codes.
+A separate programme sentence can quote a different amount only with a
+matching title and amount in the retrieved programme detail. Ambiguous
+mixed claims can be rejected. Tests in tests/run.php cover both scopes,
+separate evidence, incorrect prices, and the projected card. This changes
+no ability grant, public API output, booking status or payment state.

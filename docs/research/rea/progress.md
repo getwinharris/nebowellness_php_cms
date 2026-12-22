@@ -181,6 +181,7 @@ Native retrieval, execution, sessions, observability and recovery.
 
 ## Scope reviews and updates
 
+- 2026-12-22 · `128-grounded-fee-claims` — Separate retrieved programme prices from consultation fees in ConsultationFeeService. Project currency codes in A2uiCatalogService and guide both agents to use displayed units. tests/run.php covers independent evidence, conflicting units and card projection. Provider availability remains open.
 - 2026-12-22 · `121-independent-content-cli` — CLI article and customer guide commands resolve installation-owned Markdown through SiteProfileService and BlogService. tests/blog-cli-installation.test.cjs checks same-slug draft isolation, missing directories, linked paths and help-category restrictions without changing publishing permissions.
 - 2026-12-22 · `239-currency-and-named-fee-checks` — Render explicit currencies in Contact, CMS and programme editors. ConsultationFeeService and tests/run.php check named fees on both agent paths. tests/browser/cashfree-settings.cjs campaign exercises price selection and toggles. No settlement or provider reliability claim.
 - 2026-12-22 · `238-enquiry-auth-return` — Return customers to a unique published programme via the existing authentication routes and one-time OAuth transaction. Tests cover script-free sign-in, retries, two tabs, module and publication changes and owner defaults. No change to submission, settlement or Google identity approval.
