@@ -7,6 +7,8 @@ final class PublicController extends BaseController {
         $this->detectApiRequest();
         header('Vary: Accept', false);
         header('Link: </openapi.json>; rel="service-desc"; type="application/json"', false);
+        header('Link: </ai-assistants>; rel="help"; type="text/html"', false);
+        header('Link: </llms.txt>; rel="describedby"; type="text/plain"', false);
         if (PublicDiscoveryService::prefersMarkdown($_SERVER['HTTP_ACCEPT'] ?? '')) {
             PublicDiscoveryService::sendHome((new SettingsService())->modules());
             return;
@@ -33,6 +35,7 @@ final class PublicController extends BaseController {
                 error_log('Home programmes unavailable: ' . $error->getMessage());
             }
         }
+        $this->seoOverrides['json_ld'] = SeoService::jsonLdScript(PublicDiscoveryService::homeSchema($programs, $consultants));
         $this->render('public/home', ['consultants' => $consultants, 'teamUnavailable' => $teamUnavailable, 'therapyProducts' => $therapyProducts, 'programs' => $programs, 'programsUnavailable' => $programsUnavailable, 'programsEnabled' => $programsEnabled, 'foundationCustomersMin' => (new SettingsService())->foundationCustomersMin()]);
     }
 
@@ -390,37 +393,77 @@ final class PublicController extends BaseController {
         $this->render('public/cms-page',['document'=>$document]);
     }
 
-    public function sitemap(): void {
-        $modules = (new SettingsService())->modules();
-        $urls = array_fill_keys(['/', '/about', '/contact', '/terms', '/privacy'], null);
-        if ($modules['blog']) {
-            $urls['/blog'] = null;
-            foreach ((new BlogService())->all() as $post) {
-                $date = substr((string)($post['updated_at'] ?? $post['published_at'] ?? ''), 0, 10);
-                $urls['/blog/' . rawurlencode($post['slug'])] = preg_match('/^\d{4}-\d{2}-\d{2}$/D', $date) ? $date : null;
-            }
-        }
-        if ($modules['shop']) {
-            $urls['/shop'] = null;
-            foreach ((new ProductService())->visible() as $product) {
-                if (!empty($product['slug'])) $urls['/product/' . rawurlencode($product['slug'])] = null;
-            }
-        }
-        if ($modules['campaigns']) {
-            $urls['/campaigns'] = null;
-            foreach ((new CampaignPageService())->published() as $page) {
-                $urls['/campaigns/' . rawurlencode($page['slug'])] = null;
-            }
-        }
+    public function robots(): void {
+        header('Content-Type: text/plain; charset=utf-8');
+        require app_path('views/public/robots.php');
+    }
+
+    public function assistantGuide(): void {
         try {
-            foreach ((new \App\Services\CmsPageService())->listing(true) as $page) $urls['/pages/'.$page['slug']]=null;
-        } catch (\Throwable $e) {
-            // Never expose draft paths or pretend an incomplete sitemap is authoritative.
-            error_log('CMS sitemap unavailable: '.get_class($e));
-            http_response_code(503);header('Retry-After: 60');
+            $body = PublicDiscoveryService::guide();
+            $document = \App\Services\CmsPageService::document([
+                'title' => 'Guide for AI assistants',
+                'description' => 'How to find public information and help visitors make an enquiry.',
+                'sections' => [[
+                    'id' => '0000000000000001', 'type' => 'rich_text', 'visible' => true,
+                    'content' => ['heading' => '', 'body' => $body],
+                ]],
+            ], true);
+        } catch (\Throwable $error) {
+            $this->discoveryUnavailable($error);
+            return;
+        }
+        header('Link: </ai-assistants.txt>; rel="alternate"; type="text/plain"', false);
+        $this->seoKey = 'cms-page';
+        $this->seoOverrides = ['title' => $document['title'], 'description' => $document['description']];
+        $this->render('public/cms-page', ['document' => $document]);
+    }
+
+    public function assistantInstructions(): void {
+        try {
+            $text = "# Guide for AI assistants\n\n".PublicDiscoveryService::guide();
+        } catch (\Throwable $error) {
+            $this->discoveryUnavailable($error);
+            return;
+        }
+        header('Link: </ai-assistants>; rel="alternate"; type="text/html"', false);
+        header('Content-Type: text/plain; charset=utf-8');
+        header('X-Content-Type-Options: nosniff');
+        require app_path('views/public/discovery-text.php');
+    }
+
+    public function publicDirectory(): void {
+        try {
+            $text = PublicDiscoveryService::directory(
+                (new \App\Services\SiteProfileService())->published(), PublicDiscoveryService::publishedPages()
+            );
+        } catch (\Throwable $error) {
+            $this->discoveryUnavailable($error);
+            return;
+        }
+        header('Content-Type: text/plain; charset=utf-8');
+        header('X-Content-Type-Options: nosniff');
+        require app_path('views/public/discovery-text.php');
+    }
+
+    public function sitemap(): void {
+        try {
+            $urls = array_map(static fn(array $page) => $page['modified'], PublicDiscoveryService::publishedPages());
+        } catch (\Throwable $error) {
+            $this->discoveryUnavailable($error);
+            return;
         }
         header('Content-Type: application/xml; charset=utf-8');
         require app_path('views/public/sitemap.php');
+    }
+
+    private function discoveryUnavailable(\Throwable $error): void {
+        error_log('Public discovery unavailable: '.get_class($error));
+        http_response_code(503);
+        header('Retry-After: 60');
+        header('Cache-Control: no-store');
+        header('Content-Type: text/plain; charset=utf-8');
+        echo "Public information is temporarily unavailable. Please try again later.\n";
     }
 
     public function contact(): void {

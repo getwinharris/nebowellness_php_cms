@@ -7,14 +7,14 @@ flowchart LR
   classDef arch fill:#f1f5f9,stroke:#475569,color:#1e293b
   classDef nav fill:#fff7ed,stroke:#c2410c,color:#7c2d12
 
-  subgraph ARCH["Architecture Overview — 118 routes, 14 controllers, 77 services, 62 views, 0 data files, 22 tools"]
-    arch_routes["> Routes: 118 (Public + Auth + Payment + Admin + Support)"]:::arch
+  subgraph ARCH["Architecture Overview — 122 routes, 14 controllers, 77 services, 64 views, 0 data files, 22 tools"]
+    arch_routes["> Routes: 122 (Public + Auth + Payment + Admin + Support)"]:::arch
     arch_ctrl["> Controllers: 14"]:::arch
     arch_svc["> Services: 77"]:::arch
-    arch_views["> Views: 62"]:::arch
+    arch_views["> Views: 64"]:::arch
     arch_data["> Collections: 27 schema | 0 files"]:::arch
     arch_tools["> Tools: 22"]:::arch
-    arch_gaps["> Gaps: 22"]:::arch
+    arch_gaps["> Gaps: 23"]:::arch
     arch_routes -.-> arch_ctrl -.-> arch_svc -.-> arch_data
     arch_ctrl -.-> arch_views
   end
@@ -46,6 +46,10 @@ flowchart LR
     route_get_api_temples["GET /api/temples"]:::route
     route_get_manifest_json["GET /manifest.json"]:::route
     route_get_openapi_json["GET /openapi.json"]:::route
+    route_get_robots_txt["GET /robots.txt"]:::route
+    route_get_llms_txt["GET /llms.txt"]:::route
+    route_get_ai_assistants["GET /ai-assistants"]:::route
+    route_get_ai_assistants_txt["GET /ai-assistants.txt"]:::route
     route_get_sitemap_xml["GET /sitemap.xml"]:::route
     route_get_contact["GET /contact — Contact form GET"]:::route
     route_post_contact["POST /contact — Contact form POST submission"]:::route
@@ -308,6 +312,7 @@ flowchart LR
     view_public_checkout["public/checkout"]:::code
     view_public_cms_page["public/cms-page"]:::code
     view_public_contact["public/contact"]:::code
+    view_public_discovery_text["public/discovery-text"]:::code
     view_public_forgot_password["public/forgot-password"]:::code
     view_public_home["public/home"]:::code
     view_public_login["public/login"]:::code
@@ -316,6 +321,7 @@ flowchart LR
     view_public_product["public/product"]:::code
     view_public_register["public/register"]:::code
     view_public_reset_password["public/reset-password"]:::code
+    view_public_robots["public/robots"]:::code
     view_public_shop["public/shop"]:::code
     view_public_sitemap["public/sitemap"]:::code
     view_public_support["public/support"]:::code
@@ -397,9 +403,10 @@ flowchart LR
     gap_8b1efa38ac["unwired_services: CouponService"]:::gap
     gap_ea6b7935a9["unwired_services: CourierService"]:::gap
     gap_547effc131["unwired_services: ModelToolSet"]:::gap
-    gap_5d426dbdeb["unwired_services: ProjectMapService"]:::gap
-    gap_9088e23b38["unwired_services: ShippingService"]:::gap
-    gap_95dfc6c8f4["unwired_services: StoragePermissionService"]:::gap
+    gap_ba3ee57282["unwired_services: ProductService"]:::gap
+    gap_d768acbcce["unwired_services: ProjectMapService"]:::gap
+    gap_2fe2704713["unwired_services: ShippingService"]:::gap
+    gap_be0f97e4ca["unwired_services: StoragePermissionService"]:::gap
     gap_30d2d52070["unwired_views: admin/detail"]:::gap
     gap_86596c91ae["unwired_views: admin/product-form"]:::gap
     gap_62746f5111["unwired_views: admin/tax-report"]:::gap
@@ -542,10 +549,35 @@ flowchart LR
   controller_publiccontroller --> service_seoservice
   controller_publiccontroller --> service_siteprofileservice
   controller_publiccontroller -. renders .-> view_public_openapi
-  route_get_sitemap_xml --> controller_publiccontroller
+  route_get_robots_txt --> controller_publiccontroller
+  controller_publiccontroller --> service_seoservice
+  controller_publiccontroller -. renders .-> view_public_robots
+  route_get_llms_txt --> controller_publiccontroller
+  controller_publiccontroller --> service_publicdiscoveryservice
+  controller_publiccontroller --> service_siteprofileservice
   controller_publiccontroller --> service_cmspageservice
   controller_publiccontroller --> service_blogservice
-  controller_publiccontroller --> service_productservice
+  controller_publiccontroller --> service_campaignpageservice
+  controller_publiccontroller --> service_settingsservice
+  controller_publiccontroller --> service_seoservice
+  controller_publiccontroller -. renders .-> view_public_discovery_text
+  route_get_ai_assistants --> controller_publiccontroller
+  controller_publiccontroller --> service_publicdiscoveryservice
+  controller_publiccontroller --> service_cmspageservice
+  controller_publiccontroller --> service_cmssectionregistry
+  controller_publiccontroller --> service_markdownrenderer
+  controller_publiccontroller --> service_mcpreadservice
+  controller_publiccontroller --> service_seoservice
+  controller_publiccontroller -. renders .-> view_public_cms_page
+  route_get_ai_assistants_txt --> controller_publiccontroller
+  controller_publiccontroller --> service_publicdiscoveryservice
+  controller_publiccontroller --> service_mcpreadservice
+  controller_publiccontroller --> service_seoservice
+  controller_publiccontroller -. renders .-> view_public_discovery_text
+  route_get_sitemap_xml --> controller_publiccontroller
+  controller_publiccontroller --> service_publicdiscoveryservice
+  controller_publiccontroller --> service_cmspageservice
+  controller_publiccontroller --> service_blogservice
   controller_publiccontroller --> service_campaignpageservice
   controller_publiccontroller --> service_settingsservice
   controller_publiccontroller --> service_seoservice
@@ -1140,9 +1172,10 @@ flowchart LR
   gap_8b1efa38ac -. missing .-> service_couponservice
   gap_ea6b7935a9 -. missing .-> service_courierservice
   gap_547effc131 -. missing .-> service_modeltoolset
-  gap_5d426dbdeb -. missing .-> service_projectmapservice
-  gap_9088e23b38 -. missing .-> service_shippingservice
-  gap_95dfc6c8f4 -. missing .-> service_storagepermissionservice
+  gap_ba3ee57282 -. missing .-> service_productservice
+  gap_d768acbcce -. missing .-> service_projectmapservice
+  gap_2fe2704713 -. missing .-> service_shippingservice
+  gap_be0f97e4ca -. missing .-> service_storagepermissionservice
   gap_30d2d52070 -. missing .-> view_admin_detail
   gap_86596c91ae -. missing .-> view_admin_product_form
   gap_62746f5111 -. missing .-> view_admin_tax_report

@@ -3254,6 +3254,19 @@
         "harness-02"
       ],
       "summary": "Improve Enterprise and Support responsive conversations, read-only catalog results, source links, navigation, draft retention, keyboard recovery, consent and archive status. Run tests/browser/a2ui-readonly.cjs and support-chat tests. Synthetic interactions do not establish provider availability, live reply quality or ticket delivery. No permission or protocol expansion."
+    },
+    {
+      "id": "201-published-discovery",
+      "date": "2026-12-22",
+      "issues": [
+        201
+      ],
+      "components": [
+        "cms-07",
+        "service-01",
+        "mcp-02"
+      ],
+      "summary": "Add canonical robots and public assistant guidance from published site projections. Reuse directory and sitemap sources, document existing read limits, check strict module results and unavailable sources with loopback fixtures. No new grants, booking writes or crawler ranking claim."
     }
   ]
 }

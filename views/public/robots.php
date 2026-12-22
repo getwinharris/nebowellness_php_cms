@@ -12,4 +12,4 @@ Disallow: /reset-password
 Disallow: /logout
 Disallow: /recharge
 
-Sitemap: https://www.nebowellness.com/sitemap.xml
+Sitemap: <?= \App\Services\SeoService::publicUrl('/sitemap.xml') . "\n" ?>
