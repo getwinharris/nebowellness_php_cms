@@ -43,16 +43,21 @@
         link.addEventListener('click', () => dialog.close());
         item.append(link);
         list.append(item);
-        return { item, link, search: label.toLocaleLowerCase() };
+        return { item, link, search: label.toLocaleLowerCase().replace(/\s+/g, ' ') };
     });
     dialog.append(header, input, status, list);
     document.body.append(dialog);
 
     function filter() {
         const words = input.value.trim().toLocaleLowerCase().split(/\s+/);
+        const query = words.join(' ');
+        const exact = entries.find(entry => entry.search === query);
+        // Keep visual order and keyboard selection in sync, including similarly named modules.
+        if (exact) list.prepend(exact.item);
         let visible = 0;
         for (const entry of entries) {
             entry.item.hidden = !words.every(word => entry.search.includes(word));
+            if (entry !== exact) list.append(entry.item);
             if (!entry.item.hidden) visible++;
         }
         status.textContent = visible === 0 ? 'No matching destinations.' : `${visible} destination${visible === 1 ? '' : 's'}`;
@@ -68,11 +73,11 @@
     input.addEventListener('input', filter);
     input.addEventListener('keydown', event => {
         if ((event.key === 'Enter' && !event.isComposing) || event.key === 'ArrowDown') {
-            const first = entries.find(entry => !entry.item.hidden);
+            const first = list.querySelector('li:not([hidden]) a');
             if (!first) return;
             event.preventDefault();
-            if (event.key === 'Enter') first.link.click();
-            else first.link.focus();
+            if (event.key === 'Enter') first.click();
+            else first.focus();
         }
     });
     trigger.hidden = false;

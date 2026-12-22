@@ -3036,10 +3036,10 @@ $tests['campaign custom forms and module controls are wired through schema and U
     }
     $publicLayout = file_get_contents(app_path('views/layouts/app.php'));
     assertTrue(str_contains($publicLayout, "\$__modules['shop'] && !in_array(\$currentPath, ['/cart', '/login', '/register'], true)"), 'Mobile cart tray respects ecommerce and pages without mobile navigation');
-    foreach (['menu-clinic','menu-content','menu-enquiries','menu-appearance','menu-settings'] as $group) {
+    foreach (['menu-agents','menu-enquiries','menu-communications','menu-clinic','menu-analytics','menu-content','menu-appearance','menu-settings'] as $group) {
         assertTrue(str_contains($layout, $group), 'Admin sidebar includes the expected ' . $group . ' group');
     }
-    assertTrue(str_contains($layout, 'menu-enquiries'), 'Contacts and support have a separate admin group');
+    assertTrue(str_contains($layout, 'href="/admin/agent#agent-traces-title"'), 'Agent activity links to the existing owner diagnostics');
     $publicController = file_get_contents(app_path('app/Controllers/PublicController.php'));
     assertTrue(substr_count($publicController, "requireModule('shop')") >= 5, 'Public ecommerce pages reject direct access while disabled');
     assertTrue(str_contains($publicController, "\$submission['custom'] = \$customValues"), 'Campaign validation retains custom answers');
@@ -3288,7 +3288,10 @@ $tests['shared motion is scoped and never hides required page content'] = functi
     $drawer=file_get_contents(app_path('assets/navigation-drawer.js'));
     assertTrue(str_contains($drawer,'nav-item__label')&&str_contains($drawer,'nav-returned'),'Label and return transition preserved');
     $admin=file_get_contents(app_path('assets/admin-navigation.js'));
-    assertTrue(str_contains($admin,'admin-submenu-entered')&&str_contains($admin,'submenu.hidden = !expanded'),'Admin expansion stays semantically immediate');
+    $layout=file_get_contents(app_path('views/layouts/admin.php'));
+    assertTrue(str_contains($admin,'admin-submenu-entered') && str_contains($admin,'group.open') &&
+        str_contains($layout,'<details class="admin-nav-group"') && str_contains($layout,'<summary class="admin-nav-toggle"'),
+        'Native admin disclosures expose their state immediately, including without animation or JavaScript');
 };
 
 $tests['editorial scroll choreography preserves content and owner headings'] = function (): void {
