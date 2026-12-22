@@ -58,6 +58,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Verify knowledge index under a different installation
+        env:
+          APP_URL: https://tenant.example.test
+          BAPX_REMOTE_DB_URL: https://database.example.test/remotedb
+        run: |
+          php cli/generate-okf-bundle.php "$PWD" "$RUNNER_TEMP/tenant-index.yaml"
+          cmp .agents/index.yaml "$RUNNER_TEMP/tenant-index.yaml"
       - name: Verify JavaScript behavior
         run: node --test tests/*.test.cjs
       - name: Require REA capability impact review

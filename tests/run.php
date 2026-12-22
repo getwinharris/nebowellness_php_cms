@@ -386,6 +386,29 @@ $tests['every project skill has portable frontmatter and no empty reference plac
     assertTrue(!str_contains($cliSkills, 'backend-json'), 'CLI skill discovery should not expose the obsolete backend-json name');
 };
 
+$tests['knowledge index is independent of installation and remote hosts'] = function (): void {
+    $file = tempnam(sys_get_temp_dir(), 'bapx-index-');
+    if ($file === false) throw new RuntimeException('Unable to create temporary index.');
+    $before = $_SERVER;
+    try {
+        $results = [];
+        foreach (['alpha', 'bravo'] as $site) {
+            $_SERVER['APP_URL'] = "https://{$site}.example.test";
+            $_SERVER['BAPX_REMOTE_DB_URL'] = "https://data-{$site}.example.test/remotedb";
+            $service = new \App\Services\KnowledgeGraphService(app_path());
+            $service->build();
+            $service->writeYamlIndex($file);
+            $results[] = file_get_contents($file);
+        }
+        assertTrue($results[0] === $results[1], 'Changing the operator host must preserve the entire generated index');
+        assertTrue(str_contains($results[0], 'runtime_data: "/remotedb"'), 'Authoritative source is a path');
+        assertTrue(str_contains($results[0], 'use: "/remotedb"'), 'Discovery uses the lowercase route');
+    } finally {
+        $_SERVER = $before;
+        unlink($file);
+    }
+};
+
 $tests['knowledge index keeps type-qualified concepts collision-free'] = function (): void {
     $graph = (new \App\Services\KnowledgeGraphService(app_path()))->build();
     $concepts = $graph['concepts'];
