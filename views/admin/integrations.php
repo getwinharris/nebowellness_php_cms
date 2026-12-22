@@ -17,7 +17,7 @@ $configuredCredentials = array_filter($credentialFields, static fn(string $key):
         <div style="margin:0 0 var(--space-lg); padding:var(--space-sm) var(--space-md); border-radius:var(--radius-md); border:1px solid var(--color-border); background:var(--color-bg-alt); font-size:0.85rem; color:var(--color-text-muted);">
             <strong style="color:var(--color-ink);">Database access</strong><br>
             The <code>/remotedb</code> endpoint authenticates with your MySQL password from <code>.env</code>.
-            There is nothing to configure here, and no separate token to keep in sync.
+            Historical service records remain owner-only. No separate database token is needed.
         </div>
 
         <h2 style="font-size:1rem; margin:0 0 var(--space-sm);">Razorpay Payments</h2>
@@ -146,8 +146,8 @@ $configuredCredentials = array_filter($credentialFields, static fn(string $key):
             Configure default SEO metadata used across all pages. These can be overridden per page automatically by the SEO service.
         </p>
         <div class="admin-form__row">
-            <label>Site Name<input name="seo_site_name" value="<?= e($secrets['seo_site_name']??'') ?>" placeholder="Nebo Lifestyle Clinic"></label>
-            <label>Twitter Handle<input name="seo_twitter_handle" value="<?= e($secrets['seo_twitter_handle']??'') ?>" placeholder="@sps"></label>
+            <label>Site Name<input name="seo_site_name" value="<?= e($secrets['seo_site_name']??'') ?>" placeholder="Your business name"></label>
+            <label>Twitter Handle<input name="seo_twitter_handle" value="<?= e($secrets['seo_twitter_handle']??'') ?>" placeholder="@yourteam"></label>
         </div>
         <div class="admin-form__row">
             <label>Default OG Image URL<input name="seo_default_og_image" value="<?= e($secrets['seo_default_og_image']??'') ?>" placeholder="https://example.com/og-image.jpg"></label>
@@ -156,10 +156,10 @@ $configuredCredentials = array_filter($credentialFields, static fn(string $key):
 
         <h2 style="font-size:1rem; margin:var(--space-xl) 0 var(--space-sm);">Outbound Email (SMTP)</h2>
         <p style="margin:0 0 var(--space-md); color:var(--color-text-muted); font-size:0.85rem;">
-            Transactional email is sent through the saved SMTP mailbox. Credentials are stored in the project secret store. SMTP is required; failed delivery remains visible in Email Outbox for diagnosis and retry.
+            Enter the SMTP settings from your email provider. You can review and retry failed messages in Email Outbox.
         </p>
         <div class="admin-form__row">
-            <label>SMTP Host<input name="smtp_host" value="<?= e($secrets['smtp_host']??'') ?>" placeholder="smtp.hostinger.com"></label>
+            <label>SMTP Host<input name="smtp_host" value="<?= e($secrets['smtp_host']??'') ?>" placeholder="smtp.example.com"></label>
             <label>SMTP Port<input name="smtp_port" value="<?= e($secrets['smtp_port']??'') ?>" placeholder="465"></label>
         </div>
         <div class="admin-form__row">
@@ -169,32 +169,22 @@ $configuredCredentials = array_filter($credentialFields, static fn(string $key):
                     <option value="tls" <?= (($secrets['smtp_encryption']??'ssl') === 'tls') ? 'selected' : '' ?>>TLS / STARTTLS (587)</option>
                 </select>
             </label>
-            <label>SMTP Username<input name="smtp_username" value="<?= e($secrets['smtp_username']??'') ?>" placeholder="support@nebowellness.com"></label>
+            <label>SMTP Username<input name="smtp_username" value="<?= e($secrets['smtp_username']??'') ?>" placeholder="support@example.com"></label>
         </div>
         <div class="admin-form__row">
             <label>SMTP Password<input type="password" name="smtp_password" placeholder="<?= isset($configuredCredentials['smtp_password']) ? 'Saved · leave blank to keep' : 'SMTP password' ?>" autocomplete="new-password"></label>
-            <label>From Email<input name="mail_from_email" value="<?= e($secrets['mail_from_email']??'') ?>" placeholder="support@nebowellness.com"></label>
+            <label>From Email<input name="mail_from_email" value="<?= e($secrets['mail_from_email']??'') ?>" placeholder="support@example.com"></label>
         </div>
         <div class="admin-form__row">
-            <label>From Name<input name="mail_from_name" value="<?= e($secrets['mail_from_name']??'Nebo Lifestyle Clinic') ?>" placeholder="Nebo Lifestyle Clinic"></label>
-            <label>Admin Notification Email<input name="admin_notification_email" value="<?= e($secrets['admin_notification_email']??'') ?>" placeholder="nebolifestyleclinic@gmail.com"></label>
+            <label>From Name<input name="mail_from_name" value="<?= e($secrets['mail_from_name']??$secrets['smtp_from_name']??'') ?>" placeholder="Published site name" aria-describedby="mail-sender-help"></label>
+            <label>Admin Notification Email<input name="admin_notification_email" value="<?= e($secrets['admin_notification_email']??'') ?>" placeholder="owner@example.com"></label>
         </div>
-        <p style="margin:var(--space-xs) 0 0; color:var(--color-text-muted); font-size:0.8rem;">
-            <strong>Hostinger mailbox:</strong> host <code>smtp.hostinger.com</code>,
-            port <code>465</code> with SSL (or <code>587</code> with TLS/STARTTLS).
-            <strong>SMTP Username</strong> and <strong>From Email</strong> must both be the
-            full mailbox address, e.g. <code>support@nebowellness.com</code> — providers
-            reject a From Email that does not match the authenticated mailbox.
-            <strong>Admin Notification Email</strong> is different: it is where <em>you</em> get told
-            about new orders and contact enquiries, so it can be a personal inbox such as a Gmail address.
-            Customers are always written to from the From Email, and replies come back there.
-            Mail is sent immediately when generated — no cron job is involved.
+        <p class="mail-sender-help" id="mail-sender-help">
+            Leave <strong>From Name</strong> blank to use the published site name.
+            Set <strong>From Email</strong> to an address your mail provider allows for this mailbox.
+            <strong>Admin Notification Email</strong> is where your team receives alerts.
         </p>
 
-        <div class="admin-card" style="background:var(--color-bg-alt); margin-top:var(--space-xl); padding:var(--space-md);">
-            <h3 style="font-size:0.9rem; margin:0 0 var(--space-sm);">Platform Scope</h3>
-            <p style="margin:0; color:var(--color-text-muted); font-size:0.85rem;">This site presents Nebo Lifestyle Clinic programs, campaigns, practitioners, wellness guidance, products, and enquiry support. Historical service records remain owner-only in the admin panel.</p>
-        </div>
         <?php if ($configuredCredentials): ?>
         <details class="credential-removal">
             <summary>Remove saved credentials</summary>

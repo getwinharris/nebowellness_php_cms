@@ -468,6 +468,7 @@ final class ProjectMapService {
         $lines[] = '  ' . self::viewId('admin/site-profile') . ' -. includes .-> ' . self::viewId('admin/_site-navigation');
         $lines[] = '  ' . self::viewId('layouts/app') . ' -. includes .-> ' . self::viewId('partials/site-navigation');
         $lines[] = '  ' . self::viewId('layouts/app') . ' -. support contact .-> ' . self::serviceId('ClinicContactService');
+        $lines[] = '  ' . self::serviceId('SmtpMailer') . ' -. sender name .-> ' . self::serviceId('SiteProfileService');
         $lines[] = '  ' . self::viewId('layouts/app') . ' -. published .-> ' . self::serviceId('SiteNavigationService');
         $lines[] = '  ' . self::viewId('public/campaign') . ' -. includes .-> ' . self::viewId('partials/campaign-overview');
         $lines[] = '  ' . self::viewId('partials/campaign-overview') . ' -. includes .-> ' . self::viewId('partials/cms-text-section');

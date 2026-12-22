@@ -913,7 +913,8 @@ $tests['admin integrations explain api setup and support bot keys'] = function (
         assertTrue(str_contains($view, $needle), "Integrations page should include {$needle}");
     }
     assertTrue(!str_contains($view, 'name="support_bot_google_api_endpoint"'), 'Admin should not need to enter the Google API endpoint manually');
-    assertTrue(str_contains($view, 'programs, campaigns, practitioners, wellness guidance'), 'Integration guidance should describe the current clinic journey');
+    assertTrue(str_contains($view, 'blank to use the published site name') && str_contains($view, 'aria-describedby="mail-sender-help"'), 'Sender guidance must explain the published name at the override field');
+    assertTrue(!preg_match('/placeholder="[^"]*(?:nebo|@sps)/i', $view), 'Integration examples must be independent of the reference installation');
     assertTrue(str_contains($view, 'Historical service records remain owner-only'), 'Historical admin records should remain owner-only');
     foreach (['Customers will only see shop, booking', 'new orders and bookings', 'This site is ecommerce plus direct astrology services.'] as $retiredCopy) {
         assertTrue(!str_contains($view, $retiredCopy), 'Integration guidance must not advertise retired services: '.$retiredCopy);

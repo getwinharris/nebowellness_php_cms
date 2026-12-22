@@ -55,6 +55,19 @@ remove unavailable destinations before publishing a new draft. Contact,
 account and legal links stay available independently. Visitors can navigate
 without JavaScript. Editing link order requires JavaScript.
 
+## Choose the sender name for email
+
+In **Integrations → Outbound Email**, leave **From Name** blank to use the
+published site name. A private draft does not change outgoing mail.
+A saved name stays in use until you clear it and save. If no published or
+reference identity is available and there is no override, only the sending
+address appears. The sender name does not change the sending address,
+reply address or team notification inbox.
+
+After changing mail settings, send a test to a mailbox you control and check
+the sender in the received message. The outbox records delivery attempts.
+SMTP acceptance alone cannot confirm that a message reached the inbox.
+
 ## Agent operations
 
 Enterprise Agent → Recent agent runs shows up to 12 recorded runs across customer support and the Enterprise Agent. Filter by agent and distinguish failed provider attempts from failed runs. A retry or fallback can produce an answer after a provider attempt fails. Use the trace ID to correlate an event with the dashboard. The explorer shows operational metadata and excludes chat content, tool inputs, and tool results.
