@@ -43,7 +43,18 @@ Inspect the full file list before use. The export excludes these installation
 files even if an older deployment tracked them.
 The archive excludes Git history. It still includes the reference articles,
 assets and research notices. Review content and rights before distribution.
-Extract into an empty private directory and initialize Git there with `git init -b main`.
+Extract into an empty private directory. Before adding configuration or data,
+review the extracted files and create the first commit in the new repository.
+The release identity check needs a local commit. Run these commands only
+inside the new source export.
+
+```bash
+git init -b main
+git add .
+git diff --cached --stat
+git commit -m "Import reviewed bapXcms source"
+```
+
 Keep its issues, PRs, secrets, deployment and remoteDB endpoint separate.
 A new installation has no automatic link to the Nebo host.
 
@@ -61,6 +72,11 @@ needed for these checks. Use an environment without inherited site credentials.
 node --test tests/*.test.cjs
 node --test tests/remote-collection-contract.cjs
 ```
+
+The CLI uses test mode for `test`, `smoke`, `check` and `ci`. The separate
+remoteDB contract suite uses its own temporary loopback endpoint. For
+browser verification, use the approved browser in the project environment.
+The synthetic settings and chat scenarios live under `tests/browser/`.
 
 ### Configure the new site
 

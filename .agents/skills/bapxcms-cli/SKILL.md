@@ -94,3 +94,11 @@ credentials, secret values or customer records.
 
 Update this skill when help, dispatch, an implementation file, or the binding
 contract changes. A help entry without an implementation is a gap, not a feature.
+
+## Independent source validation
+
+Verify a reviewed export from a fresh initial commit without any host
+configuration. Run `./bapXcms ci` with no inherited database environment.
+The standard validation commands select isolated test mode before loading
+operator files. Keep the separate remoteDB contract suite on loopback.
+Release identity verification requires an actual Git revision.

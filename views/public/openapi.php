@@ -1,7 +1,6 @@
 <?php
 $text = ['schema' => ['type' => 'string']];
 $profile=(new \App\Services\SiteProfileService())->published();
-header('Cache-Control: no-store');
 try {
     if ($profile['mode']==='unavailable') throw new \RuntimeException('Site information unavailable.');
     $reads=\App\Services\PublicDiscoveryService::readOperations();

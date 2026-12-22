@@ -156,10 +156,24 @@ if [ -L "$BAPX_SRC" ]; then
 fi
 ROOT="$(cd "$(dirname "$BAPX_SRC")/.." && pwd)"
 
+# Routine validation is independent of the owner's connection and local test user.
+# The explicit remoteDB contract suite supplies its own loopback environment.
+validation_only=0
+case "${1:-}" in
+  test|check|ci|smoke)
+    validation_only=1
+    export BAPX_TEST_MODE=1 APP_NAME=Fixture APP_URL=http://127.0.0.1:6020
+    export BAPX_DB_MODE=auto BAPX_MYSQL_HOST=127.0.0.1 BAPX_MYSQL_PORT=1
+    export BAPX_MYSQL_DB=unused_fixture BAPX_MYSQL_USER=unused_fixture BAPX_MYSQL_PASS=fixture-only
+    export BAPX_REMOTE_DB_URL=http://127.0.0.1:1/remotedb
+    ;;
+esac
+
 # Match EnvService: process settings win, and file values are literal data.
 # Later operator files may override values read from the earlier project file.
 loaded_settings=' '
 for env_file in "$ROOT/.env" "$ROOT/.env.mysql" "$ROOT/.env.test-user"; do
+  if [ "$validation_only" = 1 ]; then break; fi
   [ -f "$env_file" ] || continue
   while IFS= read -r line || [ -n "$line" ]; do
     line=${line%$'\r'}

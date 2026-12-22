@@ -366,6 +366,7 @@ final class PublicController extends BaseController {
     }
 
     public function discoveryContract(): void {
+        header('Cache-Control: no-store');
         header('Content-Type: application/json; charset=utf-8');
         require app_path('views/public/openapi.php');
     }

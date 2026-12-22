@@ -51,3 +51,17 @@ test('source archives keep the example and exclude private installation files ev
     assert.ok(contents.includes('cli/bapXcms'));
     for (const name of privateFiles) assert.ok(!contents.includes(name), name);
 });
+
+test('CLI validation overrides operator configuration before PHP starts', t => {
+    const cwd = isolatedSource(t);
+    mkdirSync(path.join(cwd, 'tests'));
+    writeFileSync(path.join(cwd, '.env'), 'BAPX_TEST_MODE=0\nOPERATOR_FIXTURE=do-not-load\n');
+    writeFileSync(path.join(cwd, 'tests/run.php'), `<?php
+        echo json_encode([getenv('BAPX_TEST_MODE'), getenv('OPERATOR_FIXTURE'),
+            getenv('BAPX_REMOTE_DB_URL'), getenv('APP_URL')]);`);
+    const result = execFileSync('bash', ['cli/bapXcms', 'test'], {
+        cwd, encoding: 'utf8', env: { PATH: process.env.PATH, BAPX_TEST_MODE: '0',
+            BAPX_REMOTE_DB_URL: 'https://operator.example.test/remotedb' },
+    });
+    assert.deepEqual(JSON.parse(result), ['1', false, 'http://127.0.0.1:1/remotedb', 'http://127.0.0.1:6020']);
+});

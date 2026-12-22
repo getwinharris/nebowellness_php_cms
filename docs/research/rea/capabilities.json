@@ -3315,6 +3315,19 @@
         "service-02"
       ],
       "summary": "Expose five allowlisted GET operations through the native public-http scope and OpenAPI, including published form definitions and optional price. Feature-detect read-only WebMCP, omit credentials, reject unsafe inputs and keep MCP grants scoped. Validate registered schemas and invocation in tests/public-webmcp.test.cjs plus the remote collection fixture. No external booking writes, customer delegation, slots, settlement or additional permissions claimed."
+    },
+    {
+      "id": "121-clean-archive-validation",
+      "date": "2026-12-22",
+      "issues": [
+        121,
+        202
+      ],
+      "components": [
+        "cms-07",
+        "mcp-02"
+      ],
+      "summary": "Isolate CLI validation from operator configuration and protect direct PHP test runs. Move the OpenAPI no-store header to the controller so contract rendering does not emit warnings. Check fresh source imports without credentials and document initial revision requirements and payment verification."
     }
   ]
 }
