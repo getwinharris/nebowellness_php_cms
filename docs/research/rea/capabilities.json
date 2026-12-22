@@ -3454,6 +3454,19 @@
         "a2ui-06"
       ],
       "summary": "Filter current and restored navigation actions and citations in assets/support-chat.js from server-rendered module flags. Exercise custom menus, disabled modules and rejected automatic opens in tests/browser/support-sources.cjs. No new action, module or transport."
+    },
+    {
+      "id": "134-legacy-journal-projection",
+      "date": "2026-12-22",
+      "issues": [
+        134,
+        192
+      ],
+      "components": [
+        "harness-05",
+        "harness-08"
+      ],
+      "summary": "Bound read-only legacy session display and download in AgentSessionService and PrivateAgentJournalStore. Preserve allowlisted rejection metadata and old retries. Exercise role denial, oversized events and read-only compatibility in tests/private-agent-journal.test.cjs. No migration or historical data changes."
     }
   ]
 }

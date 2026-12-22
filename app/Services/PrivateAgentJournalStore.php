@@ -81,12 +81,14 @@ final class PrivateAgentJournalStore {
         if(!is_string($value)||strlen($value)>$limit||!preg_match('#^[a-zA-Z0-9._:/-]*$#D',$value)) throw new \InvalidArgumentException('Invalid journal label.');
         $safe=AgentSessionService::redact($value);return $safe===$value?$value:'redacted';
     }
-    private static function event(array $event): array {
+    private static function event(array $event,bool $legacy=false): array {
         $turn=$event['turn_id']??null;$trace=$event['trace']??null;
-        if(!is_string($turn)||!AgentSessionService::validId($turn)||!is_array($trace)||!is_string($trace['trace_id']??null)||!preg_match('/^[a-f0-9]{16}$/D',$trace['trace_id'])) throw new \InvalidArgumentException('Invalid journal event identity.');
+        // A v1 event could be recorded without a turn ID. Never invent an ID for historical data.
+        $missingTurn=$legacy&&!array_key_exists('turn_id',$event);
+        if((!$missingTurn&&(!is_string($turn)||!AgentSessionService::validId($turn)))||!is_array($trace)||!is_string($trace['trace_id']??null)||!preg_match('/^[a-f0-9]{16}$/D',$trace['trace_id'])) throw new \InvalidArgumentException('Invalid journal event identity.');
         $status=$event['http_status']??null;
         if(!is_int($status)||$status<100||$status>599||!is_string($event['question']??null)||!is_string($event['reply']??null)) throw new \InvalidArgumentException('Invalid journal event.');
-        $steps=$trace['steps']??null;$sources=$trace['sources']??null;
+        $steps=$trace['steps']??null;$sources=$trace['sources']??($legacy?[]:null);
         if(!is_array($steps)||!array_is_list($steps)||count($steps)>16||!is_array($sources)||!array_is_list($sources)||count($sources)>12) throw new \InvalidArgumentException('Invalid journal trace.');
         $projected=[];
         foreach($steps as $step){
@@ -94,13 +96,16 @@ final class PrivateAgentJournalStore {
             $row=[];
             foreach(['kind','name','model','mode','outcome','origin','call_ref'] as $key) if(array_key_exists($key,$step)) $row[$key]=self::label($step[$key]);
             foreach(['status','duration_ms','input_tokens','output_tokens','total_tokens'] as $key) if(array_key_exists($key,$step)) $row[$key]=self::integer($step[$key]);
+            if($step['kind']==='provider'&&($row['outcome']??null)==='unusable_response'&&AgentRunTrace::isRejectionReason($step['reason']??null)) {
+                $row['reason']=$step['reason'];
+            }
             $projected[]=$row;
         }
         $links=[];
         foreach($sources as $link) if(is_string($link)&&strlen($link)<=240&&preg_match('#^/[a-z0-9/_\#-]*$#D',$link)) $links[]=$link;
         $ticket=$event['ticket_id']??null;
         if($ticket!==null&&(!is_string($ticket)||!preg_match('/^[a-f0-9]{16,32}$/D',$ticket))) throw new \InvalidArgumentException('Invalid journal ticket link.');
-        return ['at'=>self::stamp($event['at']??null),'turn_id'=>$turn,
+        return ['at'=>self::stamp($event['at']??null)]+($missingTurn?[]:['turn_id'=>$turn])+[
             'question'=>mb_substr(AgentSessionService::redact($event['question']),0,8000),
             'reply'=>mb_substr(AgentSessionService::redact($event['reply']),0,8000),
             'http_status'=>$status,'outcome'=>self::label($event['outcome']??'unknown'),
@@ -126,6 +131,35 @@ final class PrivateAgentJournalStore {
             'created_at'=>self::stamp($record['created_at']??null),'events'=>$out,
             'omitted_turns'=>self::integer($record['omitted_turns']??0),'prior_history_unavailable'=>$record['prior_history_unavailable']??false,
             'scope'=>'Visible messages and observed tool/provider metadata only; credentials best-effort redacted. No private model reasoning, raw tool payloads or attachments.'];
+    }
+    /** Project v1 for display/download only. The original remote row remains the append authority. */
+    public static function projectLegacy(array $record,string $id): array {
+        $events=$record['events']??null;
+        if(($record['id']??null)!==$id||($record['schema_version']??null)!==1||!is_array($events)||!array_is_list($events)) {
+            throw new \InvalidArgumentException('Invalid legacy archive.');
+        }
+        // Reuse the strict owner, timestamp and field projection without applying v2-only event identity rules.
+        $out=self::record(['schema_version'=>self::VERSION,'events'=>[]]+$record);
+        $out['schema_version']=1;
+        $out['updated_at']=self::stamp($record['updated_at']??null);
+        foreach(['scope','omitted_turns','prior_history_unavailable','customer_email'] as $key) {
+            if(!array_key_exists($key,$record))unset($out[$key]);
+        }
+        // Budget the actual pretty-printed JSON attachment, including its indentation and omission count.
+        $encoding=JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR;
+        $remaining=AgentSessionService::MAX_BYTES-strlen(json_encode($out,$encoding))-64;
+        foreach(array_slice($events,0,AgentSessionService::MAX_TURNS) as $raw) {
+            if(!is_array($raw))continue;
+            try {$event=self::event($raw,true);}
+            catch(\InvalidArgumentException) {continue;}
+            $json=json_encode($event,$encoding);
+            $remaining-=strlen($json)+8*(1+substr_count($json,"\n"))+2;
+            if($remaining<0)break;
+            $out['events'][]=$event;
+        }
+        $skipped=count($events)-count($out['events']);
+        if($skipped>0)$out['omitted_turns']=min(PHP_INT_MAX-$skipped,$out['omitted_turns']??0)+$skipped;
+        return $out;
     }
     private static function eventKey(array $event): string {return $event['turn_id'].':'.$event['trace']['trace_id'];}
     private function read(string $id): ?array {
@@ -170,6 +204,11 @@ final class PrivateAgentJournalStore {
                 foreach($next['events'] as $event){
                     $key=self::eventKey($event);
                     if(isset($events[$key])){
+                        // Pre-upgrade files omitted rejection reasons still present in active PHP snapshots.
+                        // Keep the committed event immutable while allowing a retry or a later append.
+                        foreach($event['trace']['steps'] as $i=>$step) {
+                            if(!isset($events[$key]['trace']['steps'][$i]['reason']))unset($event['trace']['steps'][$i]['reason']);
+                        }
                         if($events[$key]!==$event)throw new \DomainException('Archived journal event changed.');
                         continue;
                     }

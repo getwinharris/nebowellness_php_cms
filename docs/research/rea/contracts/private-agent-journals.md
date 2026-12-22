@@ -92,3 +92,17 @@ are separate. No migration is attempted on production and no automatic
 deletion of historical rows. Full incremental inference start/step/end
 journal and safe interrupted-task recovery are not implemented by this
 snapshot format; harness-05/08/10 remain partial.
+
+### Historical display and downloads
+
+AgentSessionService projects legacy remoteDB sessions on read. The owner
+view and JSON export use validated message and trace fields. Downloads use
+a neutral agent-session filename. Mask standalone Cashfree secrets in
+visible message text alongside labelled credentials. A historical
+turn may lack a turn ID. Count invalid and over-budget events as omitted.
+Limit the projection to 100 events and one MiB of formatted JSON. Reads
+never backfill or replace the original row. Private journal retries retain
+older immutable events without newly introduced rejection codes. New
+provider steps accept only the reason codes defined by AgentRunTrace.
+Run the private-agent-journal and remote-collection-contract tests with
+synthetic v1 and v2 data before release.

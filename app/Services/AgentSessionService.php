@@ -15,7 +15,7 @@ final class AgentSessionService {
     public static function redact(string $text): string {
         // Best-effort credential minimisation; this is not a clinical data anonymizer.
         $text = preg_replace('/-----BEGIN [^-]*PRIVATE KEY-----[\s\S]*?-----END [^-]*PRIVATE KEY-----/i', '[redacted private key]', $text) ?? '';
-        $text = preg_replace('/\b(?:Bearer\s+[^\s,;]+|sk-(?:proj-)?[A-Za-z0-9_-]{12,}|AIza[A-Za-z0-9_-]{25,})/i', '[redacted credential]', $text) ?? '';
+        $text = preg_replace('/\b(?:Bearer\s+[^\s,;]+|cfsk_[A-Za-z0-9_-]{8,}|sk-(?:proj-)?[A-Za-z0-9_-]{12,}|AIza[A-Za-z0-9_-]{25,})/i', '[redacted credential]', $text) ?? '';
         return preg_replace('/\b(password|passwd|api[_ -]?key|token|secret|otp|authorization)\s*[:=]\s*[^\s,;]+/i', '$1: [redacted]', $text) ?? '';
     }
 
@@ -76,7 +76,9 @@ final class AgentSessionService {
         // as absent when the private source could not be checked.
         $row=$this->store->find('agent_sessions',$id);
         if($row!==null&&($row['schema_version']??null)!==1)throw new \RuntimeException('Invalid legacy archive version.');
-        if($row!==null&&strtotime((string)($row['updated_at']??''))>=time()-self::DAYS*86400)return $row;
+        if($row!==null&&is_string($row['updated_at']??null)&&strtotime($row['updated_at'])>=time()-self::DAYS*86400){
+            return PrivateAgentJournalStore::projectLegacy($row,$id);
+        }
         if($privateFailure!==null)throw new \RuntimeException('Private archive unavailable.',0,$privateFailure);
         return null;
     }

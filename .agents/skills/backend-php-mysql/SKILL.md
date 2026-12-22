@@ -67,3 +67,8 @@ Update when a service boundary, remote mutation protocol, consultation product p
   sentinels, throttling and an unavailable source in
   `node --test tests/remote-collection-contract.cjs` and the local smoke
   suite. Verify the advertised OpenAPI example against the output schema.
+
+For journal export changes, test both current private files and legacy
+remoteDB sessions through the owner route. Verify role denial, omitted turn
+counts, the size of the formatted JSON, redaction and unchanged source
+records. Re-run `node --test tests/private-agent-journal.test.cjs tests/remote-collection-contract.cjs` including retries of pre-upgrade events.

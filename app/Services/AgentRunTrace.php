@@ -72,8 +72,12 @@ final class AgentRunTrace
         'no_successful_tool' => 'No successful tool', 'tool_budget' => 'Tool budget exhausted',
     ];
 
+    public static function isRejectionReason(mixed $reason): bool {
+        return is_string($reason) && isset(self::REJECTIONS[$reason]);
+    }
+
     public static function rejectionLabel(mixed $reason): string {
-        return is_string($reason) && isset(self::REJECTIONS[$reason]) ? self::REJECTIONS[$reason] : 'Unusable response';
+        return self::isRejectionReason($reason) ? self::REJECTIONS[$reason] : 'Unusable response';
     }
 
     public function markProviderResponseUnusable(string $reason = ''): void
@@ -82,7 +86,7 @@ final class AgentRunTrace
         $last = $this->lastProviderStep;
         if ($last !== null && $this->steps[$last]['kind'] === 'provider' && $this->steps[$last]['outcome'] === 'http_ok') {
             $this->steps[$last]['outcome'] = 'unusable_response';
-            if (isset(self::REJECTIONS[$reason])) $this->steps[$last]['reason'] = $reason;
+            if (self::isRejectionReason($reason)) $this->steps[$last]['reason'] = $reason;
         }
     }
 
