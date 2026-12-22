@@ -582,3 +582,14 @@ In admin forms, return the save result near the section heading when the
 redirect targets a section. Render escaped text as a status or an alert.
 When the toast script loads it replaces that message with a single
 dismissible notification. Never depend on a script to reveal errors.
+
+### Page editing and media choice
+
+Keep the permanent address prefix visible and separate from the editable
+slug. Suggest it from the title until the owner types their own address.
+Keep the current page marked in the list. The image chooser belongs to the
+active section, with filename search, labelled thumbnails, a visible
+selection, and a cancel action. The saved preview changes only after a
+successful save. Preserve the image description for review on replacement.
+A keyboard user can dismiss the chooser with Escape and return to the
+trigger. Keep path entry available when scripts or media listing fail.

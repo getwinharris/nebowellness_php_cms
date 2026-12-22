@@ -609,8 +609,17 @@ final class AdminController extends BaseController {
             if ($schemaReady && isset($_GET['slug'])) $editor=$service->editor(\App\Services\CmsPageService::slug($_GET['slug']));
         } catch (\DomainException | \InvalidArgumentException $e) {$pageError=$e->getMessage();}
         catch (\Throwable $e) {$pageError='Page storage is unavailable. Reload before editing.';error_log('CMS pages: '.get_class($e));}
+        $pageImages = [];
+        if ($editor !== null && in_array('image_text', array_column(\App\Services\CmsPageService::editDocument($editor['state'])['sections'], 'type'), true)) {
+            try { $pageImages = (new MediaService())->pageImages(); }
+            catch (\Throwable $error) {
+                $pageImages = null;
+                error_log('Page image library unavailable: '.get_class($error));
+            }
+        }
         header('Cache-Control: private, no-store');
-        $this->render('admin/cms-pages',['pageTitle'=>'Pages','pages'=>$pages,'editor'=>$editor,'pageError'=>$pageError,'schemaReady'=>$schemaReady]);
+        $this->render('admin/cms-pages',['pageTitle'=>'Pages','pages'=>$pages,'editor'=>$editor,'pageError'=>$pageError,
+            'schemaReady'=>$schemaReady,'pageImages'=>$pageImages]);
     }
 
     public function saveCmsPage(): void {

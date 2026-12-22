@@ -52,6 +52,24 @@ final class MediaService {
         return $merged;
     }
 
+    /** Files the page renderer can display. Never expose upload metadata to the editor. */
+    public function pageImages(): array {
+        $images = [];
+        $root = realpath(app_path('assets/images'));
+        if ($root === false) return [];
+        foreach ($this->all() as $item) {
+            $url = $item['url'] ?? $item['path'] ?? '';
+            if (!is_string($url) || strlen($url) > CmsSectionRegistry::LIMITS['image_url']
+                || !CmsSectionRegistry::imagePath($url)) continue;
+            $file = realpath(app_path($url));
+            if ($file === false || !str_starts_with($file, $root . DIRECTORY_SEPARATOR)
+                || !is_file($file) || !is_readable($file)) continue;
+            $name = $item['original_name'] ?? '';
+            $images[$url] = is_string($name) && trim($name) !== '' ? mb_substr(trim($name), 0, 160) : basename($url);
+        }
+        return $images;
+    }
+
     /** Image files present on disk, as library entries. */
     private function scanAssetFiles(?string $context = null): array {
         $dirs = $context ? array_intersect_key(self::ASSET_DIRS, [$context => true]) : self::ASSET_DIRS;

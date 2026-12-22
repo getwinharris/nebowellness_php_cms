@@ -120,6 +120,23 @@ flowchart LR
     Resolve --> Footer[Explore links]
 ```
 
+### Editing pages and choosing images
+
+[Create a page](docs/admin-guide.md#create-a-page) with a permanent address.
+Choose an active library image for an Image and text section, describe it,
+and review the saved draft before publishing. Add the published page to the
+menu separately.
+
+```mermaid
+flowchart LR
+    Library[Active local images] --> Select[Choose image]
+    Select --> Form[Unsaved section]
+    Form --> Guard[Owner, CSRF, revision and media checks]
+    Guard --> Draft[Private page preview]
+    Draft -->|Confirm publication| Live[Public page]
+    Live -->|Optional| Menu[Menu editor]
+```
+
 ### Editing programmes
 
 [Programme editing and preview](docs/admin-guide.md#edit-and-preview-programme-details)

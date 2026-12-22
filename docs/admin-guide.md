@@ -10,6 +10,26 @@ Use the dashboard to manage practitioner profiles, campaign landing pages, consu
 
 Public visitors send consultation enquiries through the contact form. Practitioner profiles, credentials, optional professional registration numbers, visibility, display order and images are editable under Consultants. Leave the registration field blank if no approved number is supplied; clearing it removes it from the public profile. Only visible MySQL profiles appear on the homepage. An intentionally empty visible collection hides the Team section; no named hardcoded practitioner is substituted. Historical appointment records remain under Sessions, and Consultation Analytics summarizes those retained records.
 
+## Create a page
+
+1. In **Pages**, enter the page title and review the suggested address.
+   Use lowercase letters, digits and single hyphens. The address stays
+   permanent. Choose **Create draft**.
+2. Add **Image and text**, then **Choose image**. Search by filename or
+   browse the thumbnails. Choose an image to update that section only.
+   **Cancel** or Escape leaves the previous choice intact. Review the image
+   description each time you change the photo.
+3. For a new image, open **Manage images** in a separate tab. Save the page
+   draft before reloading to see the upload. Without JavaScript, use the
+   image path field and select a suggestion or paste the local image path.
+4. **Save draft** and review the saved preview. Section actions also save
+   the draft. Confirm **Publish saved draft** when ready. The page appears
+   at its permanent address. Add it to the public menu separately.
+
+The picker lists available local JPEG, PNG, WebP and GIF images. If a
+managed upload has been archived, restore it or choose another image.
+If the library cannot load, existing image paths remain in the form.
+
 ## Edit the public menu
 
 1. In **Site profile**, choose **Edit the primary menu**. The published list

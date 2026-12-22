@@ -131,3 +131,15 @@ Run the campaign detail browser suite, the campaign cases in the Cashfree
 browser suite and the remoteDB contract. Exercise draft, publish, revision
 conflict, missing key, explicit clear, disabled modules, public and hidden
 sections, preview write counts, image switching, fee and enquiry preservation.
+
+### Selecting existing images
+
+The native editor extends the image field within the same typed section.
+MediaService projects active, readable local raster files as path and
+filename pairs. The controller requests this list only for an owner
+editing an image section. A missing library leaves manual path entry
+available. A shared dialog updates just the chosen section in the unsaved
+form. The existing draft transition, revision checks and managed-media
+reference checks remain authoritative at save and publication. No new
+collection, media mutation or public path is introduced. Exercise
+tests/browser/cms-images.cjs for both script modes and unavailable data.
