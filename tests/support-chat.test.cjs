@@ -25,6 +25,11 @@ function boot({ storage = new Map(), fetch, hasTurns = false } = {}) {
     const launcher = element('button'), panel = element('section'), log = element('div');
     const clear = element('button'), close = element('button'), form = element('form'), starter = element('button');
     const message = element('textarea');
+    const send = element('button'), summary = element('summary'), prompts = element('details');
+    send.textContent = 'Send';
+    summary.textContent = 'Quick questions';
+    prompts.querySelector = () => summary;
+    form.querySelector = () => send;
     message.value = '';
     panel.dataset.hasTurns = hasTurns ? '1' : '0';
     panel.dataset.conversation = '1'.repeat(32);
@@ -41,7 +46,7 @@ function boot({ storage = new Map(), fetch, hasTurns = false } = {}) {
     form.requestSubmit = () => { submissions++; };
     const document = {
         querySelector: () => launcher,
-        getElementById: id => ({ 'support-panel': panel, 'support-form': form, 'support-log': log, 'support-clear': clear, 'support-prompts': element('details') })[id],
+        getElementById: id => ({ 'support-panel': panel, 'support-form': form, 'support-log': log, 'support-clear': clear, 'support-prompts': prompts })[id],
         createElement: element,
     };
     class FormData extends Map {
@@ -58,7 +63,7 @@ function boot({ storage = new Map(), fetch, hasTurns = false } = {}) {
         crypto: webcrypto,
     });
     return {
-        message, log, starter, storage, panel, launcher,
+        message, log, starter, storage, panel, launcher, send, summary,
         open: async () => { launcher.events.click(); await new Promise(resolve => setImmediate(resolve)); },
         submissions: () => submissions,
         submit: value => form.events.submit({ preventDefault() {}, submitter: { value } }),
@@ -76,6 +81,9 @@ test('a starter leaves the typed draft and submission count unchanged', () => {
     assert.equal(chat.message.value, 'Keep my draft');
     assert.equal(chat.submissions(), 0);
     assert.equal(chat.message.focused, true);
+    assert.match(chat.summary.textContent, /draft/);
+    chat.message.events.input();
+    assert.equal(chat.summary.textContent, 'Quick questions');
 });
 
 test('live and restored reply markup remains text and only allowed links render', async () => {
@@ -181,4 +189,40 @@ test('retrieved text survives without a renderer, source paths are unique and st
         const receipt = rows.find(row => row.className === 'support-archive-receipt');
         assert.equal(receipt.dataset.saved, String(status === 'saved'));
     }
+});
+
+test('provider failure offers one same-turn retry and accepts an alternative untouched suggestion', async () => {
+    const ids = [];
+    const chat = boot({fetch: async (_url, {body}) => {
+        ids.push(body.get('turn_id'));
+        return ids.length < 3 ? {...response(''), ok: false, status: 503,
+            json: async () => ({response_mode: 'unavailable', error: 'Please retry.'})} : response('Verified reply');
+    }});
+    chat.starter.events.click();
+    await chat.submit();
+    assert.equal(chat.send.textContent, 'Retry');
+    chat.starter.dataset.supportPrompt = 'How do I contact you?';
+    chat.starter.events.click();
+    assert.equal(chat.message.value, 'How do I contact you?');
+    await chat.submit();
+    assert.notEqual(ids[0], ids[1]);
+    await chat.submit();
+    assert.equal(ids[1], ids[2]);
+    assert.equal(chat.log.children.length, 2);
+    assert.equal(chat.send.textContent, 'Send');
+});
+
+test('unavailable never becomes an AI answer and an edited quick question is a protected draft', async () => {
+    const chat = boot({fetch: async () => ({...response(''), json: async () => ({
+        response_mode: 'unavailable', reply: 'Unverified response',
+    })})});
+    chat.starter.events.click();
+    await chat.submit();
+    assert.doesNotMatch(JSON.stringify(chat.log.children), /Unverified response/);
+    chat.message.value = 'Typed replacement';
+    chat.message.events.input();
+    assert.equal(chat.send.textContent, 'Send');
+    chat.starter.events.click();
+    assert.equal(chat.message.value, 'Typed replacement');
+    assert.equal(chat.submissions(), 1);
 });

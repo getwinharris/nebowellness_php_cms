@@ -5,7 +5,7 @@
     const log = document.getElementById('support-log');
     if (!launcher || !panel || !form || !log) return;
 
-    if (!window.AgentConversation || !window.AgentRequestStatus) return;
+    if (!window.AgentConversation) return;
     const close = panel.querySelector('.support-panel__close');
     const message = form.elements.message;
     const controls = form.querySelectorAll('textarea, button, input[type=checkbox]');
@@ -16,6 +16,11 @@
     const intro = log.firstElementChild;
     const introduction = intro.textContent;
     const prompts = document.getElementById('support-prompts');
+    const summary = prompts.querySelector('summary');
+    const promptLabel = summary.textContent;
+    const send = form.querySelector('.support-panel__compose button[type=submit]');
+    const sendLabel = send.textContent;
+    let suggestedDraft = null;
     const pageLauncher = document.getElementById('support-page-launch');
     let returnFocus = launcher;
     let loading = null;
@@ -24,6 +29,116 @@
     const ticketKey = panel.dataset.supportKey + ':pending-ticket';
     let pendingTicket = readStorage(ticketKey);
 
+
+    // A deliberate, anonymous public read. Never send a draft or add it to agent history.
+    const directory = document.getElementById('support-directory');
+    const records = document.getElementById('support-records');
+    let currentRead = null;
+    function resetDirectory(move = true) {
+        if (!directory) return;
+        currentRead?.abort();
+        currentRead = null;
+        records.replaceChildren();
+        records.hidden = true;
+        for (const button of directory.querySelectorAll('[data-directory]')) {
+            button.setAttribute('aria-expanded', 'false');
+        }
+        if (move) intro.after(directory);
+    }
+
+    if (directory && records) {
+        const topics = new Map([
+            ['programmes', ['/api/v1/public/programmes', 30, '/campaigns', 'Explore all programmes']],
+            ['fees', ['/api/v1/public/consultation-fees', 20, '/contact#consultation-fees', 'Consultation details']],
+            ['practitioners', ['/api/v1/public/practitioners', 40, '/#team', 'Meet the team']],
+        ]);
+        function field(value, length, optional = false) {
+            if (typeof value !== 'string' || value.length > length || (!optional && !value.trim())) throw Error();
+            return value.trim();
+        }
+        function rowFor(topic, item) {
+            const row = document.createElement('li');
+            const heading = document.createElement(topic === 'programmes' ? 'a' : 'strong');
+            const detail = document.createElement('span');
+            if (topic === 'programmes') {
+                const path = field(item.url, 131);
+                if (!/^\/campaigns\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(path)) throw Error();
+                heading.href = path;
+                heading.textContent = field(item.title, 200);
+                detail.textContent = field(item.duration, 80, true);
+            } else if (topic === 'fees') {
+                heading.textContent = field(item.title, 100);
+                detail.textContent = field(item.display_price, 40).replace(/^₹/, 'INR ') + ' · ' + field(item.duration, 40);
+            } else {
+                heading.textContent = field(item.name, 200);
+                detail.textContent = [field(item.speciality, 300, true), field(item.credentials, 1000, true)]
+                    .filter(Boolean).join(' · ');
+            }
+            row.append(heading);
+            if (detail.textContent) row.append(detail);
+            return row;
+        }
+        async function browse(button) {
+            const topic = button.dataset.directory;
+            const spec = topics.get(topic);
+            if (!spec) return;
+            const expanded = button.getAttribute('aria-expanded') === 'true';
+            resetDirectory(false);
+            button.focus({preventScroll:true});
+            if (expanded) return;
+            const [path, limit, destination, label] = spec;
+            const request = currentRead = new AbortController();
+            const timer = setTimeout(() => request.abort(), 8000);
+            const note = document.createElement('p');
+            note.setAttribute('role', 'status');
+            note.textContent = 'Loading published information…';
+            const more = document.createElement('a');
+            more.href = destination;
+            more.textContent = label;
+            records.replaceChildren(note, more);
+            records.hidden = false;
+            button.setAttribute('aria-expanded', 'true');
+            prompts.open = false;
+            revealReply(directory);
+            try {
+                const response = await fetch(path, {
+                    credentials: 'omit', mode: 'same-origin', referrerPolicy: 'no-referrer',
+                    redirect: 'error', cache: 'no-store', signal: request.signal, headers: {Accept: 'application/json'},
+                });
+                if (!response.ok || !/^application\/json(?:;|$)/i.test(response.headers.get('Content-Type'))) throw Error();
+                const rows = (await response.json())?.[topic];
+                if (currentRead !== request) return;
+                if (!Array.isArray(rows) || rows.length > limit) throw Error();
+                const list = document.createElement('ul');
+                list.append(...rows.map(item => rowFor(topic, item)));
+                note.textContent = rows.length === 0 ? 'No entries are published.'
+                    : topic === 'fees' ? 'Consultation fees only. An enquiry does not book a time or start a payment.'
+                    : 'Published ' + (topic === 'programmes' ? 'programmes' : 'team profiles');
+                if (rows.length) more.before(list);
+            } catch {
+                if (currentRead === request) {
+                    note.textContent = 'Could not load this list. Try again or open the page below.';
+                    const retryRead = document.createElement('button');
+                    retryRead.type = 'button';
+                    retryRead.textContent = 'Try again';
+                    retryRead.addEventListener('click', () => {
+                        button.setAttribute('aria-expanded', 'false');
+                        browse(button);
+                    });
+                    more.before(retryRead);
+                }
+            } finally {
+                clearTimeout(timer);
+                if (currentRead === request && !panel.hidden && directory.contains(document.activeElement)) {
+                    revealReply(directory);
+                }
+            }
+        }
+        for (const button of directory.querySelectorAll('[data-directory]')) {
+            button.addEventListener('click', () => browse(button));
+        }
+        directory.hidden = false;
+    }
 
     function readStorage(key) {
         try {
@@ -180,12 +295,15 @@
             await chat.request('clear');
             intro.textContent = introduction;
             log.replaceChildren(intro);
+            resetDirectory();
             clear.hidden = true;
             prompts.open = true;
             retry = null;
             unreadReply = null;
             if (form.elements.archive_session) form.elements.archive_session.checked = false;
             message.value = '';
+            suggestedDraft = null;
+            refreshComposer();
             message.focus();
         } catch {
             historyError();
@@ -214,13 +332,27 @@
             if (!event.repeat && form.dataset.busy !== 'true') form.requestSubmit();
         }
     });
+    function refreshComposer() {
+        send.textContent = retry?.canRetry && retry.question === message.value.trim() ? 'Retry' : sendLabel;
+        if (summary.textContent !== promptLabel) summary.textContent = promptLabel;
+        if (feedback && form.dataset.busy !== 'true') feedback.textContent = '';
+    }
+
+    message.addEventListener('input', () => {
+        suggestedDraft = null;
+        refreshComposer();
+    });
     for (const starter of form.querySelectorAll('[data-support-prompt]')) {
         starter.addEventListener('click', () => {
-            if (message.value.trim()) {
+            // Only another untouched suggestion may replace a failed quick question.
+            if (message.value.trim() && message.value !== suggestedDraft) {
+                summary.textContent = 'Send or clear your draft first';
+                if (feedback) feedback.textContent = summary.textContent;
                 message.focus();
                 return;
             }
-            message.value = starter.dataset.supportPrompt;
+            suggestedDraft = starter.dataset.supportPrompt;
+            message.value = suggestedDraft;
             form.requestSubmit();
         });
     }
@@ -250,6 +382,7 @@
         if (form.contains(document.activeElement)) log.focus({ preventScroll: true });
         clear.disabled = true;
         for (const control of controls) control.disabled = true;
+        resetDirectory();
         const sameRequest = retry?.question === question && retry.isTicket === isTicket;
         const id = sameRequest ? retry.id : chat.turnId();
         const turn = sameRequest ? retry.turn : document.createElement('div');
@@ -260,8 +393,11 @@
         data.set('conversation', chat.id);
         data.set('turn_id', id);
         form.reset();
+        refreshComposer();
         if (form.elements.archive_session) form.elements.archive_session.checked = archiveConsent;
-        const progress = window.AgentRequestStatus.start(turn);
+        const progress = typeof window.AgentRequestStatus?.start === 'function'
+            ? window.AgentRequestStatus.start(turn)
+            : null;
         log.setAttribute('aria-busy', 'true');
         if (feedback) feedback.textContent = isTicket ? 'Sending to the team.' : 'Waiting for a response.';
         log.scrollTop = log.scrollHeight;
@@ -269,6 +405,7 @@
         const abort = new AbortController();
         const timeout = setTimeout(() => abort.abort(), 35000);
         let failed = false;
+        let canRetry = !isTicket;
         let openPath = null;
         let traceId = null;
         let reply = '';
@@ -283,8 +420,9 @@
             }
             const response = await fetch('/support/ask', { method: 'POST', headers: { Accept: 'application/json' }, body: data, signal: abort.signal });
             traceId = response.headers.get('X-Agent-Trace');
+            if (response.status >= 400 && response.status < 500 && ![408, 429].includes(response.status)) canRetry = false;
             const result = await response.json();
-            failed = !response.ok || !!result.error || typeof result.reply !== 'string' || !result.reply.trim();
+            failed = !response.ok || result.response_mode === 'unavailable' || !!result.error || typeof result.reply !== 'string' || !result.reply.trim();
             if (isTicket && !failed && (result.response_mode !== 'application_action' ||
                 typeof result.ticket_id !== 'string' || !/^(?:[a-f0-9]{16}|[a-f0-9]{32})$/.test(result.ticket_id))) {
                 throw Error('Missing ticket receipt');
@@ -319,7 +457,7 @@
             responseLine = appendMessage(turn, 'Support unavailable', reply);
         } finally {
             clearTimeout(timeout);
-            progress.finish(failed);
+            if (progress) progress.finish(failed);
             if (failed && /^[a-f0-9]{16}$/.test(traceId || '')) {
                 const reference = document.createElement('small');
                 reference.textContent = 'Trace ' + traceId;
@@ -334,8 +472,12 @@
                 message.value = question;
                 if (!panel.hidden && document.activeElement === log) message.focus({ preventScroll: true });
             }
-            retry = failed ? { question, id, isTicket, turn } : null;
-            revealReply(responseLine);
+            const browsing = directory && (!records.hidden || directory.contains(document.activeElement));
+            if (failed && !isTicket && directory && !browsing) turn.append(directory);
+            if (!failed || isTicket) suggestedDraft = null;
+            retry = failed ? { question, id, isTicket, turn, canRetry } : null;
+            refreshComposer();
+            if (!browsing) revealReply(responseLine);
             if (openPath) location.assign(openPath);
         }
     });

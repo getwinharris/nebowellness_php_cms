@@ -255,6 +255,17 @@ if ($__flash):
     <p class="sr-only" id="support-feedback" role="status"></p>
     <div class="support-panel__body" id="support-log" role="log" aria-label="Conversation" tabindex="0">
         <p class="support-panel__intro">Ask about a service or how to get in touch. Keep personal records, passwords and verification codes private.</p>
+        <section class="support-directory" id="support-directory" aria-label="Published information" hidden>
+            <strong>Browse without asking AI</strong>
+            <div class="support-directory__topics">
+                <?php if ($__modules['campaigns']): ?>
+                    <button type="button" data-directory="programmes" aria-controls="support-records" aria-expanded="false">Programmes</button>
+                <?php endif; ?>
+                <button type="button" data-directory="fees" aria-controls="support-records" aria-expanded="false">Fees</button>
+                <button type="button" data-directory="practitioners" aria-controls="support-records" aria-expanded="false">Team</button>
+            </div>
+            <div id="support-records" hidden></div>
+        </section>
     </div>
     <form class="support-panel__form" id="support-form">
         <input type="hidden" name="_csrf" value="<?= e($_SESSION['csrf_token'] ?? '') ?>">

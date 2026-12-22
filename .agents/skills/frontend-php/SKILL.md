@@ -87,7 +87,15 @@ and disabled campaigns. Simulate rejected and malformed structured replies,
 duplicate sources, archive failure, an unconfirmed ticket and retry with
 the same request ID. Verify that an error restores the draft, closing the
 panel never steals focus on completion, and a new chat clears consent.
+After a provider error, retry the same question and check that it replaces
+the failed turn. Switch quick questions after a failed suggestion, then edit
+the draft and confirm another suggestion cannot replace the typed message.
 Close the panel during a long reply. Reopening should show the first line
 of the unread answer and preserve the reading position on later visits.
 Use isolated responses for delivery tests. Keep live inference, ticket
 acceptance and archive persistence separate from browser fixture evidence.
+
+In Support, compare each directory topic with its signed-out public source.
+Check disabled campaigns, invalid URLs, empty lists, delayed responses and
+a failed AI request with a restored draft. Confirm directory reads carry no
+cookies, referrer or chat text and do not send a chat or create a ticket.
