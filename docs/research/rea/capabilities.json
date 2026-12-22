@@ -3775,6 +3775,22 @@
         "cms-13"
       ],
       "summary": "A fresh committed-source export excludes operator records, branding, media, articles and credentials. The independent marker controls content discovery and release identity. Subjects follow publication, and blog prompts no longer name the reference practice. Tests cover two synthetic profiles plus an unconfigured installation. Real onboarding and operator-specific records still require separate configuration."
+    },
+    {
+      "id": "128-chat-published-reads",
+      "date": "2026-12-22",
+      "issues": [
+        128,
+        167,
+        203,
+        82
+      ],
+      "components": [
+        "a2ui-01",
+        "mcp-05",
+        "harness-02"
+      ],
+      "summary": "Both PHP chat surfaces now have a shared directory for explicit published tool reads. The client omits credentials, keeps drafts, validates public handoffs and reveals delayed replies on return. Tests cover guest, customer and owner as well as unsupported scripts, modules, invalid links and outages. No new private scope or write access. Model availability remains independently tracked."
     }
   ]
 }

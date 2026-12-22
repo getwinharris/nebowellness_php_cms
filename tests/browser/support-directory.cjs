@@ -31,7 +31,7 @@ const {render, root, alpha, state} = require('../fixtures/site-profile-data.cjs'
                     if (url.pathname.endsWith('/consultation-fees')) {
                         if (empty) return route.fulfill({json:{fees:[]}});
                         if (slow) await new Promise(resolve=>setTimeout(resolve,300));
-                        return route.fulfill({json:{fees:[{title:'Visit',duration:'30 min',display_price:'₹500'}]}});
+                        return route.fulfill({json:{fees:[{title:'Visit',duration:'30 min',currency:'INR',amount_minor:50000,display_price:'₹500'}]}});
                     }
                     if (url.pathname.endsWith('/practitioners')) {
                         return route.fulfill({json:{practitioners:[{name:'Example person',credentials:'A'.repeat(100),speciality:'Example'}]}});

@@ -75,6 +75,7 @@ $__clinicChannels = (new \App\Services\ClinicContactService())->channels();
 <script src="/assets/agent-status.js?v=<?= filemtime(__DIR__ . '/../../assets/agent-status.js') ?>" defer></script>
 <script src="/assets/agent-conversation.js?v=<?= filemtime(__DIR__ . '/../../assets/agent-conversation.js') ?>" defer></script>
 <script src="/assets/a2ui-readonly.js?v=<?= filemtime(app_path('assets/a2ui-readonly.js')) ?>" defer></script>
+<script src="/assets/chat-directory.js?v=<?= filemtime(app_path('assets/chat-directory.js')) ?>" defer></script>
 <script src="/assets/support-chat.js?v=<?= filemtime(__DIR__ . '/../../assets/support-chat.js') ?>" defer></script>
 <style>
 <?php
@@ -247,43 +248,39 @@ $__handoff = (new \App\Services\ClinicContactService())->supportHandoff();
     </div>
     <p class="sr-only" id="support-feedback" role="status"></p>
     <div class="support-panel__body" id="support-log" role="log" aria-label="Conversation" tabindex="0">
-        <p class="support-panel__intro">Ask about a service or how to get in touch. Keep personal records, passwords and verification codes private.</p>
-        <section class="support-directory" id="support-directory" aria-label="Published information" hidden>
-            <strong>Browse without asking AI</strong>
-            <div class="support-directory__topics">
-                <?php if ($__modules['campaigns']): ?>
-                    <button type="button" data-directory="programmes" aria-controls="support-records" aria-expanded="false">Programmes</button>
-                <?php endif; ?>
-                <button type="button" data-directory="fees" aria-controls="support-records" aria-expanded="false">Fees</button>
-                <button type="button" data-directory="practitioners" aria-controls="support-records" aria-expanded="false">Team</button>
-            </div>
-            <div id="support-records" hidden></div>
-        </section>
+        <p class="support-panel__intro">How can we help?</p>
+        <?php $directoryOwner=false; $directoryProgrammes=$__modules['campaigns']; require app_path('views/partials/chat-directory.php'); ?>
     </div>
     <form class="support-panel__form" id="support-form">
         <input type="hidden" name="_csrf" value="<?= e($_SESSION['csrf_token'] ?? '') ?>">
-        <details id="support-prompts" class="support-prompts" open>
-            <summary>Quick questions</summary>
-            <div class="support-starters" role="group" aria-label="Send a suggested question">
-                <?php if ($__modules['campaigns']): ?>
-                <button type="button" class="btn btn-outline btn-sm" data-support-prompt="<?= e(\App\Services\SupportBotService::PROGRAMS_PROMPT) ?>">Services</button>
-                <?php endif; ?>
-                <button type="button" class="btn btn-outline btn-sm" data-support-prompt="<?= e(\App\Services\SupportBotService::CONSULTATION_PROMPT) ?>">Consultations</button>
-                <?php if (!empty($_SESSION['user']['email'])): ?>
-                    <button type="button" class="btn btn-outline btn-sm" data-support-prompt="My support tickets">My tickets</button>
-                <?php endif; ?>
-            </div>
-        </details>
-        <div class="support-panel__label">
+        <div id="support-taskbar" class="support-taskbar">
+            <button id="support-browse" type="button" hidden aria-controls="support-directory" aria-expanded="false">Browse site</button>
+            <details id="support-prompts" class="support-prompts" open>
+                <summary>Quick questions</summary>
+                <div class="support-starters" role="group" aria-label="Send a suggested question">
+                    <?php if ($__modules['campaigns']): ?>
+                    <button type="button" class="btn btn-outline btn-sm" data-support-prompt="<?= e(\App\Services\SupportBotService::PROGRAMS_PROMPT) ?>">What services are available?</button>
+                    <?php endif; ?>
+                    <button type="button" class="btn btn-outline btn-sm" data-support-prompt="<?= e(\App\Services\SupportBotService::CONSULTATION_PROMPT) ?>">How do I request a consultation?</button>
+                    <?php if (!empty($_SESSION['user']['email'])): ?>
+                        <button type="button" class="btn btn-outline btn-sm" data-support-prompt="My support tickets">Check my support tickets</button>
+                    <?php endif; ?>
+                </div>
+            </details>
+        </div>
+        <div class="support-panel__label sr-only">
             <label for="support-message">Your message</label>
             <span id="support-shortcut">Ctrl or Cmd + Enter to send</span>
         </div>
         <div class="support-panel__compose">
-            <textarea id="support-message" name="message" rows="2" maxlength="2000" aria-describedby="support-shortcut" aria-keyshortcuts="Control+Enter Meta+Enter" required></textarea>
+            <textarea id="support-message" name="message" rows="1" placeholder="Ask a question…" maxlength="2000" aria-describedby="support-shortcut" aria-keyshortcuts="Control+Enter Meta+Enter" required></textarea>
             <button class="btn btn-primary" type="submit">Send</button>
         </div>
-        <label class="support-archive-consent"><input type="checkbox" name="archive_session" value="1" aria-describedby="support-archive-hint"> Save chat for follow-up</label>
-        <small id="support-archive-hint" class="support-archive-hint">Saving<?= !empty($_SESSION['user']['email']) ? ' or sending a ticket' : '' ?> shares this chat and tool activity with our team. <a href="/privacy#support-privacy">Privacy</a>.</small>
+        <div class="support-save-row">
+            <label class="support-archive-consent"><input type="checkbox" name="archive_session" value="1" aria-describedby="support-archive-hint"> Save chat for follow-up</label>
+            <a href="/privacy#support-privacy">Privacy</a>
+        </div>
+        <small id="support-archive-hint" class="support-archive-hint">Saving<?= !empty($_SESSION['user']['email']) ? ' or sending a ticket' : '' ?> shares chat and tool activity with our team. Keep records, passwords and codes private.</small>
         <div class="support-panel__links">
             <a href="/contact#contact-form">Contact us</a>
             <?php if ($__handoff): ?>
@@ -292,7 +289,7 @@ $__handoff = (new \App\Services\ClinicContactService())->supportHandoff();
             <?php if (!empty($_SESSION['user']['email'])): ?>
                 <button class="support-panel__handoff" type="submit" value="ticket" aria-describedby="support-archive-hint" title="Share this conversation and request with our team">Send to team</button>
             <?php else: ?>
-                <a href="/login">Sign in to track tickets</a>
+                <a href="/login">Sign in for tickets</a>
             <?php endif; ?>
         </div>
     </form>

@@ -8,7 +8,7 @@
     if (!window.AgentConversation) return;
     const close = panel.querySelector('.support-panel__close');
     const message = form.elements.message;
-    const controls = form.querySelectorAll('textarea, button, input[type=checkbox]');
+    const controls = form.querySelectorAll('textarea, button:not(#support-browse), input[type=checkbox]');
     const viewport = window.visualViewport;
     const chat = new window.AgentConversation(panel, '/support/ask', form.elements._csrf.value);
     const clear = document.getElementById('support-clear');
@@ -29,116 +29,45 @@
     const ticketKey = panel.dataset.supportKey + ':pending-ticket';
     let pendingTicket = readStorage(ticketKey);
 
-
-    // A deliberate, anonymous public read. Never send a draft or add it to agent history.
     const directory = document.getElementById('support-directory');
     const records = document.getElementById('support-records');
-    let currentRead = null;
-    function resetDirectory(move = true) {
-        if (!directory) return;
-        currentRead?.abort();
-        currentRead = null;
-        records.replaceChildren();
-        records.hidden = true;
-        for (const button of directory.querySelectorAll('[data-directory]')) {
-            button.setAttribute('aria-expanded', 'false');
+    const taskbar = document.getElementById('support-taskbar');
+    const browse = document.getElementById('support-browse');
+    const published = directory && window.ChatDirectory?.(directory, () => {
+        prompts.open = false;
+        revealReply(directory);
+    });
+
+    // Keep a single set of controls. Move them beside the active conversation
+    // without copying questions or directory results into history.
+    function arrangeTools(welcome) {
+        if (!taskbar) return;
+        intro.hidden = !welcome;
+        if (published) {
+            published.reset();
+            intro.after(directory);
+            directory.hidden = !welcome;
+            browse.hidden = welcome;
+            browse.setAttribute('aria-expanded','false');
         }
-        if (move) intro.after(directory);
+        if (welcome) log.append(prompts);
+        else taskbar.append(prompts);
+        prompts.open = welcome;
     }
 
-    if (directory && records) {
-        const topics = new Map([
-            ['programmes', ['/api/v1/public/programmes', 30, '/campaigns', 'Explore all programmes']],
-            ['fees', ['/api/v1/public/consultation-fees', 20, '/contact#consultation-fees', 'Consultation details']],
-            ['practitioners', ['/api/v1/public/practitioners', 40, '/#team', 'Meet the team']],
-        ]);
-        function field(value, length, optional = false) {
-            if (typeof value !== 'string' || value.length > length || (!optional && !value.trim())) throw Error();
-            return value.trim();
-        }
-        function rowFor(topic, item) {
-            const row = document.createElement('li');
-            const heading = document.createElement(topic === 'programmes' ? 'a' : 'strong');
-            const detail = document.createElement('span');
-            if (topic === 'programmes') {
-                const path = field(item.url, 131);
-                if (!/^\/campaigns\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(path)) throw Error();
-                heading.href = path;
-                heading.textContent = field(item.title, 200);
-                detail.textContent = field(item.duration, 80, true);
-            } else if (topic === 'fees') {
-                heading.textContent = field(item.title, 100);
-                detail.textContent = field(item.display_price, 40).replace(/^₹/, 'INR ') + ' · ' + field(item.duration, 40);
-            } else {
-                heading.textContent = field(item.name, 200);
-                detail.textContent = [field(item.speciality, 300, true), field(item.credentials, 1000, true)]
-                    .filter(Boolean).join(' · ');
-            }
-            row.append(heading);
-            if (detail.textContent) row.append(detail);
-            return row;
-        }
-        async function browse(button) {
-            const topic = button.dataset.directory;
-            const spec = topics.get(topic);
-            if (!spec) return;
-            const expanded = button.getAttribute('aria-expanded') === 'true';
-            resetDirectory(false);
-            button.focus({preventScroll:true});
-            if (expanded) return;
-            const [path, limit, destination, label] = spec;
-            const request = currentRead = new AbortController();
-            const timer = setTimeout(() => request.abort(), 8000);
-            const note = document.createElement('p');
-            note.setAttribute('role', 'status');
-            note.textContent = 'Loading published information…';
-            const more = document.createElement('a');
-            more.href = destination;
-            more.textContent = label;
-            records.replaceChildren(note, more);
-            records.hidden = false;
-            button.setAttribute('aria-expanded', 'true');
+    if (published) browse.addEventListener('click', () => {
+        if (directory.hidden) {
+            log.append(directory);
+            directory.hidden = false;
             prompts.open = false;
+            published.focus();
             revealReply(directory);
-            try {
-                const response = await fetch(path, {
-                    credentials: 'omit', mode: 'same-origin', referrerPolicy: 'no-referrer',
-                    redirect: 'error', cache: 'no-store', signal: request.signal, headers: {Accept: 'application/json'},
-                });
-                if (!response.ok || !/^application\/json(?:;|$)/i.test(response.headers.get('Content-Type'))) throw Error();
-                const rows = (await response.json())?.[topic];
-                if (currentRead !== request) return;
-                if (!Array.isArray(rows) || rows.length > limit) throw Error();
-                const list = document.createElement('ul');
-                list.append(...rows.map(item => rowFor(topic, item)));
-                note.textContent = rows.length === 0 ? 'No entries are published.'
-                    : topic === 'fees' ? 'Consultation fees only. An enquiry does not book a time or start a payment.'
-                    : 'Published ' + (topic === 'programmes' ? 'programmes' : 'team profiles');
-                if (rows.length) more.before(list);
-            } catch {
-                if (currentRead === request) {
-                    note.textContent = 'Could not load this list. Try again or open the page below.';
-                    const retryRead = document.createElement('button');
-                    retryRead.type = 'button';
-                    retryRead.textContent = 'Try again';
-                    retryRead.addEventListener('click', () => {
-                        button.setAttribute('aria-expanded', 'false');
-                        browse(button);
-                    });
-                    more.before(retryRead);
-                }
-            } finally {
-                clearTimeout(timer);
-                if (currentRead === request && !panel.hidden && directory.contains(document.activeElement)) {
-                    revealReply(directory);
-                }
-            }
+        } else {
+            published.reset();
+            directory.hidden = true;
         }
-        for (const button of directory.querySelectorAll('[data-directory]')) {
-            button.addEventListener('click', () => browse(button));
-        }
-        directory.hidden = false;
-    }
+        browse.setAttribute('aria-expanded',String(!directory.hidden));
+    });
 
     function readStorage(key) {
         try {
@@ -404,18 +333,20 @@
             }
             chat.hasTurns = false;
             clear.hidden = turns.length === 0;
-            prompts.open = turns.length === 0;
+            arrangeTools(turns.length === 0);
             if (latestReply) revealReply(latestReply);
         }).finally(() => { loading = null; });
         return loading;
     }
 
     function historyError() {
+        intro.hidden = false;
         intro.textContent = 'Could not load your conversation. Reload this page to reconnect.';
     }
 
     clear.addEventListener('click', async () => {
         if (form.dataset.busy === 'true' || loading) return;
+        if (message.value.trim() && !window.confirm('Discard your unsent message and start a new chat?')) return;
         closeReview(false);
         form.dataset.busy = 'true';
         clear.disabled = true;
@@ -423,7 +354,7 @@
             await chat.request('clear');
             intro.textContent = introduction;
             log.replaceChildren(intro);
-            resetDirectory();
+            arrangeTools(true);
             clear.hidden = true;
             prompts.open = true;
             retry = null;
@@ -462,6 +393,10 @@
         }
     });
     function refreshComposer() {
+        if (message.style) {
+            message.style.height = 'auto';
+            if (message.value) message.style.height = Math.min(message.scrollHeight,120) + 'px';
+        }
         send.textContent = retry?.canRetry && retry.question === message.value.trim() ? 'Retry' : sendLabel;
         if (summary.textContent !== promptLabel) summary.textContent = promptLabel;
         if (feedback && form.dataset.busy !== 'true') feedback.textContent = '';
@@ -486,6 +421,7 @@
         });
     }
 
+    arrangeTools(true);
     form.addEventListener('submit', async event => {
         event.preventDefault();
         if (form.dataset.busy === 'true') return;
@@ -508,10 +444,10 @@
             historyError();
             return;
         }
-        if (form.contains(document.activeElement)) log.focus({ preventScroll: true });
+        if (form.contains(document.activeElement) || prompts.contains?.(document.activeElement)) log.focus({ preventScroll: true });
         clear.disabled = true;
         for (const control of controls) control.disabled = true;
-        resetDirectory();
+        arrangeTools(false);
         const sameRequest = retry?.question === question && retry.isTicket === isTicket;
         const id = sameRequest ? retry.id : chat.turnId();
         const turn = sameRequest ? retry.turn : document.createElement('div');
@@ -601,8 +537,12 @@
                 message.value = question;
                 if (!panel.hidden && document.activeElement === log) message.focus({ preventScroll: true });
             }
-            const browsing = directory && (!records.hidden || directory.contains(document.activeElement));
-            if (failed && !isTicket && directory && !browsing) turn.append(directory);
+            const browsing = published && (!records.hidden || directory.contains(document.activeElement));
+            if (failed && !isTicket && published && !browsing) {
+                turn.append(directory);
+                directory.hidden = false;
+                browse.setAttribute('aria-expanded','true');
+            }
             if (!failed || isTicket) suggestedDraft = null;
             retry = failed ? { question, id, isTicket, turn, canRetry } : null;
             refreshComposer();

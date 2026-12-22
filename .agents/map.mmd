@@ -7,11 +7,11 @@ flowchart LR
   classDef arch fill:#f1f5f9,stroke:#475569,color:#1e293b
   classDef nav fill:#fff7ed,stroke:#c2410c,color:#7c2d12
 
-  subgraph ARCH["Architecture Overview — 128 routes, 14 controllers, 78 services, 71 views, 0 data files, 22 tools"]
+  subgraph ARCH["Architecture Overview — 128 routes, 14 controllers, 78 services, 72 views, 0 data files, 22 tools"]
     arch_routes["> Routes: 128 (Public + Auth + Payment + Admin + Support)"]:::arch
     arch_ctrl["> Controllers: 14"]:::arch
     arch_svc["> Services: 78"]:::arch
-    arch_views["> Views: 71"]:::arch
+    arch_views["> Views: 72"]:::arch
     arch_data["> Collections: 27 schema | 0 files"]:::arch
     arch_tools["> Tools: 22"]:::arch
     arch_gaps["> Gaps: 23"]:::arch
@@ -309,6 +309,7 @@ flowchart LR
     view_partials_campaign_enquiry["partials/campaign-enquiry"]:::code
     view_partials_campaign_overview["partials/campaign-overview"]:::code
     view_partials_care_icon["partials/care-icon"]:::code
+    view_partials_chat_directory["partials/chat-directory"]:::code
     view_partials_cms_dynamic_section["partials/cms-dynamic-section"]:::code
     view_partials_cms_page_document["partials/cms-page-document"]:::code
     view_partials_cms_text_section["partials/cms-text-section"]:::code
@@ -1144,6 +1145,13 @@ flowchart LR
   controller_admincontroller -. previews .-> view_partials_campaign_overview
   view_admin_site_profile -. includes .-> view_admin_site_navigation
   view_layouts_app -. includes .-> view_partials_site_navigation
+  view_layouts_app -. includes .-> view_partials_chat_directory
+  view_admin_agent -. includes .-> view_partials_chat_directory
+  view_partials_chat_directory -. reads .-> route_get_api_v1_public_programmes
+  view_partials_chat_directory -. reads .-> route_get_api_v1_public_programmes_slug
+  view_partials_chat_directory -. reads .-> route_get_api_v1_public_programmes_slug_form
+  view_partials_chat_directory -. reads .-> route_get_api_v1_public_practitioners
+  view_partials_chat_directory -. reads .-> route_get_api_v1_public_consultation_fees
   view_layouts_app -. support contact .-> service_cliniccontactservice
   service_smtpmailer -. sender name .-> service_siteprofileservice
   view_layouts_app -. published .-> service_sitenavigationservice
