@@ -129,6 +129,12 @@ module.exports = async function navigation({browser, p, base, width, go, dim, db
     else await menu.press('Enter');
     const nav = page.locator('#primary-nav');
     await nav.waitFor({state: 'visible'});
+    const consultation = page.locator('.navigation-drawer__footer a[href="/contact#contact-form"]');
+    assert.ok(await consultation.locator('svg[aria-hidden=true]').isVisible());
+    if (!js) {
+      assert.ok(await nav.evaluate(el => el.querySelector('.navigation-drawer__primary').clientWidth === el.clientWidth),
+        'fallback navigation squeezed beside the consultation link');
+    }
     const guideLink = nav.locator('a[href="/pages/guide"]');
     assert.match(await guideLink.innerText(), /Visitor guide/);
     const group = nav.locator(js ? 'button.nav-item' : '.nav-branch > summary').filter({hasText: 'Discover'});
@@ -156,6 +162,35 @@ module.exports = async function navigation({browser, p, base, width, go, dim, db
   stage('guest native disclosure without JavaScript');
   const fallback = await guest(false);
   await inspect(fallback, false);
+  stage('header disclosures with one or both contact channels');
+  const settings = db.settings.app_settings;
+  db.settings.app_settings = {...settings, clinic_phones: ['+12025550101', '+12025550102'], clinic_whatsapp: []};
+  await go(publicPage, '/contact');
+  assert.equal(await publicPage.locator('.header-whatsapp-details').count(), 0);
+  const call = publicPage.locator('.header-call-details summary');
+  if (width < 744) await call.tap();
+  else await call.press('Enter');
+  const panel = publicPage.locator('.header-call-details .header-contact-details__links');
+  const box = await panel.boundingBox();
+  assert.ok(box && box.x >= 0 && box.x + box.width <= width, 'phone-only menu extends outside viewport');
+  await dim(publicPage);
+  await panel.locator('a').first().press('Escape');
+  assert.ok(await panel.isHidden() && await call.evaluate(el => el === document.activeElement));
+  db.settings.app_settings.clinic_whatsapp = ['+12025550104'];
+  await go(publicPage, '/contact');
+  await call.press('Enter');
+  await publicPage.keyboard.press('Tab');
+  assert.ok(await panel.locator('a').first().evaluate(el => el === document.activeElement));
+  await panel.locator('a').last().press('Tab');
+  assert.ok(await publicPage.locator('.header-whatsapp-details summary').evaluate(el => el === document.activeElement));
+  assert.ok(await panel.isHidden(), 'phone menu remained open after keyboard focus left');
+  await go(fallback, '/contact');
+  for (const trigger of ['.header-call-details summary', '.header-whatsapp-details summary', '.menu-toggle']) {
+    await fallback.locator(trigger).press('Enter');
+    assert.ok(await fallback.locator(trigger).evaluate(el => el.parentElement.open));
+    assert.equal(await fallback.locator('.site-header details[open]').count(), 1, 'overlapping header disclosures');
+  }
+  db.settings.app_settings = settings;
   await fallback.close();
   stage('unpublished page and disabled module disappear');
   guide.published = null;

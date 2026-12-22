@@ -29,6 +29,10 @@ const {root,alpha,beta,state,render}=require('../fixtures/site-profile-data.cjs'
                     assert.ok(await page.locator('a[href="mailto:'+p.public_email+'"]').count());
                     assert.equal(await page.locator('a[href="mailto:'+other.public_email+'"]').count(),0);
                     assert.equal(await page.locator('.brand .brand__text').textContent(),p.name);
+                    const arrow=page.locator('.footer-contact__action .action-arrow[aria-hidden=true]');
+                    assert.ok(await arrow.isVisible());
+                    assert.ok(await arrow.evaluate(el=>getComputedStyle(el,'::before').transform!=='none'));
+                    assert.doesNotMatch(await page.locator('footer').innerText(),/↗/);
                 }else{
                     assert.equal(await page.locator('.admin-sidebar__brand span').textContent(),p.admin_name);
                     assert.ok(await page.locator('.site-profile-preview').getByText(other.name,{exact:true}).count());

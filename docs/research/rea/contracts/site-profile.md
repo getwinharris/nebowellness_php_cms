@@ -107,3 +107,13 @@ settings and rendered form fields. The owner receives an inline result at
 the redirected section even when scripts cannot run. The deferred feedback
 script upgrades it to one toast. Run the handoff browser suite with a menu
 draft present and verify the original navigation record after each save.
+
+### Public header on independent installations
+
+The layout renders the published menu and each configured contact channel
+as grouped native disclosures. The menu remains a vertical list without
+JavaScript. The enhanced drawer owns drilldown and focus restoration.
+The contact script closes a panel when focus leaves it. A phone-only
+installation reserves no space for WhatsApp. Exercise the navigation suite
+with both configurations and the profile suite with and without scripts.
+No change to published destinations, authorization or stored state is needed.

@@ -181,6 +181,7 @@ Native retrieval, execution, sessions, observability and recovery.
 
 ## Scope reviews and updates
 
+- 2026-12-22 · `101-responsive-navigation` — Share a native disclosure group across the public header, keep the no-script menu full width and close contact panels on focus exit. Verify phone-only layouts, keyboard traversal and decorative action arrows in tests/browser/site-navigation.cjs and tests/browser/site-profile.cjs. Published destinations and module gates are unchanged.
 - 2026-12-22 · `125-native-page-image-selection` — Select active local raster images in the native section editor with MediaService::pageImages and assets/cms-pages.js. Verify keyboard and touch, manual fallback, independent sections and draft isolation in tests/browser/cms-images.cjs. No change to publication or the shared media lock.
 - 2026-12-22 · `134-legacy-journal-projection` — Bound read-only legacy session display and download in AgentSessionService and PrivateAgentJournalStore. Preserve allowlisted rejection metadata and old retries. Exercise role denial, oversized events and read-only compatibility in tests/private-agent-journal.test.cjs. No migration or historical data changes.
 - 2026-12-22 · `128-support-link-availability` — Filter current and restored navigation actions and citations in assets/support-chat.js from server-rendered module flags. Exercise custom menus, disabled modules and rejected automatic opens in tests/browser/support-sources.cjs. No new action, module or transport.

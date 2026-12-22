@@ -3621,6 +3621,7 @@ body { background: var(--color-bg); }
 .navigation-drawer:not([open]),
 .navigation-drawer [hidden] { display: none; }
 .navigation-fallback #primary-nav {
+    display: block;
     position: absolute;
     inset: 100% auto auto 0;
     box-sizing: border-box;
@@ -4804,7 +4805,6 @@ body { overflow-x: clip; }
     .site-header .header-book { padding-inline: 12px; letter-spacing: .07em; }
 }
 @media (744px <= width <= 820px) {
-    .site-header:has(.cart-btn) .header-book { display: none; }
 }
 
 /* Pinned navigation reserves its measured height for anchors and card overlays. */
@@ -7034,6 +7034,28 @@ main:has(> :is(.campaign-index, .campaign-page)) { padding-block-start: 0; paddi
 /* Reference composition: keep Nebo content and visual assets authoritative. */
 .editorial-stack > [data-nebo-chapter="programs"] { background: #fff; }
 .editorial-stack > [data-nebo-chapter="team"] { background: #f0efeb; }
+/* Decorative diagonal arrow, independent of the installation's font coverage. */
+.action-arrow {
+    display: inline-block;
+    position: relative;
+    flex: none;
+    align-self: center;
+    width: .72em;
+    height: .72em;
+    margin-inline: .12em;
+    border-top: .1em solid currentColor;
+    border-right: .1em solid currentColor;
+}
+.action-arrow::before {
+    content: "";
+    position: absolute;
+    top: -.05em;
+    right: -.05em;
+    width: 147%;
+    border-top: .1em solid currentColor;
+    transform-origin: right top;
+    transform: rotate(-45deg);
+}
 .nebo-editorial-action {
     display: inline-flex; align-items: center; justify-self: start; gap: 12px;
     min-height: 44px; color: var(--color-ink); font-size: .76rem;
@@ -7183,9 +7205,7 @@ main:has(> :is(.campaign-index, .campaign-page)) { padding-block-start: 0; paddi
 @media(max-width:743px) {
     .site-header .header-actions { gap:2px; }
     .header-contact-details summary { min-width:44px; width:44px; }
-    .site-header:has(.cart-btn) { grid-template-columns:44px minmax(60px,1fr) auto; }
-    .site-header:has(.cart-btn) .brand img { max-width:100%; }
-    .header-call-details .header-contact-details__links { inset-inline-end:-44px; }
+    .header-call-details:has(+ .header-whatsapp-details) .header-contact-details__links { inset-inline-end:-44px; }
 }
 
 .support-source-note { display:block; font-size:.72rem; color:var(--color-text-muted); margin:5px 0 0; }

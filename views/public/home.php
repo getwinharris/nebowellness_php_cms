@@ -101,7 +101,7 @@ $consultationSteps = [
                 <p class="lede"><?= $__referenceSite ? 'Personalised, practitioner-led pathways designed around your health goals.' : 'Explore the options available from our team.' ?></p>
             </div>
             <?php if ($programsEnabled && $programs !== []): ?>
-                <a class="nebo-editorial-action" href="/campaigns">All programs <span aria-hidden="true">↗</span></a>
+                <a class="nebo-editorial-action" href="/campaigns">All programs <span class="action-arrow" aria-hidden="true"></span></a>
             <?php endif; ?>
         </div>
         <?php if ($programs === []): ?>
@@ -135,7 +135,7 @@ $consultationSteps = [
                         <?php if ($program['duration'] !== ''): ?><span class="program-slide__meta"><?= e($program['duration']) ?></span><?php endif; ?>
                         <h3><?= e($program['title']) ?></h3>
                         <p><?= e($program['copy']) ?></p>
-                        <span class="program-slide__link">Explore program <span aria-hidden="true">↗</span></span>
+                        <span class="program-slide__link">Explore program <span class="action-arrow" aria-hidden="true"></span></span>
                     </div>
                 </a>
             </article>
@@ -191,7 +191,7 @@ $consultationSteps = [
                         <p class="team-slide__registration">Reg No: <?= e($consultant['registration_number']) ?></p>
                     <?php endif; ?>
                     <?php if (!empty($consultant['description'])): ?><p><?= e($consultant['description']) ?></p><?php endif; ?>
-                    <a href="/contact?consultant=<?= rawurlencode((string)($consultant['name'] ?? '')) ?>#contact-form" class="program-slide__link">Request a consultation <span aria-hidden="true">↗</span></a>
+                    <a href="/contact?consultant=<?= rawurlencode((string)($consultant['name'] ?? '')) ?>#contact-form" class="program-slide__link">Request a consultation <span class="action-arrow" aria-hidden="true"></span></a>
                 </div>
             </article>
             <?php endforeach; ?>
@@ -261,14 +261,14 @@ $consultationSteps = [
                 <div class="nebo-care-mosaic__copy">
                     <h3 class="nebo-icon-heading"><?php $careIcon='digestive'; require __DIR__.'/../partials/care-icon.php'; ?> <span>Gut Health</span></h3>
                     <p>Support for digestive concerns such as bloating and IBS, with practical guidance on food, daily habits and tracking symptoms.</p>
-                    <a class="focus-program-link" href="<?= e($programAreaHref('gut')) ?>"><?= isset($programAreas['gut']) && $programsEnabled ? 'Explore gut health programs' : 'Talk to our team' ?> <span aria-hidden="true">↗</span></a>
+                    <a class="focus-program-link" href="<?= e($programAreaHref('gut')) ?>"><?= isset($programAreas['gut']) && $programsEnabled ? 'Explore gut health programs' : 'Talk to our team' ?> <span class="action-arrow" aria-hidden="true"></span></a>
                 </div>
             </article>
             <article class="nebo-care-mosaic__card">
                 <div class="nebo-care-mosaic__copy">
                     <h3 class="nebo-icon-heading"><?php $careIcon='metabolic'; require __DIR__.'/../partials/care-icon.php'; ?> <span>Metabolic Diseases</span></h3>
                     <p>Lifestyle support for concerns such as insulin resistance, PCOS, thyroid conditions and weight management alongside your existing medical care.</p>
-                    <a class="focus-program-link" href="<?= e($programAreaHref('metabolic')) ?>"><?= isset($programAreas['metabolic']) && $programsEnabled ? 'Explore metabolic health programs' : 'Talk to our team' ?> <span aria-hidden="true">↗</span></a>
+                    <a class="focus-program-link" href="<?= e($programAreaHref('metabolic')) ?>"><?= isset($programAreas['metabolic']) && $programsEnabled ? 'Explore metabolic health programs' : 'Talk to our team' ?> <span class="action-arrow" aria-hidden="true"></span></a>
                 </div>
             </article>
             <article class="nebo-care-mosaic__card nebo-care-mosaic__card--photo">
@@ -277,14 +277,14 @@ $consultationSteps = [
                 <div class="nebo-care-mosaic__copy">
                     <h3 class="nebo-icon-heading"><?php $careIcon='habits'; require __DIR__.'/../partials/care-icon.php'; ?> <span>Lifestyle Transformation</span></h3>
                     <p>Build routines you can keep with personalised nutrition, stress management and movement suited to your life stage.</p>
-                    <a class="focus-program-link" href="<?= e($programAreaHref('lifestyle')) ?>"><?= isset($programAreas['lifestyle']) && $programsEnabled ? 'Explore lifestyle programs' : 'Talk to our team' ?> <span aria-hidden="true">↗</span></a>
+                    <a class="focus-program-link" href="<?= e($programAreaHref('lifestyle')) ?>"><?= isset($programAreas['lifestyle']) && $programsEnabled ? 'Explore lifestyle programs' : 'Talk to our team' ?> <span class="action-arrow" aria-hidden="true"></span></a>
                 </div>
             </article>
             <article class="nebo-care-mosaic__card">
                 <div class="nebo-care-mosaic__copy">
                     <h3 class="nebo-icon-heading"><?php $careIcon='maternal'; require __DIR__.'/../partials/care-icon.php'; ?> <span>Maternal &amp; Fertility Wellness</span></h3>
                     <p>Support for preconception, pregnancy and postpartum recovery, with nutrition and lifestyle guidance coordinated with your maternity care.</p>
-                    <a class="focus-program-link" href="<?= e($programAreaHref('fertility')) ?>"><?= isset($programAreas['fertility']) && $programsEnabled ? 'Explore fertility and maternal programs' : 'Talk to our team' ?> <span aria-hidden="true">↗</span></a>
+                    <a class="focus-program-link" href="<?= e($programAreaHref('fertility')) ?>"><?= isset($programAreas['fertility']) && $programsEnabled ? 'Explore fertility and maternal programs' : 'Talk to our team' ?> <span class="action-arrow" aria-hidden="true"></span></a>
                 </div>
             </article>
         </div>
@@ -306,7 +306,7 @@ $consultationSteps = [
             <p class="nebo-practice-gallery__credit">Images are illustrative.</p>
             <div class="nebo-practice-gallery__actions">
                 <a class="btn btn-primary" href="/contact?subject=corporate#contact-form">Enquire about a team session</a>
-                <?php if ($__profile['instagram_url'] !== ''): ?><a class="focus-program-link" href="<?= e($__profile['instagram_url']) ?>">See <?= e($__profile['short_name']) ?> on Instagram <span aria-hidden="true">↗</span></a><?php endif; ?>
+                <?php if ($__profile['instagram_url'] !== ''): ?><a class="focus-program-link" href="<?= e($__profile['instagram_url']) ?>">See <?= e($__profile['short_name']) ?> on Instagram <span class="action-arrow" aria-hidden="true"></span></a><?php endif; ?>
             </div>
         </section>
     </div>
@@ -349,7 +349,7 @@ $consultationSteps = [
             <section class="therapy-products" aria-labelledby="therapy-products-title">
                 <header class="therapy-products__heading">
                     <div><h2 class="section-title" id="therapy-products-title">Services</h2><p class="lede">Explore clinic-led therapies and request a session with the Nebo team.</p></div>
-                    <a class="therapy-product__link" href="/campaigns">View all services <span aria-hidden="true">↗</span></a>
+                    <a class="therapy-product__link" href="/campaigns">View all services <span class="action-arrow" aria-hidden="true"></span></a>
                 </header>
                 <?php require __DIR__ . '/../partials/therapy-products.php'; ?>
             </section>
@@ -358,9 +358,9 @@ $consultationSteps = [
             <div class="consultation-invitation__copy">
                 <h2>Book Your Consultation</h2>
                 <p>Request a 30-minute discovery call to share your goals, discuss the support you need, and plan your next step with the clinic.</p>
-                <a class="btn btn-primary" href="/contact#contact-form">Request a consultation <span aria-hidden="true">↗</span></a>
+                <a class="btn btn-primary" href="/contact#contact-form">Request a consultation <span class="action-arrow" aria-hidden="true"></span></a>
                 <?php try { $hasConsultationFees=!empty((new \App\Services\ConsultationFeeService())->published()['fees']); } catch (\Throwable) { $hasConsultationFees=false; } ?>
-                <?php if ($hasConsultationFees): ?><a class="nebo-editorial-action" href="/contact#consultation-fees">View consultation fees <span aria-hidden="true">↗</span></a><?php endif; ?>
+                <?php if ($hasConsultationFees): ?><a class="nebo-editorial-action" href="/contact#consultation-fees">View consultation fees <span class="action-arrow" aria-hidden="true"></span></a><?php endif; ?>
                 <address class="consultation-invitation__contact">
                     <?php if ($__profile['address'] !== ''): ?><span><?= e($__profile['address']) ?></span><?php endif; ?>
                     <?php foreach ($__clinicChannels['phones'] as $number): ?><a href="tel:<?= e($number) ?>"><?= e($number) ?></a><?php endforeach; ?>
@@ -380,14 +380,14 @@ $consultationSteps = [
             <div class="nebo-resource-split__copy">
                 <h2 class="section-title">Resources</h2>
                 <ul class="nebo-resource-split__links">
-                    <li><a href="/about"><span class="nebo-resource-label"><?php $careIcon='leaf'; require __DIR__.'/../partials/care-icon.php'; ?> <span>The clinic and Foundation</span></span> <span aria-hidden="true">↗</span></a></li>
-                    <li><a href="#focus-areas"><span class="nebo-resource-label"><?php $careIcon='focus'; require __DIR__.'/../partials/care-icon.php'; ?> <span>Our Focus Areas</span></span> <span aria-hidden="true">↗</span></a></li>
+                    <li><a href="/about"><span class="nebo-resource-label"><?php $careIcon='leaf'; require __DIR__.'/../partials/care-icon.php'; ?> <span>The clinic and Foundation</span></span> <span class="action-arrow" aria-hidden="true"></span></a></li>
+                    <li><a href="#focus-areas"><span class="nebo-resource-label"><?php $careIcon='focus'; require __DIR__.'/../partials/care-icon.php'; ?> <span>Our Focus Areas</span></span> <span class="action-arrow" aria-hidden="true"></span></a></li>
                     <?php if (module_on('blog')): ?>
-                        <li><a href="/blog"><span class="nebo-resource-label"><?php $careIcon='program'; require __DIR__.'/../partials/care-icon.php'; ?> <span>Wellness Blog</span></span> <span aria-hidden="true">↗</span></a></li>
-                        <li><a href="/blog/category/help"><span class="nebo-resource-label"><?php $careIcon='program'; require __DIR__.'/../partials/care-icon.php'; ?> <span>Free website guides</span></span> <span aria-hidden="true">↗</span></a></li>
+                        <li><a href="/blog"><span class="nebo-resource-label"><?php $careIcon='program'; require __DIR__.'/../partials/care-icon.php'; ?> <span>Wellness Blog</span></span> <span class="action-arrow" aria-hidden="true"></span></a></li>
+                        <li><a href="/blog/category/help"><span class="nebo-resource-label"><?php $careIcon='program'; require __DIR__.'/../partials/care-icon.php'; ?> <span>Free website guides</span></span> <span class="action-arrow" aria-hidden="true"></span></a></li>
                     <?php endif; ?>
-                    <li><a href="/contact#contact-form"><span class="nebo-resource-label"><?php $careIcon='calendar'; require __DIR__.'/../partials/care-icon.php'; ?> <span>Ask about webinars</span></span> <span aria-hidden="true">↗</span></a></li>
-                    <li><a href="/contact"><span class="nebo-resource-label"><?php $careIcon='pin'; require __DIR__.'/../partials/care-icon.php'; ?> <span>Contact and directions</span></span> <span aria-hidden="true">↗</span></a></li>
+                    <li><a href="/contact#contact-form"><span class="nebo-resource-label"><?php $careIcon='calendar'; require __DIR__.'/../partials/care-icon.php'; ?> <span>Ask about webinars</span></span> <span class="action-arrow" aria-hidden="true"></span></a></li>
+                    <li><a href="/contact"><span class="nebo-resource-label"><?php $careIcon='pin'; require __DIR__.'/../partials/care-icon.php'; ?> <span>Contact and directions</span></span> <span class="action-arrow" aria-hidden="true"></span></a></li>
                 </ul>
             </div>
             <figure class="nebo-resource-split__media">

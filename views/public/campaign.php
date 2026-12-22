@@ -58,7 +58,7 @@ $overview = trim(ob_get_clean());
       </ol>
       <div class="campaign-page__actions">
         <a class="btn btn-primary" href="#campaign-enquiry">Enquire about this program</a>
-        <a class="campaign-text-link" href="<?= e($ctaUrl) ?>"><?= e($ctaLabel) ?> <span aria-hidden="true">↗</span></a>
+        <a class="campaign-text-link" href="<?= e($ctaUrl) ?>"><?= e($ctaLabel) ?> <span class="action-arrow" aria-hidden="true"></span></a>
       </div>
     </aside>
   </div>

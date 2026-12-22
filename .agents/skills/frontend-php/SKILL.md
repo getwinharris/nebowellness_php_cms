@@ -1,6 +1,6 @@
 ---
 name: frontend-php
-description: Use when editing public, account, shop, consultant, temple, cart, checkout, contact, support, or other customer-facing PHP templates.
+description: Use when editing public, account, programme, service payment, contact, support, or other customer-facing PHP templates.
 ---
 # PHP Templates, JavaScript, and CSS
 
@@ -9,7 +9,7 @@ description: Use when editing public, account, shop, consultant, temple, cart, c
 - Capture the current desktop and mobile page before editing. Validate the complete customer path from first viewport through primary action and authenticated result, not only isolated markup.
 - Before using a browser capture as blog/help media, wait until every represented image reports `complete` with a non-zero `naturalWidth`, reveal content is visible, and no loading skeleton or empty data state remains. Inspect the saved bitmap before attaching it with `bapXcms blog:image`.
 - Use `bapXcms dev:user` for repeatable authenticated browser checks. Keep `BAPX_TEST_USER_PASSWORD` only in ignored operator configuration.
-- Render landmarks, links, initial values, and native forms in PHP. Use JavaScript for fragment navigation, client-side filtering, asynchronous cart updates, and interactive controls when they need browser state. Reuse existing scripts or add a focused deferred script under `assets/`. Keep essential content and ordinary navigation and form submissions usable without enhancement.
+- Render landmarks, links, initial values, and native forms in PHP. Use JavaScript for fragment navigation, client-side filtering, and interactive controls when they need browser state. Reuse existing scripts or add a focused deferred script under `assets/`. Keep essential content and ordinary navigation and form submissions usable without enhancement.
 - Templates consume controller-provided data and existing services; they never read databases, local YAML catalogues, or generated indexes directly.
 - For WebMCP, compare the browser's registered tools with the enabled public GET operations in /openapi.json. Use the [published reads contract](../../../docs/research/rea/contracts/webmcp-published-reads.md). Verify real browser discovery and invocation separately from a JavaScript mock. Confirm that disabled modules, the account and owner surfaces, private arguments and unsupported browsers never acquire tool authority.
 - Use `assets/css/band.css` for shared and component styles. When moving affected rules from inline CSS, preserve the intended cascade and remove the superseded declarations. Use semantic classes and data attributes as JavaScript hooks.
@@ -58,7 +58,7 @@ approved assets, content, or work outside the current change.
 ## Testing
 
 Verify in the built-in Browser at desktop, 375px, 390×844, and both sides of each affected
-breakpoint. For shared navigation, test empty and populated carts, enabled and disabled
+breakpoint. For shared navigation, test signed-in and guest states, enabled and disabled
 module combinations, support open and closed, direct fragment links, and Back/Forward.
 Check computed visibility and geometry, keyboard focus, touch targets, and native
 fallbacks. If browser controls or data are unavailable, record the missing checks.
@@ -105,6 +105,10 @@ for both the drawer and Explore. Verify module changes, unpublished CMS
 pages, missing team data, long grouped labels, keyboard drilldown and
 native details with JavaScript disabled. An invalid publication must never
 resurrect hidden links from defaults. Keep contact and account controls.
+Run the navigation browser suite with phone only and both contact channels.
+Check Tab exit, Escape focus, mutually exclusive disclosures without JavaScript
+and the rendered width of the links above the consultation action. Verify
+decorative arrows with a font that lacks diagonal arrow glyphs.
 
 For Support handoff tests, intercept all external requests before opening
 the panel. Verify exact approved topic text, stale and revoked destinations,

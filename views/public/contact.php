@@ -67,7 +67,7 @@ if ($feeId!==''&&!array_key_exists('message',$contactValues)) {
                     <p class="consultation-fee__duration"><?= e($fee['duration']) ?></p>
                     <?php if ($fee['description']!==''): ?><p><?= e($fee['description']) ?></p><?php endif; ?>
                     <?php if ($fee['inclusions']): ?><ul><?php foreach ($fee['inclusions'] as $line): ?><li><?= e($line) ?></li><?php endforeach; ?></ul><?php endif; ?>
-                    <a class="btn btn-outline" href="/contact?fee=<?= e(rawurlencode($fee['id'])) ?>#contact-form">Enquire about this consultation <span aria-hidden="true">↗</span></a>
+                    <a class="btn btn-outline" href="/contact?fee=<?= e(rawurlencode($fee['id'])) ?>#contact-form">Enquire about this consultation <span class="action-arrow" aria-hidden="true"></span></a>
                 </article>
                 <?php endforeach; ?>
             </div>
@@ -152,7 +152,7 @@ if ($feeId!==''&&!array_key_exists('message',$contactValues)) {
                 <?php if ($clinicChannels['whatsapp']): ?><div class="contact-details__group">
                     <h3>Message us on WhatsApp</h3>
                     <ul class="contact-details__links">
-                        <?php foreach ($clinicChannels['whatsapp'] as $number): ?><li><a class="contact-text-link" href="<?= e(\App\Services\ClinicContactService::whatsappUrl($number)) ?>"><?= e($number) ?> <span aria-hidden="true">↗</span></a></li><?php endforeach; ?>
+                        <?php foreach ($clinicChannels['whatsapp'] as $number): ?><li><a class="contact-text-link" href="<?= e(\App\Services\ClinicContactService::whatsappUrl($number)) ?>"><?= e($number) ?> <span class="action-arrow" aria-hidden="true"></span></a></li><?php endforeach; ?>
                     </ul>
                 </div><?php endif; ?>
                 <?php if ($contactProfile['hours_weekday']!==''||$contactProfile['hours_weekend']!==''): ?>
@@ -169,7 +169,7 @@ if ($feeId!==''&&!array_key_exists('message',$contactValues)) {
                 <div class="contact-details__group">
                     <h3>Visit us</h3>
                     <address><?= e($contactProfile['address']) ?></address>
-                    <a class="contact-text-link" href="https://www.google.com/maps/search/?api=1&amp;query=<?= e(rawurlencode($contactProfile['name'].', '.$contactProfile['address'])) ?>">Find us on Google Maps <span aria-hidden="true">↗</span></a>
+                    <a class="contact-text-link" href="https://www.google.com/maps/search/?api=1&amp;query=<?= e(rawurlencode($contactProfile['name'].', '.$contactProfile['address'])) ?>">Find us on Google Maps <span class="action-arrow" aria-hidden="true"></span></a>
                 </div>
                 <?php endif; ?>
             </aside>

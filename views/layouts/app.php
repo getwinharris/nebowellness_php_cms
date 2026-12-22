@@ -123,7 +123,7 @@ if (in_array('blog', array_column($__navItems, 'key'), true)) {
     catch (\Throwable) { error_log('Blog navigation unavailable.'); }
 }
 ?>
-    <details class="navigation-fallback" id="navigation-fallback">
+    <details class="navigation-fallback" id="navigation-fallback" name="header-disclosures">
         <summary class="menu-toggle" aria-label="Menu">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg>
             <span>Menu</span>
@@ -146,7 +146,9 @@ if (in_array('blog', array_column($__navItems, 'key'), true)) {
                 </div>
             </div>
             <div class="navigation-drawer__footer">
-                <a class="btn btn-primary" href="/contact#contact-form">Request a consultation <span aria-hidden="true">↗</span></a>
+                <a class="btn btn-primary" href="/contact#contact-form">Request a consultation
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg>
+                </a>
             </div>
         </nav>
     </details>
@@ -164,7 +166,7 @@ if (in_array('blog', array_column($__navItems, 'key'), true)) {
     </dialog>
     <div class="header-actions">
         <?php if ($__clinicChannels['phones']): ?>
-        <details class="header-contact-details header-call-details">
+        <details class="header-contact-details header-call-details" name="header-disclosures">
             <summary aria-label="Call us"><?php $careIcon='phone'; require __DIR__.'/../partials/care-icon.php'; ?></summary>
             <div class="header-contact-details__links"><p>Call us</p>
                 <?php foreach ($__clinicChannels['phones'] as $number): ?><a href="tel:<?= e($number) ?>"><?= e($number) ?></a><?php endforeach; ?>
@@ -172,7 +174,7 @@ if (in_array('blog', array_column($__navItems, 'key'), true)) {
         </details>
         <?php endif; ?>
         <?php if ($__clinicChannels['whatsapp']): ?>
-        <details class="header-contact-details header-whatsapp-details">
+        <details class="header-contact-details header-whatsapp-details" name="header-disclosures">
             <summary aria-label="Contact via WhatsApp"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a9 9 0 0 1-13 8L3 21l1.5-5a9 9 0 1 1 16.5-4.5Z"/><path d="M8.5 7.5c-.8.3-1.2 1.2-.8 2.4 1 2.7 3.2 4.9 5.9 5.8 1.2.4 2.2 0 2.5-.9l.4-1.2-2.6-1.2-1 1c-1.5-.6-2.8-1.9-3.3-3.3l1-1-1.1-2.1Z"/></svg></summary>
             <div class="header-contact-details__links"><p>Message on WhatsApp</p>
                 <?php foreach ($__clinicChannels['whatsapp'] as $number): ?><a href="<?= e(\App\Services\ClinicContactService::whatsappUrl($number)) ?>"><?= e($number) ?></a><?php endforeach; ?>
@@ -309,16 +311,16 @@ $__handoff = (new \App\Services\ClinicContactService())->supportHandoff();
                 <h2><?= e($__profile['name']) ?></h2>
                 <?php if ($__profile['footer_description']!==''): ?><p class="footer-desc"><?= e($__profile['footer_description']) ?></p><?php endif; ?>
             </div>
-            <a class="footer-contact__action" href="/contact#contact-form">Contact us <span aria-hidden="true">↗</span></a>
+            <a class="footer-contact__action" href="/contact#contact-form">Contact us <span class="action-arrow" aria-hidden="true"></span></a>
         </div>
         <div class="footer-grid">
             <?php if ($__profile['instagram_url']!==''||$__profile['facebook_url']!==''||$__profile['youtube_url']!==''): ?>
             <div>
                 <h3 class="footer-heading">Follow <?= e($__profile['short_name']) ?></h3>
                 <div class="footer-social" aria-label="<?= e($__profile['short_name']) ?> social channels">
-                    <?php if ($__profile['instagram_url']!==''): ?><a href="<?= e($__profile['instagram_url']) ?>" target="_blank" rel="noopener noreferrer">Instagram <span aria-hidden="true">↗</span></a><?php endif; ?>
-                    <?php if ($__profile['facebook_url']!==''): ?><a href="<?= e($__profile['facebook_url']) ?>" target="_blank" rel="noopener noreferrer">Facebook <span aria-hidden="true">↗</span></a><?php endif; ?>
-                    <?php if ($__profile['youtube_url']!==''): ?><a href="<?= e($__profile['youtube_url']) ?>" target="_blank" rel="noopener noreferrer">YouTube <span aria-hidden="true">↗</span></a><?php endif; ?>
+                    <?php if ($__profile['instagram_url']!==''): ?><a href="<?= e($__profile['instagram_url']) ?>" target="_blank" rel="noopener noreferrer">Instagram <span class="action-arrow" aria-hidden="true"></span></a><?php endif; ?>
+                    <?php if ($__profile['facebook_url']!==''): ?><a href="<?= e($__profile['facebook_url']) ?>" target="_blank" rel="noopener noreferrer">Facebook <span class="action-arrow" aria-hidden="true"></span></a><?php endif; ?>
+                    <?php if ($__profile['youtube_url']!==''): ?><a href="<?= e($__profile['youtube_url']) ?>" target="_blank" rel="noopener noreferrer">YouTube <span class="action-arrow" aria-hidden="true"></span></a><?php endif; ?>
                 </div>
             </div>
             <?php endif; ?>
