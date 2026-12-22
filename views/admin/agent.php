@@ -4,6 +4,8 @@ $__blogEnabled = module_on('blog');
 $ownerChat = new \App\Services\AgentConversation('admin');
 $__icon = static function (string $name): void {
     $paths = [
+        'close'=>'M6 6l12 12M6 18 18 6',
+        'refresh'=>'M20 10a8 8 0 1 0-1 6M20 4v6h-6',
         'new'=>'M12 5v14M5 12h14',
         'records'=>'M3 6c0-5 18-5 18 0S3 11 3 6Zm0 0v12c0 5 18 5 18 0V6m-18 6c0 5 18 5 18 0',
         'attach'=>'M20 11 11 20a6 6 0 0 1-8.5-8.5L12 2a4 4 0 0 1 5.7 5.7l-9.5 9.5a2 2 0 0 1-2.8-2.8L14 6',
@@ -33,8 +35,9 @@ $__suggestions = [
 <div class="agent-workspace">
 <section class="agent-shell" aria-label="Agent workspace">
     <div class="agent-conversation-tools">
-        <span class="agent-current"><?php $__icon('lock') ?> Private conversation</span>
+        <span class="agent-current"><?php $__icon('lock') ?> <span>Private<span class="agent-current__context"> conversation</span></span></span>
         <button type="button" id="agent-result-jump" aria-controls="agent-messages" hidden>Read latest reply</button>
+        <button type="button" id="agent-report-open" hidden aria-haspopup="dialog" aria-controls="agent-reports"><?php $__icon('appointments') ?> Reports</button>
         <button type="button" id="agent-clear" hidden><?php $__icon('new') ?> New chat</button>
     </div>
     <?php if (empty($modelConfig['configured'])): ?>
@@ -108,6 +111,27 @@ $__suggestions = [
         <input type="file" id="agent-upload-input" name="media_files[]" accept="image/*" multiple>
     </form>
 </section>
+<dialog class="agent-reports" id="agent-reports" aria-labelledby="agent-reports-heading" aria-describedby="agent-reports-note">
+    <div class="agent-reports__header">
+        <h2 id="agent-reports-heading">Private reports</h2>
+        <button type="button" data-report-close aria-label="Close reports"><?php $__icon('close') ?></button>
+    </div>
+    <p id="agent-reports-note">Read counts directly from your records, even when AI is unavailable.</p>
+    <div class="agent-reports__choices" role="group" aria-label="Choose a report">
+        <button type="button" data-report="overview" aria-pressed="true" autofocus>Overview</button>
+        <button type="button" data-report="support" aria-pressed="false">Support</button>
+        <?php if ($__campaignsEnabled): ?>
+        <button type="button" data-report="therapy" aria-pressed="false">Therapy</button>
+        <?php endif; ?>
+        <button type="button" data-report="appointments" aria-pressed="false">Appointments</button>
+    </div>
+    <p id="agent-report-status" role="status" aria-atomic="true"></p>
+    <dl class="agent-reports__metrics" hidden></dl>
+    <div class="agent-reports__actions">
+        <button type="button" data-report-refresh><?php $__icon('refresh') ?> Refresh</button>
+        <a target="_blank" rel="noopener noreferrer" hidden><span></span><span class="action-arrow" aria-hidden="true"></span><span class="sr-only"> (opens in a new tab)</span></a>
+    </div>
+</dialog>
 <details class="agent-diagnostics">
     <summary>
         <?php $__icon('runs') ?> Agent activity and recent runs

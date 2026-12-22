@@ -3851,6 +3851,21 @@
         "service-06"
       ],
       "summary": "Add a native public service list and catalogue facts from published campaigns, matched to programme details and the enquiry. Improve navigation, fee discovery and reading order. Validate published and disabled states in tests/browser/public-reading.cjs. No changes to payment or booking writes."
+    },
+    {
+      "id": "128-owner-reports",
+      "date": "2026-12-22",
+      "issues": [
+        128,
+        82,
+        245
+      ],
+      "components": [
+        "mcp-01",
+        "mcp-05",
+        "a2ui-06"
+      ],
+      "summary": "Expose four fixed registry-backed numeric reads to authenticated owners through the existing admin agent POST. Align support counts with the inbox. Test actual routing and denial in owner-report-routes.cjs and the browser dialog in agent-workspace.cjs. No transport expansion, new model capability or provider reliability claim."
     }
   ]
 }

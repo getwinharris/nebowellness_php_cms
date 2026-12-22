@@ -1,5 +1,6 @@
 /* From the repository root:
  * node tests/browser/cashfree-settings.cjs
+ * node tests/browser/cashfree-settings.cjs reports  (owner-only aggregate reports)
  * node tests/browser/cashfree-settings.cjs cash  (credential editing only)
  * node tests/browser/cashfree-settings.cjs campaign  (programme settings only)
  * node tests/browser/cashfree-settings.cjs navigation  (isolated menu tests only)
@@ -21,7 +22,7 @@ const repo=process.cwd(),random=()=>randomBytes(16).toString('hex');
 const schema=new Set(JSON.parse(execFileSync('php',['-r',"echo json_encode(array_keys((require 'storage/schema/collections.php')['collections']));"],{encoding:'utf8',env:{PATH:process.env.PATH}})));
 const phpRevision=row=>execFileSync('php',['-r',"require 'app/Services/ResourceService.php';echo App\\Services\\ResourceService::revision(json_decode(stream_get_contents(STDIN),true,flags:JSON_THROW_ON_ERROR));"],{input:JSON.stringify(row),encoding:'utf8',env:{PATH:process.env.PATH}});
 const fixtureAuth=random(), customer=random(), mode=process.argv[2]||'all';
-assert.ok(['all','cash','campaign','checkout','navigation','customer','programme-auth','handoff'].includes(mode),'Unknown browser mode');
+assert.ok(['all','reports','cash','campaign','checkout','navigation','customer','programme-auth','handoff'].includes(mode),'Unknown browser mode');
 const tmp=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'payment-editor-')),web=path.join(tmp,'web'),owner=random(),key=random();
 const material={test:['sandbox_'+random(),'pair_test_'+random()],live:['example_'+random(),'pair_prod_'+random()]};
 const samples=Object.values(material).flat();
@@ -34,7 +35,7 @@ if(preg_match('~^/assets/[a-zA-Z0-9_./-]+[.](css|js|woff2|svg|png|webp|jpg)$~D',
     if (!is_file(__DIR__.$path)) { http_response_code(404);exit; }
     return false;
 }
-if (!preg_match('~^/(admin/therapy|payment/therapy/cashfree/webhook/test|admin/settings(?:/save)?|admin/site-profile(?:/save)?|contact|support/ask|admin/campaigns|admin/campaign_pages/save|admin/integrations(?:/save)?|campaigns/(?:demo|details)-[0-9]+|login|register|auth/google(?:/callback)?|forgot-password|reset-password|account/(?:therapy(?:/[a-z]+/(?:receipt|cashfree-return|pay|verify))?|dashboard(?:/orders|/install)?|orders/(?:fixture|private)(?:/invoice)?))$~D',$path)) {http_response_code(404);exit;}
+if (!preg_match('~^/(admin/agent(?:/ask)?|admin/therapy|payment/therapy/cashfree/webhook/test|admin/settings(?:/save)?|admin/site-profile(?:/save)?|contact|support/ask|admin/campaigns|admin/campaign_pages/save|admin/integrations(?:/save)?|campaigns/(?:demo|details)-[0-9]+|login|register|auth/google(?:/callback)?|forgot-password|reset-password|account/(?:therapy(?:/[a-z]+/(?:receipt|cashfree-return|pay|verify))?|dashboard(?:/orders|/install)?|orders/(?:fixture|private)(?:/invoice)?))$~D',$path)) {http_response_code(404);exit;}
 if (getenv('BAPX_DB_MODE')!=='remote'||!preg_match('~^http://localhost:[0-9]+/remotedb$~D',getenv('BAPX_REMOTE_DB_URL'))) exit;
 function curl_exec($handle) {
     $url=curl_getinfo($handle,CURLINFO_EFFECTIVE_URL);
@@ -79,6 +80,10 @@ function store(req,res) {
  const ok=extra=>respond(res,200,{success:true,...extra});
  if(!body.action){
   let sql=body.query;
+  if(mode==='reports'){
+   const audit="SELECT _data FROM audit_events WHERE JSON_UNQUOTE(JSON_EXTRACT(_data, '$.event')) = 'agent.run' ";
+   if([audit+'AND _created_at BETWEEN ? AND ?',audit+"AND _created_at <= ? AND JSON_TYPE(JSON_EXTRACT(_data, '$.meta.trace_id')) = 'STRING' ORDER BY _created_at DESC, id DESC LIMIT 12"].includes(sql.replace(/\s+/g,' ')))return ok({data:[]});
+  }
   if(mode==='checkout' && sql.startsWith("SELECT id FROM therapy_sessions WHERE JSON_UNQUOTE")) {
     return ok({data:Object.values(db.therapy_sessions).filter(d=>d.order_id===body.params[0]&&d.payment_mode===body.params[1]&&d.payment_provider==='cashfree').map(d=>({id:d.id}))});
   }
@@ -98,7 +103,7 @@ function store(req,res) {
   if(!schema.has(body.collection))return reject();
   return require('./programme-auth.cjs').mutation({body,db,ok,reject});
  }
- if(mode==='customer')return reject();
+ if(mode==='customer'||mode==='reports')return reject();
  if(mode==='checkout'&&body.action==='therapy_update'&&body.collection==='therapy_sessions'&&body.id==='example'&&['start_order','attach_order','capture'].includes(body.actionName)){
    const row=db.therapy_sessions[body.id];
    let out;
@@ -150,7 +155,7 @@ function curl_exec($ch) {
 `);
  fs.writeFileSync(path.join(web,'fixture.php'),script,{mode:0o600});
  dbServer=http.createServer(store);dbServer.listen(0,'127.0.0.1');await once(dbServer,'listening');
- php=spawn('php',['-d','disable_functions=sodium_crypto_secretbox,sodium_crypto_secretbox_open,curl_exec,mail,fsockopen,pfsockopen,stream_socket_client','-d','allow_url_fopen=0','-d','display_errors=0','-S','127.0.0.1:0','fixture.php'],{cwd:web,env:{PATH:process.env.PATH,QA_OWNER_TOKEN:owner,QA_CHECKOUT:mode==='checkout'?'1':'0',QA_CUSTOMER_TOKEN:['customer','checkout'].includes(mode)?customer:'',APP_URL:'https://test-site.example.test',BAPX_DB_MODE:'remote',BAPX_REMOTE_DB_URL:'http://localhost:'+dbServer.address().port+'/remotedb',BAPX_MYSQL_PASS:fixtureAuth,SECRET_STORAGE_KEY:key,ALL_PROXY:'http://127.0.0.1:1',NO_PROXY:'localhost,127.0.0.1'}});
+ php=spawn('php',['-d','disable_functions=sodium_crypto_secretbox,sodium_crypto_secretbox_open,curl_exec,mail,fsockopen,pfsockopen,stream_socket_client','-d','allow_url_fopen=0','-d','display_errors=0','-S','127.0.0.1:0','fixture.php'],{cwd:web,env:{PATH:process.env.PATH,QA_OWNER_TOKEN:owner,QA_CHECKOUT:mode==='checkout'?'1':'0',QA_CUSTOMER_TOKEN:['customer','checkout','reports'].includes(mode)?customer:'',APP_URL:'https://test-site.example.test',BAPX_DB_MODE:'remote',BAPX_REMOTE_DB_URL:'http://localhost:'+dbServer.address().port+'/remotedb',BAPX_MYSQL_PASS:fixtureAuth,SECRET_STORAGE_KEY:key,ALL_PROXY:'http://127.0.0.1:1',NO_PROXY:'localhost,127.0.0.1'}});
  php.stderr.on('data',v=>logs+=v);php.stdout.on('data',v=>logs+=v);
  // PHP binds its own ephemeral port. Wait for its actual listening address before opening Chrome.
  await new Promise((resolve,reject)=>{
@@ -414,14 +419,17 @@ async function viewport(width){
 (async()=>{
  try{
   await start();
-  for(const width of [375,390,1440]){
+  if(mode==='reports'){
+   reset();
+   await require('./owner-report-routes.cjs')({base,browser,db,owner,customer});
+  }else for(const width of [375,390,1440]){
    if(mode==='checkout'){
     reset();
     await require('./cashfree-lifecycle.cjs')({width,tmp,base,owner,customer,browser,db,setStage:label=>{stage=label}});
    } else await viewport(width);
   }
   assert.equal(unexpected,0,'unhandled remoteDB calls');
-  if(['navigation','handoff','customer','checkout','programme-auth'].includes(mode))assert.ok(!fs.existsSync(path.join(tmp,'blocked')),'unexpected external operation requested');
+  if(['reports','navigation','handoff','customer','checkout','programme-auth'].includes(mode))assert.ok(!fs.existsSync(path.join(tmp,'blocked')),'unexpected external operation requested');
   else if(mode!=='campaign'){assert.ok(revisionWrites>=6);assert.equal(fs.readFileSync(path.join(tmp,'blocked'),'utf8'),'probe\n'.repeat(3),'unexpected external operation requested');}
   safe(logs);assert.ok(!/PHP (Warning|Fatal|Parse error)|\[unhandled\]/.test(logs),'PHP warning or error');
   console.log('PASS isolated real Router, no PHP/JS errors, no external provider request completed');

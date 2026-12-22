@@ -69,7 +69,7 @@ final class OwnerAbilityService
         $byStatus=array_fill_keys(self::TICKET_STATES,0);
         $byTopic=array_fill_keys(array_keys(self::ENQUIRY_TOPICS),0);
         $total=0;$unanswered=0;
-        foreach ((new SupportTicketService($this->store))->all() as $ticket) {
+        foreach ((new SupportTicketService($this->store))->inbox() as $ticket) {
             // Historical id-only rows are not actual enquiries.
             $message=self::text($ticket['message']??null,16000);
             if (trim($message)==='') continue;

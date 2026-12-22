@@ -56,7 +56,7 @@ a tool. Verify each migration against the actual backing path and data.
 | find_order | admin; shop | CommerceAbilityService::findOrder / orderSummary | Native v1; explicit owner lookup, no customer identity or address, stable empty list |
 | product_status | admin; shop | CommerceAbilityService::products → ProductService::all | Native v1; offer window, stock, owner visibility and bounded results |
 | sales_summary | admin; shop | CommerceAbilityService::sales | Native v1; explicit INR minor units, rolling period, confirmed/pending stored totals, confirmed units; not captured revenue |
-| support_enquiries | admin only | OwnerAbilityService::supportEnquiries → SupportTicketService::all | Native v1; stable counts, explicit overlapping topic inference, no ticket identities or text |
+| support_enquiries | admin only | OwnerAbilityService::supportEnquiries → SupportTicketService::inbox | Native v1; stable counts, explicit overlapping topic inference, no ticket identities or text |
 | campaign_pages | admin; campaigns | OwnerAbilityService::campaigns → DatabaseService campaign_pages | Native v1; bounded draft/published owner projection, strict slug/status/URL |
 | therapy_enquiry_summary | admin; campaigns | OwnerAbilityService::summariseTherapyEnquiries | Native v1; aggregate only, bounded rolling days, valid slug, malformed dates unavailable |
 | coupon_status | admin; shop | CommerceAbilityService::coupon → CouponService::diagnosticEligibility | Native v1; actual cart and usage context, unknown eligibility where missing |

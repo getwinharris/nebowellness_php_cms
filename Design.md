@@ -739,3 +739,11 @@ Changing selection resets confirmation. Clear hidden selections when filtering.
 Show the reason an upload is protected. Removing a site image hides it from
 the library and pickers while the file stays at its public address. Offer
 Restore in the archive. Only offer compatible images in content editors.
+
+### Enterprise reporting
+
+Keep Reports beside New chat and the published directory beside the composer.
+The private dialog should state the time range, distinguish enquiries from
+appointments and show a direct link to the source. Clear the old figures when
+refreshing. Closing the dialog preserves the draft and returns keyboard focus
+to Reports. A failed read must never appear as a count of zero.

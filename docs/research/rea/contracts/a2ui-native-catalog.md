@@ -155,3 +155,21 @@ matching title and amount in the retrieved programme detail. Ambiguous
 mixed claims can be rejected. Tests in tests/run.php cover both scopes,
 separate evidence, incorrect prices, and the projected card. This changes
 no ability grant, public API output, booking status or payment state.
+
+### Direct owner reports (#128, #82)
+
+The existing admin chat POST accepts an explicit report selection with only
+`_csrf` and `quick_report`. Admin authentication and CSRF validation precede
+dispatch. The controller maps overview, support, appointments and therapy to
+four fixed read-only native abilities and sends no user arguments to them.
+Campaign access is checked again at invocation. Ticket counts use the same
+nonempty message and 16/32-character lowercase hexadecimal ID rules as the
+inbox. Older unlinked records are preserved.
+
+The dialog is rendered by the application. It accepts only the expected report,
+a bounded scope string, one to five labelled nonnegative integer counts and
+the corresponding fixed source path. It discards failed or stale output. It
+never renders provider-generated components or registers these private reads
+as browser or external MCP tools. Existing chat and journal state is unchanged.
+Verify the PHP router with `node tests/browser/cashfree-settings.cjs reports`
+and the dialog lifecycle with `node tests/browser/agent-workspace.cjs`.

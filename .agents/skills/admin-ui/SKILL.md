@@ -276,3 +276,11 @@ Confirm the active connection survives a rejected server save and no section
 name enters credential storage. Select credential removals, navigate away,
 then use Back and inspect the next form submission. No removal may be checked
 again automatically. Repeat with JavaScript disabled.
+
+### Private aggregate reports
+
+Run `node tests/browser/cashfree-settings.cjs reports` for the authenticated
+router, CSRF, module gates, unavailable data, legacy rows and role rejection.
+Run `node tests/browser/agent-workspace.cjs` for refresh, keyboard navigation,
+delayed replies and draft preservation. Confirm totals against the linked
+inbox filter and keep production counts out of public screenshots.
