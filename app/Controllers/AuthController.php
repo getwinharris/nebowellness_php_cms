@@ -4,17 +4,21 @@ use App\Services\{AuthService,EnvService,SecretService,DatabaseService,GoogleCus
 use App\Integrations\GoogleOAuth\GoogleOAuthClient;
 final class AuthController extends BaseController {
   public function googleRedirect(): void {
-    if (!empty($_SESSION['user'])) $this->redirect('/login');
+    $slug = $_GET['programme'] ?? null;
+    if (!empty($_SESSION['user'])) $this->redirect(AuthService::landingPage($_SESSION['user'], $slug));
+    $programme = AuthService::programme($slug);
     $s = (new SecretService())->all();
     if (empty($s['google_client_id']) || empty($s['google_client_secret'])) {
       $this->flash('Google login is not configured yet.', 'warning');
-      $this->redirect('/login');
+      $this->redirect('/login' . ($programme['query'] ?? ''));
     }
     $transaction = [
       'state'=>bin2hex(random_bytes(32)), 'nonce'=>bin2hex(random_bytes(32)),
       'redirect_uri'=>GoogleCustomerAuthService::callbackUri(), 'issued_at'=>time(),
     ];
     unset($_SESSION['google_link']);
+    // Keep this internal choice with the one-time attempt, never in the provider URL.
+    if ($programme !== null) $transaction['programme'] = $programme['slug'];
     $_SESSION['google_oauth'] = $transaction;
     $client = new GoogleOAuthClient($s['google_client_id'], $s['google_client_secret']);
     $this->redirect($client->authorizationUrl($transaction['redirect_uri'], $transaction['state'], $transaction['nonce']));
@@ -29,10 +33,12 @@ final class AuthController extends BaseController {
       $this->flash('Google sign-in expired or was invalid. Please try again.', 'error');
       $this->redirect('/login');
     }
+    $slug = $transaction['programme'] ?? null;
+    $query = AuthService::programme($slug)['query'] ?? '';
     $code = $_GET['code'] ?? null;
     if (isset($_GET['error']) || !is_string($code) || $code === '') {
       $this->flash('Google sign-in was not completed. You can sign in with your password.', 'info');
-      $this->redirect('/login');
+      $this->redirect('/login' . $query);
     }
     try {
       $s = (new SecretService())->all();
@@ -48,22 +54,22 @@ final class AuthController extends BaseController {
       $user = GoogleCustomerAuthService::linkedSession($identity, $users, $ownerEmails);
     } catch (\Throwable) {
       $this->flash('Google sign-in is temporarily unavailable. Please try again or use your password.', 'error');
-      $this->redirect('/login');
+      $this->redirect('/login' . $query);
     }
     if ($user === null) {
       $_SESSION['google_link'] = ['identity'=>$identity, 'expires_at'=>time() + 600];
       if (GoogleCustomerAuthService::canBind($identity, $users, $ownerEmails, null)) {
           $this->flash('Complete registration to use Google with your customer account.', 'info');
-          $this->redirect('/register');
+          $this->redirect('/register' . $query);
       }
       $this->flash('Sign in with your password to link an eligible customer account.', 'info');
-      $this->redirect('/login');
+      $this->redirect('/login' . $query);
     }
 
     // A session is issued only after finding a durable, eligible Google binding.
     $this->startSession($user);
     $this->flash('Signed in.', 'success');
-    $this->redirect(AuthService::landingPage($user));
+    $this->redirect(AuthService::landingPage($user, $slug));
   }
 
  public function logout(): void {
@@ -78,14 +84,21 @@ final class AuthController extends BaseController {
   $this->redirect('/login');
  }
   public function register(): void {
-     if (!empty($_SESSION['user'])) $this->redirect(AuthService::landingPage($_SESSION['user']));
+     $slug = $_GET['programme'] ?? null;
+     if (!empty($_SESSION['user'])) $this->redirect(AuthService::landingPage($_SESSION['user'], $slug));
      $this->seoKey = 'register';
      $secrets = (new SecretService())->all();
      $this->render('public/register', [
+         'programme'=>AuthService::programme($slug),
          'googleAuthEnabled'=>!empty($secrets['google_client_id']) && !empty($secrets['google_client_secret']),
          'pendingGoogleEmail'=>GoogleCustomerAuthService::pending($_SESSION, time())['email'] ?? '',
      ]);
   }
+  private function retryAuth(string $path): never {
+    $programme = AuthService::programme($_GET['programme'] ?? null);
+    $this->redirect($path . ($programme['query'] ?? ''));
+  }
+
   public function registerPost(): void {
     $this->validateCsrf();
     $this->checkRateLimit('register', 3, 300);
@@ -97,20 +110,20 @@ final class AuthController extends BaseController {
     $address = trim($_POST['address'] ?? '');
     $city = trim($_POST['city'] ?? '');
     $pincode = trim($_POST['pincode'] ?? '');
-    if ($password === '' || $email === '' || $name === '' || $phone === '' || $address === '' || $city === '' || $pincode === '') { $this->flash('Account and address fields are required.','error'); $this->redirect('/register'); }
-    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) { $this->flash('Invalid email address.','error'); $this->redirect('/register'); }
-    if ($password !== $confirm) { $this->flash('Passwords do not match.','error'); $this->redirect('/register'); }
-    if (empty($_POST['accept_terms'])) { $this->flash('You must accept the Terms of Service and Privacy Policy to register.','error'); $this->redirect('/register'); }
+    if ($password === '' || $email === '' || $name === '' || $phone === '' || $address === '' || $city === '' || $pincode === '') { $this->flash('Account and address fields are required.','error'); $this->retryAuth('/register'); }
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) { $this->flash('Invalid email address.','error'); $this->retryAuth('/register'); }
+    if ($password !== $confirm) { $this->flash('Passwords do not match.','error'); $this->retryAuth('/register'); }
+    if (empty($_POST['accept_terms'])) { $this->flash('You must accept the Terms of Service and Privacy Policy to register.','error'); $this->retryAuth('/register'); }
     $store = new DatabaseService();
     $users = $store->read('users');
-    foreach ($users as $u) { if (strcasecmp((string)($u['email'] ?? ''), $email) === 0) { $this->flash('Email already registered.','error'); $this->redirect('/login'); } }
+    foreach ($users as $u) { if (strcasecmp((string)($u['email'] ?? ''), $email) === 0) { $this->flash('Email already registered.','error'); $this->retryAuth('/login'); } }
     $linkGoogle = !empty($_POST['link_google']);
     if ($linkGoogle) {
         $identity = GoogleCustomerAuthService::pending($_SESSION, time());
         if (!$identity || strcasecmp($identity['email'], $email) !== 0
             || !GoogleCustomerAuthService::canBind($identity, $users, $this->ownerEmails($store), null)) {
             $this->flash('Google could not be linked. Restart Google sign-in or register with your password.', 'error');
-            $this->redirect('/register');
+            $this->retryAuth('/register');
         }
     }
     $id = bin2hex(random_bytes(8));
@@ -121,10 +134,10 @@ final class AuthController extends BaseController {
         $store->registerCustomer($record, ['address_name'=>'Home','name'=>$name,'phone'=>$phone,'address'=>$address,'city'=>$city,'pincode'=>$pincode,'is_default'=>true]);
     } catch (\DomainException) {
         $this->flash('Email already registered. Sign in with your password.', 'info');
-        $this->redirect('/login');
+        $this->retryAuth('/login');
     } catch (\Throwable) {
         $this->flash('Registration could not be confirmed. Please try signing in or retry registration.', 'error');
-        $this->redirect('/register');
+        $this->retryAuth('/register');
     }
     $this->startSession(['sub'=>$id,'email'=>$email,'name'=>$name,'role'=>$role]);
     try {
@@ -133,12 +146,12 @@ final class AuthController extends BaseController {
             . \App\Services\MailQueueService::button('Open your dashboard', $this->siteUrl('/account/dashboard')));
     } catch (\Throwable) {}
     $this->flash('Registered and signed in.','success');
-    $this->redirect('/');
+    $this->redirect(AuthService::landingPage($_SESSION['user'], $_GET['programme'] ?? null, registered: true));
  }
   private function startSession(array $user): void {
     if (!session_regenerate_id(true)) {
         $this->flash('Could not start a sign-in session. Please try again.', 'error');
-        $this->redirect('/login');
+        $this->retryAuth('/login');
     }
     unset($_SESSION['google_link'], $_SESSION['google_oauth'], $_SESSION['agent_conversations']);
     $_SESSION['user'] = $user;
@@ -156,7 +169,7 @@ final class AuthController extends BaseController {
         $store->bindCustomerGoogle($identity, $user['id'], \App\Services\ResourceService::revision($user));
     } catch (\Throwable) {
         $this->flash('Google was not linked. You can use your password or restart Google sign-in.', 'error');
-        $this->redirect('/login');
+        $this->retryAuth('/login');
     }
   }
   public function loginPost(): void {
@@ -164,7 +177,7 @@ final class AuthController extends BaseController {
     $this->checkRateLimit('login', 5, 60);
     $email = trim($_POST['identifier'] ?? $_POST['email'] ?? '');
     $password = $_POST['password'] ?? '';
-    if ($email === '' || $password === '') { $this->flash('Username or email and password required.','error'); $this->redirect('/login'); }
+    if ($email === '' || $password === '') { $this->flash('Username or email and password required.','error'); $this->retryAuth('/login'); }
     $admin = (new EnvService())->adminCredentials();
     if ($admin['email'] !== '' && $admin['password'] !== '' && $email === $admin['email']) {
         if (EnvService::matchesAdminPassword($password, $admin['password'])) {
@@ -183,19 +196,19 @@ final class AuthController extends BaseController {
     foreach ($users as $u) {
         $matches = strcasecmp((string)($u['email'] ?? ''), $email) === 0 || strcasecmp((string)($u['username'] ?? ''), $email) === 0;
         if ($matches && !empty($u['password_hash']) && password_verify($password,$u['password_hash'])) {
-            if (($u['role'] ?? '') === 'consultant') { $this->flash('Consultant access is managed by the site administrator.','info'); $this->redirect('/login'); }
+            if (($u['role'] ?? '') === 'consultant') { $this->flash('Consultant access is managed by the site administrator.','info'); $this->retryAuth('/login'); }
             if (!empty($_POST['link_google'])) {
                 $this->bindGoogle($store, $u, GoogleCustomerAuthService::pending($_SESSION, time()));
             }
             $this->startSession(['sub'=>$u['id'],'email'=>$u['email'] ?? '','username'=>$u['username'] ?? '','name'=>$u['name'] ?? '','role'=>$u['role'] ?? (!empty($u['is_admin']) ? 'admin' : 'customer'),'consultant_slug'=>$u['consultant_slug'] ?? '','must_change_password'=>(bool)($u['must_change_password'] ?? false)]);
             $this->flash('Signed in.','success');
             session_write_close();
-            $this->redirect(AuthService::landingPage($_SESSION['user']));
+            $this->redirect(AuthService::landingPage($_SESSION['user'], $_GET['programme'] ?? null));
         }
     }
     $this->flash('Invalid credentials.','error');
     error_log(sprintf('Failed login attempt for %s from %s', $email, $_SERVER['REMOTE_ADDR'] ?? 'unknown'));
-    $this->redirect('/login');
+    $this->retryAuth('/login');
   }
   public function forgotPassword(): void {
      $this->seoKey = 'forgot-password';

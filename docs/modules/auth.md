@@ -15,15 +15,29 @@ Main files: `AuthController.php`, `AuthService.php`, `EnvService.php`, `PublicCo
 - Single unified login page (`/login`) serving admin and customer roles.
 - Role-based redirect after authentication:
   - **admin** → `/admin`
-  - **customer** → `/` (home)
-- Admin credentials managed via `EnvService` through the MySQL `settings` collection (editable via Admin → Settings).
+  - **customer** → `/account/dashboard`, which currently opens therapy requests
+- Admin credentials managed via `EnvService` through the remoteDB `settings` collection (editable via Admin → Settings).
 
 ## Google OAuth
 
 - Button appears only when `google_client_id` and `google_client_secret` are configured in Admin → Integrations.
-- Uses `openid email profile` scopes only (no Calendar/Meet).
+- Uses the `openid email` scopes.
 - Callback redirects based on user role (same as loginPost).
-- Redirect URI: `<APP_URL>/auth/google/callback`. New Nebo production setup uses `https://www.nebowellness.com/auth/google/callback`; local development uses `http://127.0.0.1:6020/auth/google/callback`. Google requires this URI to match the deployed `APP_URL` exactly.
+- Use the exact callback displayed in Integrations for this installation. See [Google customer sign-in](google-oauth.md).
+
+## Returning to a programme
+
+From a published enquiry, Sign in carries only a programme slug. The login and
+registration pages show the selected title and link back to the enquiry.
+Password retries keep the selection with that form, including across tabs.
+Google keeps it in the local one-time attempt. The callback ignores arbitrary
+return paths and programme parameters supplied by the provider.
+
+After customer authentication, the server rechecks the module and resolves a
+unique published programme. A missing, ambiguous or unavailable destination
+uses the normal account landing page or home after registration. An owner still
+goes to the admin dashboard. The return link neither stores unfinished answers
+nor submits the enquiry or creates a payment.
 
 ## Registration
 
@@ -33,5 +47,5 @@ Main files: `AuthController.php`, `AuthService.php`, `EnvService.php`, `PublicCo
 
 ## Data Storage
 
-- Users and addresses stored in MySQL via `DatabaseService` (not JSON files).
+- Users and addresses are stored in remoteDB through `DatabaseService`.
 - Schema defined in `storage/schema/collections.php`.

@@ -46,3 +46,14 @@ path to requests. Display changes create no payment and cannot signal success.
 The customer browser fixture rejects remote writes. It also exercises ownership
 of older receipts and invoices. Those historical documents do not establish
 a new service receipt or provider settlement.
+
+### Enquiry sign-in for #238
+
+The existing guest enquiry offers sign-in before submission. Its link carries
+only the public slug, including when the form is embedded in an authored page.
+The authentication controller keeps that choice with each form and the local
+Google transaction. AuthService resolves the module and publication again on
+customer success, retaining ordinary landings on failure. No new record,
+approval, price or payment authority is derived from this link. The native
+rea-blueprint fixture uses the existing router and a disposable customer
+store to verify password, registration, cancellation and role boundaries.

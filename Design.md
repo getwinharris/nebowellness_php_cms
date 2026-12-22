@@ -667,3 +667,10 @@ Long articles, legal documents, assistant information and authored pages can
 offer a concise native outline. Keep existing heading IDs and the full text
 available without JavaScript. When verification needs scripts, explain the
 contact alternative. Offer a recovery link on missing and unavailable pages.
+
+### Signing in from an enquiry
+
+Keep the selected programme visible as a link above the sign-in and registration
+forms. Return customers to its canonical enquiry section after authentication.
+Use ordinary links and form submissions so the journey works without scripts.
+Keep customer answers and payment information out of navigation URLs.

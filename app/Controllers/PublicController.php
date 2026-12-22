@@ -585,15 +585,14 @@ final class PublicController extends BaseController {
     
     public function login(): void { 
         $this->detectApiRequest();
-        // Someone already signed in has no business on the sign-in page; send them to
-        // their dashboard instead of offering a second login. /account/dashboard is a
-        // 404 while the shop module is off, so those customers go home instead.
+        $slug = $_GET['programme'] ?? null;
         if (!empty($_SESSION['user'])) {
-            $this->redirect(AuthService::landingPage($_SESSION['user']));
+            $this->redirect(AuthService::landingPage($_SESSION['user'], $slug));
         }
         $this->seoKey = 'login';
         $secrets = (new \App\Services\SecretService())->all();
         $this->render('public/login', [
+            'programme' => AuthService::programme($slug),
             'pendingGoogleEmail' => \App\Services\GoogleCustomerAuthService::pending($_SESSION, time())['email'] ?? '',
             'googleAuthEnabled' => !empty($secrets['google_client_id']) && !empty($secrets['google_client_secret']),
         ]); 

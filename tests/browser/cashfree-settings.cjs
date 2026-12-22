@@ -3,6 +3,7 @@
  * node tests/browser/cashfree-settings.cjs navigation  (isolated menu tests only)
  * node tests/browser/cashfree-settings.cjs handoff  (Support contact settings only)
  * node tests/browser/cashfree-settings.cjs customer  (read-only account and auth UI)
+ * node tests/browser/cashfree-settings.cjs programme-auth  (synthetic sign-in, registration and welcome queue)
  * All data, sessions and the private Cashfree key are disposable. No user environment
  * secrets are forwarded. PHP's HTTP transport is locked to the loopback DB fixture.
  */
@@ -29,7 +30,7 @@ if(preg_match('~^/assets/[a-zA-Z0-9_./-]+[.](css|js|woff2|svg|png|webp|jpg)$~D',
     if (!is_file(__DIR__.$path)) { http_response_code(404);exit; }
     return false;
 }
-if (!preg_match('~^/(admin/settings(?:/save)?|admin/site-profile(?:/save)?|contact|support/ask|admin/campaigns|admin/campaign_pages/save|admin/integrations(?:/save)?|campaigns/(?:demo|details)-[0-9]+|login|register|forgot-password|reset-password|account/(?:therapy|dashboard(?:/orders|/install)?|orders/(?:fixture|private)(?:/invoice)?))$~D',$path)) {http_response_code(404);exit;}
+if (!preg_match('~^/(admin/settings(?:/save)?|admin/site-profile(?:/save)?|contact|support/ask|admin/campaigns|admin/campaign_pages/save|admin/integrations(?:/save)?|campaigns/(?:demo|details)-[0-9]+|login|register|auth/google(?:/callback)?|forgot-password|reset-password|account/(?:therapy|dashboard(?:/orders|/install)?|orders/(?:fixture|private)(?:/invoice)?))$~D',$path)) {http_response_code(404);exit;}
 if (getenv('BAPX_DB_MODE')!=='remote'||!preg_match('~^http://localhost:[0-9]+/remotedb$~D',getenv('BAPX_REMOTE_DB_URL'))) exit;
 function curl_exec($handle) {
     $url=curl_getinfo($handle,CURLINFO_EFFECTIVE_URL);
@@ -69,7 +70,7 @@ function store(req,res) {
  const ok=extra=>respond(res,200,{success:true,...extra});
  if(!body.action){
   let sql=body.query;
-  if(mode==='customer' && body.params?.[0]==='sample'){
+  if(['customer','programme-auth'].includes(mode) && body.params?.[0]==='sample'){
    if(sql==="SELECT _data FROM contact_submissions WHERE JSON_UNQUOTE(JSON_EXTRACT(_data,'$.customer_id')) = ?")return ok({data:[]});
    if(sql==='SELECT _data FROM therapy_sessions WHERE _owner = ?')return ok({data:Object.values(db.therapy_sessions).filter(r=>r.user_id==='sample').map(r=>({_data:JSON.stringify(r)}))});
   }
@@ -80,6 +81,10 @@ function store(req,res) {
   return ok({data:rows.map(r=>({id:r.id,_data:JSON.stringify(r)}))});
  }
  if(body.action==='collection_status'&&body.collection==='cms_pages')return ok({present:true});
+ if(mode==='programme-auth'){
+  if(!schema.has(body.collection))return reject();
+  return require('./programme-auth.cjs').mutation({body,db,ok,reject});
+ }
  if(mode==='customer')return reject();
  writes++;
  const c=body.collection,r=body.record;
@@ -132,6 +137,10 @@ async function viewport(width){
  const pair=async (env,page=p)=>{for(const [i,key] of ['app_id','secret_key'].entries())await page.fill('[name=cashfree_'+env+'_'+key+']',material[env][i]);};
  const revision=page=>page.inputValue('[name=cashfree_revision]');
  const modeSelect=p.locator('[name=cashfree_mode]');
+ if(mode==='programme-auth'){
+  await require('./programme-auth.cjs').check({browser,base,width,go,dim,db,errors,stage:label=>{stage=width+' '+label;}});
+  assert.equal(errors.length,0,'browser script errors');await ctx.close();return;
+ }
  if(mode==='customer'){
   await require('./customer-pages.cjs')({browser,base,width,customer,go,dim,db,errors,stage:label=>{stage=width+' '+label;}});
   assert.equal(errors.length,0,'browser script errors');await ctx.close();return;
@@ -299,7 +308,7 @@ async function viewport(width){
  try{
   await start();for(const width of [375,390,1440])await viewport(width);
   assert.equal(unexpected,0,'unhandled remoteDB calls');
-  if(['navigation','handoff','customer'].includes(mode))assert.ok(!fs.existsSync(path.join(tmp,'blocked')),'unexpected external operation requested');
+  if(['navigation','handoff','customer','programme-auth'].includes(mode))assert.ok(!fs.existsSync(path.join(tmp,'blocked')),'unexpected external operation requested');
   else if(mode!=='campaign'){assert.ok(revisionWrites>=6);assert.equal(fs.readFileSync(path.join(tmp,'blocked'),'utf8'),'probe\n'.repeat(3),'unexpected external operation requested');}
   safe(logs);assert.ok(!/PHP (Warning|Fatal|Parse error)|\[unhandled\]/.test(logs),'PHP warning or error');
   console.log('PASS isolated real Router, no PHP/JS errors, no external provider request completed');
