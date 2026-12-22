@@ -1435,6 +1435,9 @@ $tests['the admin agent attaches documents and drafts into a form it cannot save
 
     $draft = (new \App\Services\AgentDraftService())->draft('create-blog', '');
     assertSame('/admin/blog/save', $draft['action'], 'A draft posts to the existing save route');
+    $agentForm=file_get_contents(app_path('assets/admin-agent.js'));
+    assertTrue(str_contains($agentForm,"['revision','new']")&&str_contains($agentForm,"['published','false']"),'Agent blog forms must create hidden new drafts only');
+
     assertTrue(count($draft['fields']) > 0, 'A draft lists the fields a save needs');
     $names = array_column($draft['fields'], 'name');
     foreach (['title', 'slug', 'category', 'content'] as $needed) {
@@ -1478,16 +1481,18 @@ $tests['the support agent knows this shop\'s own delivery and payment rules'] = 
 $tests['the blog editor keeps images and fills in the date and author itself'] = function (): void {
     $view = file_get_contents(app_path('views/admin/blog.php'));
 
+    assertTrue(str_contains($view, '/assets/blog-editor.js') && !str_contains($view, 'onclick='), 'Editor loads deferred behavior');
+    $editor = file_get_contents(app_path('assets/blog-editor.js'));
     // A top-level <img> was dropped: the root loop fell through to inline(n), which
     // walks the node's CHILDREN, and an <img> has none — so an image picked from the
     // media library converted to an empty string and vanished the moment Preview or
     // Markdown was opened.
-    assertTrue(str_contains($view, 'var VOIDISH = /^(img|br|hr|input)$/;'),
+    assertTrue(str_contains($editor, 'var VOIDISH = /^(img|br|hr|input)$/;'),
         'Nodes that carry everything in their attributes need their own branch');
-    assertTrue(str_contains($view, "if (t==='img') return '!['+(node.getAttribute('alt')||'')+']('+(node.getAttribute('src')||'')+')';"),
+    assertTrue(str_contains($editor, "if (t==='img') return '!['+(node.getAttribute('alt')||'')+']('+(node.getAttribute('src')||'')+')';"),
         'A top-level image should convert to Markdown, not an empty string');
-    $guard = strpos($view, 'VOIDISH.test(tag)');
-    $fallback = strpos($view, 'else { var t2=inline(n).trim();');
+    $guard = strpos($editor, 'VOIDISH.test(tag)');
+    $fallback = strpos($editor, 'else { var t2=inline(n).trim();');
     assertTrue($guard !== false && $fallback !== false && $guard < $fallback,
         'The image branch must run before the fallback that dropped it');
 
