@@ -40,6 +40,39 @@ function lowContrast(controls) {
     }).map(el => el.className || el.tagName);
 }
 
+async function verifyFooter(page, url, context) {
+    const footer = page.locator('.site-footer');
+    const social = footer.locator('.footer-social a');
+    const expected = {
+        Instagram: 'https://www.instagram.com/fixture_studio/',
+        Facebook: 'https://www.facebook.com/fixture.studio',
+        YouTube: 'https://www.youtube.com/@fixture-studio',
+    };
+    const channels = url === '/support' ? Object.keys(expected) : url === '/blog/missing' ? ['YouTube'] : [];
+    assert.equal(await social.count(), channels.length, context);
+    for (const name of channels) {
+        const link = social.and(page.getByRole('link', {name, exact:true}));
+        assert.equal(await link.getAttribute('aria-label'), name, context);
+        assert.equal(await link.getAttribute('href'), expected[name], context);
+        assert.ok(await link.evaluate(a => a.target === '_blank' && a.relList.contains('noopener') &&
+            a.relList.contains('noreferrer') && a.getBoundingClientRect().width >= 44 &&
+            a.getBoundingClientRect().height >= 44 && a.tabIndex === 0), context);
+        assert.ok(await link.locator('svg[aria-hidden=true]').isVisible(), context);
+    }
+    assert.deepEqual(await footer.locator('.footer-legal a:visible').evaluateAll(links => links.map(a => a.pathname).sort()),
+        ['/ai-assistants', '/privacy', '/terms'], context);
+    assert.ok(await footer.locator('a[href="/contact#contact-form"]').first().isVisible(), context);
+    const top = footer.locator('.footer-top-link[href="#top"]').and(page.getByRole('link', {name:'Back to top', exact:true}));
+    assert.ok(await top.isVisible(), context);
+    if (url !== '/support') return;
+    await social.first().focus();
+    await page.keyboard.press('Tab');
+    assert.ok(await social.nth(1).evaluate(a => a === document.activeElement &&
+        getComputedStyle(a).outlineStyle !== 'none'), context);
+    await top.press('Enter');
+    await page.waitForFunction(() => location.hash === '#top' && scrollY < 2);
+}
+
 async function run(browser, width, js) {
     const page = await browser.newPage({viewport:{width, height:width === 375 ? 812 : 844},
         hasTouch:width < 744, javaScriptEnabled:js, reducedMotion:'reduce', serviceWorkers:'block'});
@@ -64,6 +97,7 @@ async function run(browser, width, js) {
             assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, context);
             if (width < 744) assert.ok(await page.locator('.footer-links a, .footer-legal a').evaluateAll(
                 links => links.length > 0 && links.every(a => a.getBoundingClientRect().height >= 44)), context);
+            if (['/support', '/blog/missing', '/pages/fixture'].includes(url)) await verifyFooter(page, url, context);
             const text = page.locator('main .eyebrow.serif-accent, .team-slide__role, .page-cta-card__eyebrow, ' +
                 '.consultation-invitation__contact a, .not-found-actions a, .cms-markdown a, .blog-article__breadcrumbs a, ' +
                 '.support-privacy-link, .campaign-index__intro a, .consultation-fees .btn-outline');

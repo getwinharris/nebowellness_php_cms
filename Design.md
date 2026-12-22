@@ -752,3 +752,18 @@ The private dialog should state the time range, distinguish enquiries from
 appointments and show a direct link to the source. Clear the old figures when
 refreshing. Closing the dialog preserves the draft and returns keyboard focus
 to Reports. A failed read must never appear as a count of zero.
+
+### Public navigation, reading and contact
+
+Use the site's serif type for public introductions and chapter titles, keeping
+forms, prices and navigation in the interface font. Give the main enquiry action
+strong contrast against photography. Pair recognizable social symbols with
+accessible names and visible keyboard focus. Show only configured channels.
+Keep telephone numbers, email and address readable next to their icons. Keep
+the contact action and Back to top reachable without scripts.
+
+The hero photograph recedes as the next section enters. Footer typography and
+its divider settle into place as they enter the viewport. On long documents,
+articles and programmes a fine line beneath the header tracks page progress.
+These are optional native scroll effects. They must reverse with scroll, respect
+reduced motion and leave content, focus and navigation usable without animation.

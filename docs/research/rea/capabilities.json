@@ -3894,6 +3894,19 @@
         "cms-08"
       ],
       "summary": "ManagedMediaStore protects newly uploaded library rasters across replacement of the release directory. MediaService and the front controller resolve preserved bytes. tests/managed-media.test.cjs covers isolation, invalid files and checkout replacement. Legacy media backups and live hosting verification remain separate. No scope or coverage change."
+    },
+    {
+      "id": "101-public-scroll-footer",
+      "date": "2026-12-22",
+      "issues": [
+        101,
+        245
+      ],
+      "components": [
+        "cms-07",
+        "cms-08"
+      ],
+      "summary": "Reviewed shared public layout, named social icons, reading progress and reversible image motion. tests/browser/public-reading.cjs and its synthetic fixture cover configured and empty channels, keyboard, legal links and script-free return to top. No transport, permission, schema or coverage change. Verify deployed motion and layout in the browser."
     }
   ]
 }

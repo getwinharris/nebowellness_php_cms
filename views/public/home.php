@@ -36,7 +36,7 @@ $consultationSteps = [
             <h1>Where Science Meets Nature for <em>Lifelong Wellness</em></h1>
             <p class="lede">At Nebo Lifestyle Clinic, we specialise in <strong>naturopathy</strong>, <strong>functional medicine</strong>, and <strong>maternal &amp; fertility wellness</strong>, offering personalised care for gut health, metabolic diseases, and sustainable lifestyle transformation.</p>
             <div class="hero-actions">
-                <a href="/contact#contact-form" class="btn btn-primary">Request a consultation</a>
+                <a href="/contact#contact-form" class="btn btn-primary">Request a consultation <span aria-hidden="true" class="action-arrow"></span></a>
                 <a href="#programs" class="nebo-hero-section-link">Explore Our Programs <span aria-hidden="true">↓</span></a>
             </div>
         </div>
