@@ -10,6 +10,31 @@ Use the dashboard to manage practitioner profiles, campaign landing pages, consu
 
 Public visitors send consultation enquiries through the contact form. Practitioner profiles, credentials, optional professional registration numbers, visibility, display order and images are editable under Consultants. Leave the registration field blank if no approved number is supplied; clearing it removes it from the public profile. Only visible MySQL profiles appear on the homepage. An intentionally empty visible collection hides the Team section; no named hardcoded practitioner is substituted. Historical appointment records remain under Sessions, and Consultation Analytics summarizes those retained records.
 
+## Edit the public menu
+
+1. In **Site profile**, choose **Edit the primary menu**. The published list
+   shows the links currently available to visitors.
+2. Choose a destination and **Add link**. Publish a CMS page first to make
+   it available here. Each destination can appear once, with up to 24 links.
+3. Use **Move up** and **Move down** to set the order. A blank label follows
+   the page title or site name. Give adjacent links the same group name to
+   make a submenu. Programs and Blog keep their own lists.
+4. **Show in menu** controls visibility. **Include in footer** also lists a
+   visible link in Explore. Hiding a link leaves its page published. Removing
+   it from the menu leaves the original page intact.
+5. **Save menu draft**, compare the preview with the published list and check
+   the links. Confirm **Publish menu** to apply the saved draft. Changes to
+   identity and menu use separate forms. Save one at a time and reload after
+   another editor changes site settings.
+6. **Discard menu draft** keeps the live menu. **Restore previous menu** also
+   discards unsaved publication work and switches back to the preceding menu.
+   On first publication the previous menu is the original default.
+
+Disabled modules and unpublished pages disappear from the menu. Hide or
+remove unavailable destinations before publishing a new draft. Contact,
+account and legal links stay available independently. Visitors can navigate
+without JavaScript. Editing link order requires JavaScript.
+
 ## Agent operations
 
 Enterprise Agent → Recent agent runs shows up to 12 recorded runs across customer support and the Enterprise Agent. Filter by agent and distinguish failed provider attempts from failed runs. A retry or fallback can produce an answer after a provider attempt fails. Use the trace ID to correlate an event with the dashboard. The explorer shows operational metadata and excludes chat content, tool inputs, and tool results.

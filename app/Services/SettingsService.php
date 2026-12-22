@@ -36,6 +36,7 @@ final class SettingsService {
 
     public function public(): array {
         $settings = $this->load();
+        unset($settings['site_navigation']);
         return $settings ?: ['shipping_mode' => 'free', 'flat_rate' => 0];
     }
 
@@ -46,6 +47,13 @@ final class SettingsService {
         $record=$this->load();
         if (self::$cacheFailed) throw new \RuntimeException('Site settings unavailable.');
         return $record;
+    }
+
+    public function saveNavigationState(array $state,string $revision): void {
+        $this->appearanceForRevision($revision);
+        $validated=SiteNavigationService::state(['site_navigation'=>$state]);
+        $this->store->upsertIfRevision('settings',['id'=>self::SETTINGS_ID,'site_navigation'=>$validated],$revision);
+        self::flushCache();
     }
 
     public function saveSiteProfileState(array $state,string $revision): void {
@@ -148,7 +156,7 @@ final class SettingsService {
     }
 
     public function savePublic(array $settings): void {
-        unset($settings['module_shop'], $settings['shipping_mode'], $settings['flat_rate']);
+        unset($settings['site_navigation'], $settings['module_shop'], $settings['shipping_mode'], $settings['flat_rate']);
         unset($settings['id']);
         if ($settings===[]) return;
         // An existing legacy row must be migrated explicitly, not shadowed by

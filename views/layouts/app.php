@@ -113,7 +113,16 @@ if (parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) === '/' && preg_matc
     <a href="/" class="brand" aria-label="<?= e($__profile['name']) ?> home">
         <?php if ($__logo!==''): ?><img src="<?= e($__logo) ?>" width="160" height="88" alt="<?= e($__profile['name']) ?>"><?php else: ?><span class="brand__text"><?= e($__profile['name']) ?></span><?php endif; ?>
     </a>
-<?php try { $__blogCats = (new \App\Services\BlogService())->categories(); } catch (\Throwable $e) { $__blogCats = []; } ?>
+<?php
+$__navigation = (new \App\Services\SiteNavigationService())->published($__profile, $__modules);
+$__navItems = $__navigation['items'];
+$__footerItems = array_filter($__navItems, static fn(array $item): bool => $item['footer']);
+$__blogCats = [];
+if (in_array('blog', array_column($__navItems, 'key'), true)) {
+    try { $__blogCats = (new \App\Services\BlogService())->categories(); }
+    catch (\Throwable) { error_log('Blog navigation unavailable.'); }
+}
+?>
     <details class="navigation-fallback" id="navigation-fallback">
         <summary class="menu-toggle" aria-label="Menu">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg>
@@ -122,44 +131,7 @@ if (parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) === '/' && preg_matc
         <nav id="primary-nav" aria-label="Main navigation">
             <div class="navigation-drawer__primary">
                 <p class="nav-section-label">Explore <?= e($__profile['short_name']) ?></p>
-                <?php if ($__modules['campaigns']): ?>
-                <details class="nav-branch">
-                    <summary class="nav-item"><span class="nav-item__label"><?php $careIcon='program'; require __DIR__.'/../partials/care-icon.php'; ?> Programs</span> <span aria-hidden="true">›</span></summary>
-                    <div class="nav-branch__links" id="menu-programs">
-                        <a class="nav-item" href="/#programs" data-programs-nav>Our Programs</a>
-                        <?php
-                        $__programNav = [];
-                        try {
-                            $__programNav = \App\Services\CampaignPageService::programAreas($programs ?? \App\Services\CampaignPageService::homepagePrograms((new \App\Services\CampaignPageService())->newestPublished()));
-                        } catch (\Throwable $error) { error_log('Programme navigation unavailable: '.$error->getMessage()); }
-                        foreach ($__programNav as $__area => $__label): ?>
-                            <a class="nav-item" href="/#programs-<?= e($__area) ?>" data-programs-nav><?= e($__label) ?></a>
-                        <?php endforeach; ?>
-                    </div>
-                </details>
-                <?php endif; ?>
-                <?php if ($__referenceSite): ?><a class="nav-item" href="/#focus-areas"><span class="nav-item__label"><?php $careIcon='focus'; require __DIR__.'/../partials/care-icon.php'; ?> Our Focus Areas</span></a><?php endif; ?>
-                <?php if ($__modules['campaigns']): ?><a class="nav-item" href="/campaigns"<?= ($currentPath === '/campaigns' || str_starts_with($currentPath, '/campaigns/')) ? ' aria-current="page"' : '' ?>><span class="nav-item__label"><?php $careIcon='clinician'; require __DIR__.'/../partials/care-icon.php'; ?> Services</span></a><?php endif; ?>
-                <?php if ($__referenceSite): ?><a class="nav-item" href="/#movement-and-sound"><span class="nav-item__label"><?php $careIcon='workplace'; require __DIR__.'/../partials/care-icon.php'; ?> Workplace wellness</span></a><?php endif; ?>
-                <a class="nav-item" href="/about"<?= str_starts_with($currentPath, '/about') ? ' aria-current="page"' : '' ?>><span class="nav-item__label"><?php $careIcon='leaf'; require __DIR__.'/../partials/care-icon.php'; ?> About <?= e($__profile['short_name']) ?></span></a>
-                <?php if ($__modules['blog']): ?>
-                <?php if ($__blogCats !== []): ?>
-                <details class="nav-branch">
-                    <summary class="nav-item"><span class="nav-item__label"><?php $careIcon='program'; require __DIR__.'/../partials/care-icon.php'; ?> Blog</span> <span aria-hidden="true">›</span></summary>
-                    <div class="nav-branch__links" id="menu-blog">
-                        <a class="nav-item" href="/blog"<?= $currentPath === '/blog' ? ' aria-current="page"' : '' ?>>All blog articles</a>
-                        <?php foreach ($__blogCats as $__cat): ?>
-                        <a class="nav-item" href="/blog/category/<?= e($__cat['slug'] ?? '') ?>"><?= e($__cat['name'] ?? '') ?></a>
-                        <?php endforeach; ?>
-                    </div>
-                </details>
-                <?php else: ?>
-                <a class="nav-item" href="/blog"<?= str_starts_with($currentPath, '/blog') ? ' aria-current="page"' : '' ?>><span class="nav-item__label"><?php $careIcon='program'; require __DIR__.'/../partials/care-icon.php'; ?> Blog</span></a>
-                <?php endif; ?>
-                <?php endif; ?>
-                <?php if ($__modules['shop']): ?>
-                <a class="nav-item" href="/shop"<?= str_starts_with($currentPath, '/shop') ? ' aria-current="page"' : '' ?>><span class="nav-item__label"><?php $careIcon='bag'; require __DIR__.'/../partials/care-icon.php'; ?> Shop</span></a>
-                <?php endif; ?>
+                <?php require __DIR__ . '/../partials/site-navigation.php'; ?>
                 <div class="navigation-drawer__utility">
                     <a class="nav-item" href="/contact"<?= $currentPath === '/contact' ? ' aria-current="page"' : '' ?>><span class="nav-item__label"><?php $careIcon='phone'; require __DIR__.'/../partials/care-icon.php'; ?> Contact</span></a>
                     <?php if(!empty($_SESSION['user'])): ?>
@@ -325,17 +297,17 @@ if ($__flash):
                 </div>
             </div>
             <?php endif; ?>
-            <div>
+            <?php if ($__footerItems): ?>
+            <div class="footer-explore">
                 <h3 class="footer-heading">Explore</h3>
                 <ul class="footer-links">
-                    <?php if ($__modules['shop']): ?><li><a href="/shop">Shop</a></li><?php endif; ?>
-                    <?php if ($__modules['campaigns']): ?><li><a href="/#programs">Programs</a></li><?php endif; ?>
-                    <?php if ($__modules['campaigns']): ?><li><a href="/campaigns">Services</a></li><?php endif; ?>
-                    <li><a href="/about">About <?= e($__profile['short_name']) ?></a></li>
-                    <?php if ($__modules['blog']): ?><li><a href="/blog">Blog</a></li><?php endif; ?>
+                    <?php foreach ($__footerItems as $__item): ?>
+                        <li><a href="<?= e($__item['url']) ?>"><?= e($__item['label']) ?></a></li>
+                    <?php endforeach; ?>
                 </ul>
             </div>
-            <?php if ($__modules['blog'] && !empty($__blogCats)): ?>
+            <?php endif; ?>
+            <?php if ($__blogCats && in_array('blog', array_column($__footerItems, 'key'), true)): ?>
             <div class="footer-topics">
                 <h3 class="footer-heading">Blog topics</h3>
                 <ul class="footer-links">

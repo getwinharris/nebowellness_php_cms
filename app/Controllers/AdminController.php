@@ -641,11 +641,56 @@ final class AdminController extends BaseController {
         try {$editor=(new \App\Services\SiteProfileService())->editor();}
         catch (\DomainException | \InvalidArgumentException $e) {$error=$e->getMessage();}
         catch (\Throwable) {$error='Site profile settings are unavailable. Reload before editing.';}
-        $this->render('admin/site-profile',['pageTitle'=>'Site profile','editor'=>$editor,'profileError'=>$error,
+        $navigationEditor=null;
+        $navigationError='';
+        try { $navigationEditor=(new \App\Services\SiteNavigationService())->editor(); }
+        catch (\Throwable $e) {
+            error_log('Menu editor unavailable: '.get_class($e));
+            $navigationError='The menu could not be loaded. Reload before editing.';
+        }
+        $this->render('admin/site-profile',['pageTitle'=>'Site profile','navigationEditor'=>$navigationEditor,'navigationError'=>$navigationError,'editor'=>$editor,'profileError'=>$error,
             'publishedProfile'=>(new \App\Services\SiteProfileService())->published()]);
     }
 
+    private function saveNavigation(): never {
+        $action = is_string($_POST['navigation_action']??null) ? $_POST['navigation_action'] : '';
+        $revision = is_string($_POST['navigation_revision']??null) ? $_POST['navigation_revision'] : '';
+        $target = '/admin/site-profile#site-navigation';
+        try {
+            if (array_key_exists('profile_action',$_POST)) throw new \InvalidArgumentException('Save one change at a time.');
+            $input = null;
+            if ($action==='save_draft') {
+                $json = $_POST['navigation_items']??null;
+                if (!is_string($json) || strlen($json)>64000 || !str_starts_with(ltrim($json),'[')) {
+                    throw new \InvalidArgumentException('Send a list of menu links.');
+                }
+                try { $input=json_decode($json,true,6,JSON_THROW_ON_ERROR); }
+                catch (\JsonException) { throw new \InvalidArgumentException('Enter a valid list of menu links.'); }
+            } elseif (!in_array($action,['publish','discard','restore'],true) || ($_POST['confirm']??null)!=='1') {
+                throw new \InvalidArgumentException('Confirm the menu action.');
+            }
+            (new \App\Services\SiteNavigationService())->save($action,$revision,$input);
+        } catch (\DomainException | \InvalidArgumentException $error) {
+            $this->flash($error->getMessage(),'error');
+            $this->redirect($target);
+        } catch (\Throwable $error) {
+            error_log('Menu write unavailable: '.get_class($error));
+            $this->flash('Menu change could not be confirmed. Reload before trying again.','error');
+            $this->redirect($target);
+        }
+        try { (new AuditLogService())->record($action,'site-navigation','primary'); }
+        catch (\Throwable) { error_log('Menu audit unavailable after confirmed save'); }
+        $this->flash(match($action) {
+            'save_draft'=>'Menu draft saved. Review the preview before publishing.',
+            'publish'=>'Menu published.',
+            'discard'=>'Menu draft discarded.',
+            'restore'=>'Previous menu restored.',
+        },'success');
+        $this->redirect($target);
+    }
+
     public function saveSiteProfile(): void{
+        if (array_key_exists('navigation_action',$_POST)) $this->saveNavigation();
         $action=is_string($_POST['profile_action']??null)?$_POST['profile_action']:'';
         $revision=is_string($_POST['profile_revision']??null)?$_POST['profile_revision']:'';
         try {

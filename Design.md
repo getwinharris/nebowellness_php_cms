@@ -553,3 +553,18 @@ move and remove buttons. Offer undo for the last removal and keep the
 preview close to the editor. The rendered overview uses the public heading
 hierarchy, lists and keyboard-operable FAQ disclosures. Enquiry form preview
 and price controls stay separate from editing programme information.
+
+### Editable primary navigation
+
+The main drawer and footer Explore list share the published menu order.
+Group adjacent destinations in a single native disclosure. Programs and
+Blog retain their data-driven submenus. Long labels wrap within the panel
+and focus returns to the opening control. The footer is a flat list of
+visible opt-in links. Keep contact, identity, account and legal controls
+independent. An unavailable menu should explain the failure and leave
+contact actions usable.
+
+The Site profile editor pairs a numbered link list with published and
+saved draft previews. Collapse to one column at 1080 px and stack label
+and group inputs at 580 px. Keep reorder actions keyboard accessible with
+44 px targets. Checkbox dimensions stay constant when focus changes.

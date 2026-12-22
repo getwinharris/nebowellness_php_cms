@@ -42,8 +42,8 @@ query_examples:
   - "rg -n -B4 -A12 'type: \"skill\"' .agents/index.yaml"
   - "rg -n '<term>' docs/project-index.json .agents/map.mmd .agents/index.yaml"
 summary:
-  concepts: 381
-  relationships: 342
+  concepts: 382
+  relationships: 346
   by_type:
     blog: 5
     controller: 14
@@ -51,7 +51,7 @@ summary:
     image: 40
     route: 127
     schema: 27
-    service: 77
+    service: 78
     skill: 32
 concepts:
   - id: "blog:gut-friendly-meals"
@@ -1784,6 +1784,9 @@ concepts:
     path: "/admin/site-profile"
     controller: "AdminController@siteProfile"
     services:
+      - "SiteNavigationService"
+      - "CmsPageService"
+      - "ConsultantService"
       - "SettingsService"
       - "SiteProfileService"
       - "BrandAssetService"
@@ -3024,6 +3027,9 @@ concepts:
     path: "/admin/site-profile/save"
     controller: "AdminController@saveSiteProfile"
     services:
+      - "SiteNavigationService"
+      - "CmsPageService"
+      - "ConsultantService"
       - "SettingsService"
       - "SiteProfileService"
       - "AuditLogService"
@@ -4145,6 +4151,14 @@ concepts:
     tags:
       - "code"
       - "service"
+  - id: "service:SiteNavigationService"
+    type: "service"
+    title: "SiteNavigationService"
+    description: "Service: SiteNavigationService"
+    resource: "app/Services/SiteNavigationService.php"
+    tags:
+      - "code"
+      - "service"
   - id: "service:SiteProfileService"
     type: "service"
     title: "SiteProfileService"
@@ -4578,6 +4592,9 @@ relationships:
     relation: "uses"
   - from: "controller:AdminController"
     to: "service:SettingsService"
+    relation: "uses"
+  - from: "controller:AdminController"
+    to: "service:SiteNavigationService"
     relation: "uses"
   - from: "controller:AdminController"
     to: "service:SiteProfileService"
@@ -5432,6 +5449,15 @@ relationships:
     to: "schema:reviews"
     relation: "stores"
   - from: "service:SettingsService"
+    to: "schema:settings"
+    relation: "stores"
+  - from: "service:SiteNavigationService"
+    to: "schema:cms_pages"
+    relation: "stores"
+  - from: "service:SiteNavigationService"
+    to: "schema:consultants"
+    relation: "stores"
+  - from: "service:SiteNavigationService"
     to: "schema:settings"
     relation: "stores"
   - from: "service:SupportTicketService"

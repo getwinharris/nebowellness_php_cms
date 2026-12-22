@@ -46,7 +46,7 @@ migration, not an anonymous page request. On a hosted installation the
 owner can initialize only cms_pages via Pages, with CSRF and confirmation;
 setup never replaces existing records. Do not create synthetic content
 in production. No homepage conversion, dynamic service list, reusable
-shared forms, navigation editor, scheduled publish, autosave or agent
+shared forms, scheduled publish, autosave or agent
 mutation is claimed here. General CMS and revision coverage remain partial.
 
 ## Rollout and media boundary hardening (#180)
