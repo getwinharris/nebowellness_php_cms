@@ -18,6 +18,11 @@ module.exports = async function customerPages({browser, base, width, customer, g
             hasTouch: width < 744, reducedMotion: 'reduce'});
         page.on('pageerror', error => errors.push(error.message));
         await page.route('**/*', route => route.request().url().startsWith(base + '/') ? route.continue() : route.abort());
+        const resetHeaders = [];
+        page.on('response', response => {
+            if (response.request().resourceType() === 'document' && response.status() === 200 &&
+                new URL(response.url()).pathname === '/reset-password') resetHeaders.push(response.headers());
+        });
         const load = async path => {
             stage(path + ' scripts=' + javaScriptEnabled);
             await go(page, path);
@@ -47,8 +52,41 @@ module.exports = async function customerPages({browser, base, width, customer, g
             assert.ok(await page.locator('.auth-form input:not([type=hidden]), .auth-form textarea').evaluateAll(inputs =>
                 inputs.length > 0 && inputs.every(input => input.labels.length &&
                     (input.type === 'checkbox' || input.getBoundingClientRect().height >= 44))));
-            const submit = await page.locator('.auth-form button').boundingBox();
-            assert.ok(submit.y + submit.height <= viewport.height + 1, path + ' action below viewport');
+            if (javaScriptEnabled && width === 1440 && ['/register', '/login'].includes(path)) {
+                for (const size of [860, 861, 1119, 1120, width]) {
+                    await page.setViewportSize({...viewport, width: size});
+                    await dim(page);
+                    assert.equal(await page.locator('.auth-visual').isVisible(), path === '/login' || size > 860);
+                }
+            }
+            const passwords = page.locator('.auth-form input[type=password]');
+            const fields = await passwords.count();
+            assert.equal(await page.locator('.auth-password button').count(), javaScriptEnabled ? fields : 0);
+            if (path === '/login') {
+                await page.locator('#login-identifier').press('Tab');
+                assert.equal(await page.evaluate(() => document.activeElement.id), 'login-password');
+            }
+            if (javaScriptEnabled) {
+                for (const input of await passwords.all()) {
+                    const id = await input.getAttribute('id');
+                    const toggle = page.locator('button[aria-controls="' + id + '"]');
+                    assert.ok((await toggle.boundingBox()).height >= 44);
+                    // Keep the input locator stable while its type changes.
+                    const field = page.locator('#' + id);
+                    await field.fill('sample-only');
+                    await toggle.press('Enter');
+                    assert.equal(await field.getAttribute('type'), 'text');
+                    assert.match(await toggle.getAttribute('aria-label'), /^Hide password/);
+                    assert.equal(await passwords.count(), fields - 1);
+                    await toggle.press('Space');
+                    assert.equal(await field.getAttribute('type'), 'password');
+                    assert.equal(await field.inputValue(), 'sample-only');
+                    assert.ok(await toggle.evaluate(el => el === document.activeElement));
+                    await field.fill('');
+                }
+            }
+            const submit = await page.locator('.auth-form button[type=submit]').boundingBox();
+            assert.ok(submit.y + submit.height + await page.evaluate(() => scrollY) <= viewport.height + 1, path + ' action below viewport');
         }
         // One invalid attempt per width plus one enhanced attempt stays below the real limiter.
         if (!javaScriptEnabled || width === 375) {
@@ -58,6 +96,30 @@ module.exports = async function customerPages({browser, base, width, customer, g
             assert.match(await page.locator('main [role=alert]').innerText(), /Invalid credentials/);
             assert.equal(await page.locator('.toast').count(), 0);
         }
+        if (!javaScriptEnabled && width === 375) {
+            // Exercise the server rule separately from native minlength validation.
+            for (const route of ['/register', '/reset-password?token=example']) {
+                await load(route);
+                const next = await page.evaluate(() => {
+                    const form = document.querySelector('form.auth-form');
+                    const values = {name:'Example', email:'fixture@example.test', phone:'2025550123',
+                        address:'Example Road', city:'Sample', pincode:'123456', password:'short', password_confirm:'short'};
+                    for (const [key, value] of Object.entries(values)) {
+                        if (form.elements.namedItem(key)) form.elements.namedItem(key).value = value;
+                    }
+                    if (form.elements.namedItem('accept_terms')) form.elements.namedItem('accept_terms').checked = true;
+                    form.noValidate = true;
+                    return form.action;
+                });
+                await Promise.all([page.waitForEvent('load'), page.locator('.auth-form button[type=submit]').press('Enter')]);
+                assert.equal(page.url(),base + route);
+                assert.equal(new URL(next).origin,base);
+                assert.match(await page.locator('main [role=alert]').innerText(),/at least 6 characters/);
+                assert.ok(await page.locator('.auth-form input[type=password]').evaluateAll(fields=>fields.every(input=>!input.value)));
+            }
+        }
+        assert.ok(resetHeaders.length > 0 && resetHeaders.every(headers =>
+            headers['referrer-policy'] === 'no-referrer' && /no-store/.test(headers['cache-control'])));
         await page.context().addCookies([{name: 'client_fixture', value: customer, url: base}]);
         db.orders = {private: {...receipt, id: 'private', customer_email: 'other@example.test'}};
         db.therapy_sessions = {};
@@ -118,6 +180,7 @@ module.exports = async function customerPages({browser, base, width, customer, g
             status: 'approved', starts_at: Math.floor(Date.now() / 1000) + 3600, timezone: 'Asia/Kolkata',
             fee_paise: 21500, eligible_fee: 21500, fee_description: 'Programme fee', payment_status: 'offered'}};
         await load('/account/therapy');
+        assert.match(await page.locator('.therapy-fee').innerText(), /INR 215\.00/);
         const phone = page.getByLabel('Indian mobile number for Cashfree');
         assert.ok((await phone.boundingBox()).height >= 44);
         assert.ok(await phone.evaluate(input => input.required && !!document.getElementById(input.getAttribute('aria-describedby'))));

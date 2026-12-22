@@ -75,6 +75,9 @@ $__clinicChannels = (new \App\Services\ClinicContactService())->channels();
 <script src="/assets/agent-status.js?v=<?= filemtime(__DIR__ . '/../../assets/agent-status.js') ?>" defer></script>
 <script src="/assets/agent-conversation.js?v=<?= filemtime(__DIR__ . '/../../assets/agent-conversation.js') ?>" defer></script>
 <script src="/assets/a2ui-readonly.js?v=<?= filemtime(app_path('assets/a2ui-readonly.js')) ?>" defer></script>
+<?php if ($__authPage): ?>
+<script src="/assets/auth-password.js?v=<?= filemtime(app_path('assets/auth-password.js')) ?>" defer></script>
+<?php endif; ?>
 <script src="/assets/chat-directory.js?v=<?= filemtime(app_path('assets/chat-directory.js')) ?>" defer></script>
 <script src="/assets/support-chat.js?v=<?= filemtime(__DIR__ . '/../../assets/support-chat.js') ?>" defer></script>
 <style>

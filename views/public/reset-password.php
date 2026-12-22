@@ -1,6 +1,7 @@
 <div class="auth-page">
     <div class="auth-visual">
-        <h2>Secure your account</h2>
+        <?php require __DIR__ . '/../partials/account-landscape.php'; ?>
+        <p class="auth-greeting">Secure your account</p>
         <p>Choose a password you do not use on other sites.</p>
     </div>
     <div class="auth-form-container">
@@ -13,13 +14,13 @@
                 <input type="hidden" name="token" value="<?= e($token ?? '') ?>">
                 <div class="form-group">
                     <label for="new-password">New password</label>
-                    <input id="new-password" autocomplete="new-password" type="password" name="password" required placeholder="••••••••" minlength="6">
+                    <input id="new-password" autocomplete="new-password" type="password" name="password" required minlength="6">
                 </div>
                 <div class="form-group">
                     <label for="confirm-password">Confirm password</label>
-                    <input id="confirm-password" autocomplete="new-password" type="password" name="password_confirm" required placeholder="••••••••" minlength="6">
+                    <input id="confirm-password" autocomplete="new-password" type="password" name="password_confirm" required minlength="6">
                 </div>
-                <button class="btn btn-primary btn-block">Update password</button>
+                <button type="submit" class="btn btn-primary btn-block">Update password</button>
             </form>
             <div class="auth-footer">
                 <a href="/forgot-password">Request a new reset link</a>

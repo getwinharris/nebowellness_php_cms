@@ -24,7 +24,11 @@
                 <p><?= $r['status'] === 'approved' ? 'Proposed time' : 'Session time' ?> · <?= e((new DateTimeImmutable('@'.$r['starts_at']))->setTimezone(new DateTimeZone($r['timezone']))->format('d M Y, g:i a T')) ?></p>
             <?php endif; ?>
             <?php if (!empty($r['fee_paise'])): ?>
-                <p><?= e($r['fee_description']) ?> · INR <?= e(number_format($r['fee_paise']/100, 2)) ?> · <?= e($paymentLabel) ?></p>
+                <div class="therapy-fee">
+                    <span><?= e($r['fee_description']) ?></span>
+                    <strong>INR <?= e(number_format($r['fee_paise']/100, 2)) ?></strong>
+                    <span><?= e($paymentLabel) ?></span>
+                </div>
                 <?php if (!empty($r['receipt_available'])): ?>
                     <a class="btn btn-outline" href="/account/therapy/<?= e(rawurlencode($r['id'])) ?>/receipt"><?= !empty($r['test_payment']) ? 'View test receipt' : 'View payment receipt' ?></a>
                 <?php endif; ?>

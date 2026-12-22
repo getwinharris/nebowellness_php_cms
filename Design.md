@@ -672,6 +672,12 @@ Without scripts, native links still reach the complete forms.
 
 ## Customer and sign-in pages
 
+Use the published palette for account artwork and controls. Keep the illustration
+decorative and reserve the phone registration screen for the form. Put password
+recovery beside the password label while keeping the tab order from identifier
+to password. Offer a separate show and hide control for each password field
+when scripts are available. Conceal revealed values when the page is hidden.
+
 Keep sign-in, registration, recovery and reset feedback next to the page until
 navigation. Customers must be able to read their request and amount before
 entering a payment phone number. Label every control and provide a direct way

@@ -6,7 +6,7 @@
         "routes": 128,
         "controllers": 14,
         "services": 78,
-        "views": 72,
+        "views": 73,
         "collections": 27
     },
     "routes": [
@@ -1733,6 +1733,7 @@
         "admin/therapy",
         "layouts/admin",
         "layouts/app",
+        "partials/account-landscape",
         "partials/campaign-enquiry",
         "partials/campaign-overview",
         "partials/care-icon",
