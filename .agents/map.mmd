@@ -7,11 +7,11 @@ flowchart LR
   classDef arch fill:#f1f5f9,stroke:#475569,color:#1e293b
   classDef nav fill:#fff7ed,stroke:#c2410c,color:#7c2d12
 
-  subgraph ARCH["Architecture Overview — 127 routes, 14 controllers, 77 services, 64 views, 0 data files, 22 tools"]
+  subgraph ARCH["Architecture Overview — 127 routes, 14 controllers, 77 services, 67 views, 0 data files, 22 tools"]
     arch_routes["> Routes: 127 (Public + Auth + Payment + Admin + Support)"]:::arch
     arch_ctrl["> Controllers: 14"]:::arch
     arch_svc["> Services: 77"]:::arch
-    arch_views["> Views: 64"]:::arch
+    arch_views["> Views: 67"]:::arch
     arch_data["> Collections: 27 schema | 0 files"]:::arch
     arch_tools["> Tools: 22"]:::arch
     arch_gaps["> Gaps: 23"]:::arch
@@ -274,6 +274,7 @@ flowchart LR
     view_account_orders["account/orders"]:::code
     view_account_therapy["account/therapy"]:::code
     view_account_therapy_checkout["account/therapy-checkout"]:::code
+    view_admin_campaign_details["admin/_campaign-details"]:::code
     view_admin_campaign_fields["admin/_campaign-fields"]:::code
     view_admin_cashfree["admin/_cashfree"]:::code
     view_admin_agent["admin/agent"]:::code
@@ -301,9 +302,11 @@ flowchart LR
     view_admin_therapy["admin/therapy"]:::code
     view_layouts_admin["layouts/admin"]:::code
     view_layouts_app["layouts/app"]:::code
+    view_partials_campaign_overview["partials/campaign-overview"]:::code
     view_partials_care_icon["partials/care-icon"]:::code
     view_partials_cms_dynamic_section["partials/cms-dynamic-section"]:::code
     view_partials_cms_page_document["partials/cms-page-document"]:::code
+    view_partials_cms_text_section["partials/cms-text-section"]:::code
     view_partials_home_figures["partials/home-figures"]:::code
     view_partials_therapy_products["partials/therapy-products"]:::code
     view_public_404["public/404"]:::code
@@ -464,6 +467,7 @@ flowchart LR
   controller_publiccontroller -. renders .-> view_public_campaigns
   route_get_campaigns_slug --> controller_publiccontroller
   controller_publiccontroller --> service_campaignpageservice
+  controller_publiccontroller --> service_cmssectionregistry
   controller_publiccontroller --> service_markdownrenderer
   controller_publiccontroller --> service_seoservice
   controller_publiccontroller -. renders .-> view_public_campaign
@@ -932,6 +936,9 @@ flowchart LR
   route_post_admin_campaign_pages_save --> controller_admincontroller
   controller_admincontroller --> service_resourceservice
   controller_admincontroller --> service_campaignpageservice
+  controller_admincontroller --> service_markdownrenderer
+  controller_admincontroller --> service_cmssectionregistry
+  controller_admincontroller --> service_mediaservice
   controller_admincontroller --> service_auditlogservice
   controller_admincontroller --> service_authservice
   controller_admincontroller -. renders .-> view_admin_resource
@@ -1106,6 +1113,11 @@ flowchart LR
   controller_apicontroller -. renders .-> view_public_openapi
   view_admin_integrations -. includes .-> view_admin_cashfree
   view_admin_resource -. includes .-> view_admin_campaign_fields
+  view_admin_resource -. includes .-> view_admin_campaign_details
+  controller_admincontroller -. previews .-> view_partials_campaign_overview
+  view_public_campaign -. includes .-> view_partials_campaign_overview
+  view_partials_campaign_overview -. includes .-> view_partials_cms_text_section
+  view_partials_cms_page_document -. includes .-> view_partials_cms_text_section
   nav_contact --> route_get_contact
   nav_account_dashboard --> route_get_account_dashboard
   nav_account_dashboard_orders --> route_get_account_dashboard_orders

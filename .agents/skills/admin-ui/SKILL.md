@@ -153,3 +153,14 @@ Update when an admin route, sidebar group, or CRUD form contract changes. The si
   storage. Verify a fresh read after saving and a separate read-only gateway
   connection check. A successful local encryption check proves neither
   remoteDB persistence nor provider authentication.
+
+### Programme overview editing
+
+Exercise **Campaign pages → Programme details** with both legacy Markdown
+and sectioned records. Check keyboard reordering, hide, remove, undo and
+form reset. A change of campaign must clear pending files. Confirm that a
+late preview cannot replace newer text and that even a rejected preview
+sends no uploads and performs no database writes. Check saved stable section
+IDs, visible FAQ expansion and preservation of the original enquiry fields
+and fee. Run `tests/browser/campaign-details.cjs` and
+`tests/browser/cashfree-settings.cjs campaign` at desktop and mobile sizes.

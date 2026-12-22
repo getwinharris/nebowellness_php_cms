@@ -1,12 +1,15 @@
 <?php
 namespace App\Controllers;
-use App\Services\{AgentConversation,AuditLogService,MailQueueService,AuthService,BlogDraftService,CampaignPageService,ConsultationService,EnvService,MailStorageService,MarkdownRenderer,MediaService,OrderService,ResourceService,SchemaService,SecretService,SettingsService,StoragePermissionService};
+use App\Services\{AgentConversation,AuditLogService,MailQueueService,AuthService,BlogDraftService,CampaignPageService,ClinicKnowledgeService,ConsultationService,EnvService,MailStorageService,MarkdownRenderer,MediaService,OrderService,ResourceService,SchemaService,SecretService,SettingsService,StoragePermissionService};
 final class AdminController extends BaseController {
     protected string $layout = 'admin';
     public function __construct(private ?\App\Services\BlogService $blogFixture=null) {
         (new AuthService())->requireAdmin();
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $this->isApiRequest = in_array(parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH), ['/admin/agent/ask','/admin/blog/ai-draft','/admin/blog/enhance-title','/admin/blog/enhance-content'], true);
+            if (parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) === '/admin/campaign_pages/save' && $this->wantsCampaignJson()) {
+                $this->isApiRequest = true;
+            }
             $this->validateCsrf();
         }
         $this->seoKey = 'admin';
@@ -148,22 +151,62 @@ final class AdminController extends BaseController {
     public function campaigns(): void{$this->requireModule('campaigns');$this->resource('Campaign Pages','campaign_pages',$this->schemaFields('campaign_pages',['title','slug','summary','body','payment_enabled','payment_fee_paise','image_url','cta_label','cta_url','form_title','form_intro','form_button','form_success','form_phone','form_message','form_fields','form_require_otp','seo_title','seo_description','status']));}
     public function saveCampaign(): void{
         $this->requireModule('campaigns');
-        $title = trim((string)($_POST['title'] ?? ''));
-        $slug = is_string($_POST['slug']??null)?trim($_POST['slug']):'';
+        $preview = array_key_exists('_preview_details', $_POST);
+        if ($preview && (($_POST['_preview_details'] ?? null) !== '1' || !$this->wantsCampaignJson())) {
+            $this->campaignSaveError('Reload the editor before previewing.');
+        }
+        foreach (['id','revision','body','summary','title','slug','status'] as $field) {
+            if (isset($_POST[$field]) && !is_string($_POST[$field])) $this->campaignSaveError('Invalid campaign field.');
+        }
+        $id = trim($_POST['id'] ?? '');
+        $title = trim($_POST['title'] ?? '');
+        $slug = trim($_POST['slug'] ?? '');
         if ($slug === '') $slug = strtolower(trim(preg_replace('/[^a-z0-9]+/i', '-', $title) ?? '', '-'));
-        if ($title === '' || !preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug)) {
+        if (!$preview && ($title === '' || !preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $slug))) {
             $this->campaignSaveError('Enter a title and a URL slug using lowercase letters, numbers, and hyphens.');
         }
         $data = ['slug' => $slug, 'title' => $title];
-        $id = trim((string)($_POST['id'] ?? ''));
         if ($id !== '') $data['id'] = $id;
+        $current = null;
         foreach ((new ResourceService('campaign_pages'))->all() as $existing) {
-            if ($id !== '' && (string)($existing['id'] ?? '') === $id && !hash_equals(ResourceService::revision($existing), (string)($_POST['revision'] ?? ''))) {
-                $this->campaignSaveError('This campaign changed since you opened it. Reload and edit the latest version.', status: 409);
-            }
-            if (($existing['slug'] ?? '') === $slug && (string)($existing['id'] ?? '') !== $id) {
+            if ($id !== '' && (string)($existing['id'] ?? '') === $id) $current = $existing;
+            if (!$preview && ($existing['slug'] ?? '') === $slug && (string)($existing['id'] ?? '') !== $id) {
                 $this->campaignSaveError('That URL slug belongs to another campaign. Choose a unique slug.');
             }
+        }
+        if ($id !== '' && ($current === null || !hash_equals(ResourceService::revision($current), $_POST['revision'] ?? ''))) {
+            $this->campaignSaveError('This campaign changed since you opened it. Reload and edit the latest version.', status: 409);
+        }
+        try {
+            $data += CampaignPageService::detailFields($_POST, $current ?? []);
+            if (isset($data['detail_sections']) || isset($current['detail_sections'])) {
+                $before = $current['detail_sections'] ?? [];
+                $after = $data['detail_sections'] ?? $before;
+                $published = static fn(array $rows, string $status): array => $status === 'published'
+                    ? array_values(array_filter($rows, static fn($row) => is_array($row) && ($row['visible'] ?? false) === true)) : [];
+                (new MediaService())->assertCmsReferences(
+                    ['draft'=>$before, 'published'=>$published(is_array($before) ? $before : [], (string)($current['status'] ?? 'draft'))],
+                    ['draft'=>$after, 'published'=>$published($after, $_POST['status'] ?? 'draft')]
+                );
+            }
+        } catch (\DomainException|\InvalidArgumentException $error) {
+            $this->campaignSaveError($error->getMessage());
+        }
+        if ($preview) {
+            // Render only the validated overview. No media, payment or enquiry processing.
+            $campaign = array_replace($current ?? [], $data, [
+                'body' => trim($_POST['body'] ?? ''),
+                'status' => ($_POST['status'] ?? '') === 'published' ? 'published' : 'draft',
+            ]);
+            ob_start();
+            try {
+                require app_path('views/partials/campaign-overview.php');
+                $html = ob_get_contents();
+            } finally {
+                ob_end_clean();
+            }
+            $this->jsonResponse(['html' => $html]);
+            return;
         }
         foreach (['summary','body','image_url','cta_label','cta_url','form_title','form_intro','form_button','form_success','seo_title','seo_description'] as $field) {
             $data[$field] = trim((string)($_POST[$field] ?? ''));
@@ -186,9 +229,11 @@ final class AdminController extends BaseController {
         }
         [$data['form_fields'], $fieldErrors] = CampaignPageService::validateFields($decodedFields);
         if ($fieldErrors !== []) $this->campaignSaveError('Correct the highlighted custom fields and save again.', $fieldErrors);
+        $data['status'] = ($_POST['status'] ?? '') === 'published' ? 'published' : 'draft';
+        try { ClinicKnowledgeService::assertProgrammeProjection(array_replace($current ?? [], $data)); }
+        catch (\InvalidArgumentException $error) { $this->campaignSaveError($error->getMessage()); }
         $uploaded = $this->uploadedMedia('campaign_pages');
         if ($uploaded && $data['image_url'] === '') $data['image_url'] = (string)$uploaded[0]['url'];
-        $data['status'] = ($_POST['status'] ?? '') === 'published' ? 'published' : 'draft';
         try { $record = (new ResourceService('campaign_pages'))->save($data, $id !== '' ? (string)($_POST['revision'] ?? '') : null); }
         catch (\DomainException $error) { $this->campaignSaveError($error->getMessage(), status: 409); }
         if ($uploaded) (new MediaService())->recordUsage($uploaded, 'campaign_pages', (string)$record['id'], $title);

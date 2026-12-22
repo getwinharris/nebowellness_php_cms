@@ -6,7 +6,7 @@
         "routes": 127,
         "controllers": 14,
         "services": 77,
-        "views": 64,
+        "views": 67,
         "collections": 27
     },
     "routes": [
@@ -436,6 +436,9 @@
             "services": [
                 "ResourceService",
                 "CampaignPageService",
+                "MarkdownRenderer",
+                "CmsSectionRegistry",
+                "MediaService",
                 "AuditLogService",
                 "AuthService"
             ]
@@ -1060,6 +1063,7 @@
             "view": "public/campaign",
             "services": [
                 "CampaignPageService",
+                "CmsSectionRegistry",
                 "MarkdownRenderer",
                 "SeoService"
             ]
@@ -1670,6 +1674,7 @@
         "account/orders",
         "account/therapy",
         "account/therapy-checkout",
+        "admin/_campaign-details",
         "admin/_campaign-fields",
         "admin/_cashfree",
         "admin/agent",
@@ -1697,9 +1702,11 @@
         "admin/therapy",
         "layouts/admin",
         "layouts/app",
+        "partials/campaign-overview",
         "partials/care-icon",
         "partials/cms-dynamic-section",
         "partials/cms-page-document",
+        "partials/cms-text-section",
         "partials/home-figures",
         "partials/therapy-products",
         "public/404",

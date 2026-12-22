@@ -258,7 +258,7 @@ concepts:
   - id: "doc:admin-guide"
     type: "doc"
     title: "Admin Guide"
-    description: "Use the dashboard to manage products, categories, coupons, orders, historical service records, and more."
+    description: "Manage services, campaigns, published content, enquiries and integrations."
     resource: "docs/admin-guide.md"
     tags:
       - "docs"
@@ -2089,6 +2089,7 @@ concepts:
     controller: "PublicController@campaign"
     services:
       - "CampaignPageService"
+      - "CmsSectionRegistry"
       - "MarkdownRenderer"
       - "SeoService"
     view: "public/campaign"
@@ -2787,6 +2788,9 @@ concepts:
     services:
       - "ResourceService"
       - "CampaignPageService"
+      - "MarkdownRenderer"
+      - "CmsSectionRegistry"
+      - "MediaService"
       - "AuditLogService"
       - "AuthService"
     view: "admin/resource"
