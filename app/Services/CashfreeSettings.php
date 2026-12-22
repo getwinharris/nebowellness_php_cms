@@ -49,25 +49,46 @@ final class CashfreeSettings {
         return $values;
     }
 
+    // Version the envelope independently of the surrounding legacy integration record.
+    private const GCM = 'gcm1.';
+    private const AAD = 'bapxcms:cashfree:settings:v1';
+    private const KEY_SIZE = 32;
+
     public static function unseal(string $encoded): array {
         if ($encoded === '') return [];
-        $bytes = base64_decode($encoded, true);
-        if (!is_string($bytes) || strlen($bytes)<SODIUM_CRYPTO_SECRETBOX_NONCEBYTES+SODIUM_CRYPTO_SECRETBOX_MACBYTES) {
+        $gcm = str_starts_with($encoded, self::GCM);
+        $bytes = base64_decode($gcm ? substr($encoded, strlen(self::GCM)) : $encoded, true);
+        if (!is_string($bytes) || strlen($bytes) <= ($gcm ? 28 : 40)) {
             throw new \RuntimeException('Payment settings unavailable.');
         }
-        $nonce = substr($bytes, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
-        $plain = sodium_crypto_secretbox_open(substr($bytes, strlen($nonce)), $nonce, self::serverKey(false));
+        $key = self::serverKey(false);
+        if ($gcm) {
+            $plain = openssl_decrypt(substr($bytes, 28), 'aes-256-gcm', $key, OPENSSL_RAW_DATA,
+                substr($bytes, 0, 12), substr($bytes, 12, 16), self::AAD);
+        } else {
+            // Never replace a saved Sodium pair when its extension is unavailable.
+            if (!function_exists('sodium_crypto_secretbox_open')) throw new \RuntimeException('Legacy payment encryption unavailable.');
+            $plain = sodium_crypto_secretbox_open(substr($bytes, 24), substr($bytes, 0, 24), $key);
+        }
         if ($plain === false) throw new \RuntimeException('Payment settings unavailable.');
-        return json_decode($plain,true,8,JSON_THROW_ON_ERROR);
+        return json_decode($plain, true, 8, JSON_THROW_ON_ERROR);
     }
 
     public static function seal(array $values): string {
-        $nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
-        return base64_encode($nonce.sodium_crypto_secretbox(json_encode($values, JSON_THROW_ON_ERROR), $nonce, self::serverKey(true)));
+        if (!function_exists('openssl_get_cipher_methods') || !in_array('aes-256-gcm', openssl_get_cipher_methods(), true)) {
+            throw new \RuntimeException('Payment encryption unavailable.');
+        }
+        $iv = random_bytes(12);
+        $cipher = openssl_encrypt(json_encode($values, JSON_THROW_ON_ERROR), 'aes-256-gcm', self::serverKey(true),
+            OPENSSL_RAW_DATA, $iv, $tag, self::AAD, 16);
+        if ($cipher === false || strlen($tag) !== 16) throw new \RuntimeException('Payment encryption unavailable.');
+        $encoded = self::GCM.base64_encode($iv.$tag.$cipher);
+        if (self::unseal($encoded) !== $values) throw new \RuntimeException('Payment settings unavailable.');
+        return $encoded;
     }
 
     private static function serverKey(bool $create): string {
-        $root = realpath(app_path());
+        $root = @realpath(app_path());
         if (!$root) throw new \RuntimeException('Invalid application root.');
         $dir = dirname($root).'/.bapxcms-payments-'.substr(hash('sha256',$root),0,24);
         if (PHP_SAPI==='cli' && getenv('BAPX_CASHFREE_FIXTURE_DIR')) {
@@ -76,32 +97,40 @@ final class CashfreeSettings {
             throw new \RuntimeException('An isolated payment fixture directory is required.');
         }
         $doc = (string)($_SERVER['DOCUMENT_ROOT'] ?? '');
-        $web = $doc === '' ? $root : realpath($doc);
-        if (!$web || !str_starts_with($dir,'/') || is_link($dir) ||
+        $web = $doc === '' ? $root : @realpath($doc);
+        if (!$web || !str_starts_with($dir,'/') || @is_link($dir) ||
             str_starts_with($dir.'/',rtrim($web,'/').'/') || str_starts_with($dir.'/', $root.'/')) {
             throw new \RuntimeException('Payment keys require private storage.');
         }
-        if ($create && !file_exists($dir)) @mkdir($dir,0700);
-        if (realpath($dir)!==$dir || !is_dir($dir) || (fileperms($dir)&0077)!==0) {
+        if ($create && !@file_exists($dir)) @mkdir($dir,0700);
+        clearstatcache(true, $dir);
+        if (@realpath($dir)!==$dir || !@is_dir($dir) || ($mode = @fileperms($dir)) === false || ($mode&0077)!==0) {
             throw new \RuntimeException('Private payment key directory unavailable.');
         }
         $path = $dir.'/settings.key';
-        if ($create && !file_exists($path)) {
-            $old = umask(0077);
-            try { $handle = @fopen($path, 'xb'); } finally { umask($old); }
+        if ($create && !@file_exists($path)) {
+            // The parent is already private. Restrict the empty file before writing any bytes.
+            if (!function_exists('chmod')) throw new \RuntimeException('Private key write failed.');
+            $material = random_bytes(self::KEY_SIZE);
+            $handle = @fopen($path, 'xb');
             if ($handle) {
+                $complete = false;
                 try {
-                    if (fwrite($handle,random_bytes(SODIUM_CRYPTO_SECRETBOX_KEYBYTES))!==SODIUM_CRYPTO_SECRETBOX_KEYBYTES || !fflush($handle)) {
+                    if (!@chmod($path, 0600) || @fwrite($handle,$material)!==self::KEY_SIZE || !@fflush($handle)) {
                         throw new \RuntimeException('Private key write failed.');
                     }
-                } finally { fclose($handle); }
+                    $complete = true;
+                } finally {
+                    fclose($handle);
+                    if (!$complete) @unlink($path);
+                }
             }
         }
         clearstatcache(true,$path);
-        if (!is_file($path) || is_link($path) || (fileperms($path)&0077)!==0 ||
-            filesize($path)!==SODIUM_CRYPTO_SECRETBOX_KEYBYTES) throw new \RuntimeException('Private payment key unavailable.');
-        $key = file_get_contents($path);
-        if (!is_string($key) || strlen($key)!==SODIUM_CRYPTO_SECRETBOX_KEYBYTES) throw new \RuntimeException('Private payment key unavailable.');
+        if (!@is_file($path) || @is_link($path) || ($mode = @fileperms($path)) === false || ($mode&0077)!==0 ||
+            @filesize($path)!==self::KEY_SIZE) throw new \RuntimeException('Private payment key unavailable.');
+        $key = @file_get_contents($path);
+        if (!is_string($key) || strlen($key)!==self::KEY_SIZE) throw new \RuntimeException('Private payment key unavailable.');
         return $key;
     }
 }

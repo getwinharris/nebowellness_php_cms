@@ -145,3 +145,8 @@ Update when an admin route, sidebar group, or CRUD form contract changes. The si
   appears in HTML. Use synthetic credentials and an isolated private key for
   fixtures. Exercise both payment states in Campaigns, an invalid price,
   a reloaded price, and a disabled offer with a previously approved fee.
+
+- Before entering Cashfree credentials on a new host, run Check private
+  storage. Verify a fresh read after saving and a separate read-only gateway
+  connection check. A successful local encryption check proves neither
+  remoteDB persistence nor provider authentication.

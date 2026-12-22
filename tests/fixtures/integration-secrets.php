@@ -29,5 +29,12 @@ namespace {
     putenv('AI_API_KEY=stale-environment-fallback');
     $service->save(SecretService::integrationChanges(['remove_credentials'=>['ai_api_key']]));
     $ok = $ok && !$service->getModelConfig()['configured'];
+    foreach ([['iv'=>'partial'],['ciphertext'=>'partial'],['iv'=>'bad','ciphertext'=>'bad'],['cashfree_protected_v1'=>null]] as $invalid) {
+        $db->rows['app_secrets'] = ['id'=>'app_secrets'] + $invalid;
+        $before = $db->rows;
+        $ok = $ok && !empty($service->all()['cashfree_unavailable']);
+        try { $service->save(['smtp_password'=>'fixture']); $ok = false; } catch (RuntimeException) {}
+        $ok = $ok && $before === $db->rows;
+    }
     exit($ok ? 0 : 1);
 }

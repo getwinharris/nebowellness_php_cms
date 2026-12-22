@@ -142,9 +142,15 @@ $tests['Cashfree owner settings isolate environments, require consent and detect
     try {
         $sealed = $class::seal($saved);
         assertSame($saved,$class::unseal($sealed),'Authenticated credential round trip');
-        $bytes = base64_decode($sealed);
+        assertTrue(str_starts_with($sealed,'gcm1.'), 'Versioned OpenSSL envelope');
+        if (function_exists('sodium_crypto_secretbox')) {
+            $nonce = random_bytes(24);
+            $prior = base64_encode($nonce.sodium_crypto_secretbox(json_encode($saved),$nonce,file_get_contents($dir.'/settings.key')));
+            assertSame($saved,$class::unseal($prior),'Existing Sodium envelope survives hosting change');
+        }
+        $bytes = base64_decode(substr($sealed,5));
         $bytes[0] = chr(ord($bytes[0]) ^ 1);
-        try { $class::unseal(base64_encode($bytes)); assertTrue(false,'Modified envelope accepted'); } catch (RuntimeException $e) {
+        try { $class::unseal('gcm1.'.base64_encode($bytes)); assertTrue(false,'Modified envelope accepted'); } catch (RuntimeException $e) {
             assertSame('Payment settings unavailable.',$e->getMessage(),'Modified envelope rejected');
         }
         unlink($dir.'/settings.key');

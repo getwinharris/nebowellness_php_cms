@@ -39,6 +39,12 @@ $cashfreeUnavailable = !empty($secrets['cashfree_unavailable']);
         <input type="hidden" name="cashfree_action" value="save">
         <button type="submit" class="btn btn-primary">Save Cashfree settings</button>
     </form>
+    <form method="post" action="/admin/integrations/save" class="cashfree-storage">
+        <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
+        <input type="hidden" name="cashfree_action" value="storage">
+        <p>Check private key storage before entering credentials. This creates a private key on first use and does not contact Cashfree.</p>
+        <button type="submit" class="btn btn-outline">Check private storage</button>
+    </form>
     <?php foreach (['test'=>'Sandbox', 'live'=>'Live'] as $env=>$label):
         if (empty($secrets['cashfree_'.$env.'_secret_key'])) continue; ?>
         <form method="post" action="/admin/integrations/save" class="cashfree-check">
