@@ -1,5 +1,15 @@
 (() => {
     const panel = document.querySelector('[data-agent-traces]');
+    const diagnostics = panel?.closest('details');
+    function showTarget() {
+        if (!diagnostics || !['#agent-traces-title', '#agent-health-title'].includes(location.hash)) return;
+        diagnostics.open = true;
+        const title = document.getElementById(location.hash.slice(1));
+        title?.focus({preventScroll:true});
+        title?.scrollIntoView({block:'start'});
+    }
+    window.addEventListener('hashchange', showTarget);
+    showTarget();
     const filters = panel?.querySelector('[data-trace-filters]');
     if (!filters) return;
 

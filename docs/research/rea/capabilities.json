@@ -3700,6 +3700,20 @@
         "cms-06"
       ],
       "summary": "MediaService discovers site artwork and preserves original links through separate reversible visibility records. The remote collection contract checks archive and restore on a disposable tree. Media selection and library browser suites cover filters, preview, keyboard, native controls and protected uploads."
+    },
+    {
+      "id": "167-owner-conversation-workspace",
+      "date": "2026-12-22",
+      "issues": [
+        167,
+        245,
+        128
+      ],
+      "components": [
+        "a2ui-01",
+        "a2ui-05"
+      ],
+      "summary": "Rework views/admin/agent.php, assets/admin-agent.js, agent-traces.js and band.css around one conversation, editable tasks and a keyboard-accessible attachment palette. Tests in tests/browser/agent-workspace.cjs and a2ui-readonly.cjs exercise restoration, module gates, reply focus and provider failure. No new model permissions or durable thread selection. Live provider and device acceptance remain separate."
     }
   ]
 }

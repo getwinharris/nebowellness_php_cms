@@ -34,6 +34,11 @@ run the CLI or deploy changes.
    answer. Block the progress timer script and confirm that Send still returns
    a response and New chat remains usable. Run `tests/browser/a2ui-readonly.cjs`
    in an approved browser fixture.
+5. Run `tests/browser/agent-workspace.cjs` for the owner composer. Confirm the
+   palette is keyboard and touch accessible, Escape restores focus, and a task
+   preserves unsent text. Check direct links to collapsed diagnostics, narrow
+   screens with long replies, and a provider failure with a working path to
+   the relevant module. Test the real provider separately from fixture replies.
 
 ### Agent Permissions
 
@@ -44,7 +49,7 @@ CSRF protection and audit event; a prompt alone is never authorization.
 
 ## AI Integration Secrets
 
-Configured in Admin → Integrations with these fields stored in MySQL `secrets` table:
+Configured in Admin → Integrations with these fields stored in the private remoteDB `secrets` collection:
 
 | Key | Purpose |
 |-----|---------|
