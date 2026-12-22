@@ -55,15 +55,26 @@ require __DIR__.'/app/bootstrap.php';
 (new App\Router(require app_path('app/routes.php')))->dispatch($_SERVER['REQUEST_METHOD'],$_SERVER['REQUEST_URI']);
 `);
     const site = 'https://practice.example.test';
-    const php = spawn('php',['-d','display_errors=0','-d','session.save_path='+dir,'-S','127.0.0.1:0','router.php'],{
+    // Detect readiness via the actual route. PHP releases and startup warnings
+    // differ in how they report a port and split stderr into chunks.
+    const listener = createServer();
+    listener.listen(0,'127.0.0.1');
+    await once(listener,'listening');
+    const address = '127.0.0.1:'+listener.address().port;
+    const base = 'http://'+address;
+    await new Promise(resolve=>listener.close(resolve));
+    const php = spawn('php',['-d','display_errors=0','-d','session.save_path='+dir,'-S',address,'router.php'],{
         cwd:dir, env:{PATH:process.env.PATH, APP_URL:site, BAPX_DB_MODE:'remote', BAPX_MYSQL_PASS:password,
             BAPX_REMOTE_DB_URL:'http://localhost:'+db.address().port+'/remotedb', BAPX_MYSQL_HOST:'127.0.0.1', BAPX_MYSQL_PORT:'1',
             ALL_PROXY:'http://127.0.0.1:1', NO_PROXY:'localhost,127.0.0.1'}
     });
-    t.after(async () => { if (php.exitCode===null) { php.kill(); await once(php,'exit'); } });
-    const [startup] = await once(php.stderr,'data');
-    const base = String(startup).match(/http:\/\/127\.0\.0\.1:\d+/)?.[0];
-    assert.ok(base,'PHP loopback server started');
+    t.after(async () => {
+        if (php.exitCode===null && php.signalCode===null) {
+            const exit = once(php,'exit');
+            php.kill();
+            await exit;
+        }
+    });
     let log = '';
     php.stderr.on('data',buf=>{log+=buf;});
     const legacy = '2025-11-25', current = '2026-07-28';
@@ -92,7 +103,18 @@ require __DIR__.'/app/bootstrap.php';
         'io.modelcontextprotocol/protocolVersion':current,'io.modelcontextprotocol/clientInfo':clientInfo,
         'io.modelcontextprotocol/clientCapabilities':{}}}}, {'MCP-Protocol-Version':current,'Mcp-Method':msg.method,
         ...(msg.params?.name?{'Mcp-Name':msg.params.name}:{}),...extra},status);
-    const get = await fetch(base+'/mcp');
+    let get;
+    for (let attempt=0; attempt<80; attempt++) {
+        assert.equal(php.exitCode,null,'PHP loopback fixture exited before serving MCP');
+        try {
+            get=await fetch(base+'/mcp',{redirect:'error',signal:AbortSignal.timeout(3000)});
+            break;
+        } catch (error) {
+            if (error.cause?.code!=='ECONNREFUSED') throw error;
+            await new Promise(resolve=>setTimeout(resolve,50));
+        }
+    }
+    assert.ok(get,'PHP loopback fixture did not serve the MCP route');
     assert.equal(get.status,405);
     assert.equal(get.headers.get('allow'),'POST');
     await request(init,{Authorization:'',Cookie:'PHPSESSID=pretend-owner'},401);
