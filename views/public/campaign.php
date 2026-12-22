@@ -11,7 +11,7 @@ require __DIR__ . '/../partials/campaign-overview.php';
 $overview = trim(ob_get_clean());
 ?>
 <article class="campaign-page">
-  <header class="campaign-hero">
+  <header class="campaign-hero" id="campaign-introduction" tabindex="-1">
     <div class="campaign-hero__inner">
       <a class="campaign-hero__back" href="/campaigns"><span aria-hidden="true">←</span> All services</a>
       <h1><?= e($campaign['title']) ?></h1>

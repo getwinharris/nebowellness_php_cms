@@ -150,7 +150,11 @@ Keep live credentials, customer data and provider requests out of fixtures.
 ### Public reading and enquiry checks
 
 Run `node tests/browser/public-reading.cjs` against the synthetic PHP views.
-Follow the image and keyboard link on each service card. Check outline focus
+Expand the service directory with Enter, follow a programme and return from
+its enquiry to its overview. Check the current menu item, published fees,
+an unpriced service, the Contact fee shortcut and a disabled module. Verify
+that the phone outline clears the support launcher. Follow the image and
+keyboard link on each service card. Check outline focus
 beneath the header and verify the same content with scripts off. Exercise
 known and unknown fee IDs, repeated programme forms, missing journal pages
 with the module on and off, and the unavailable CMS page. Each code field

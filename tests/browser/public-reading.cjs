@@ -76,6 +76,7 @@ async function run(browser, width, js) {
                 const outline = page.locator('.reading-outline');
                 assert.equal(await outline.count(), js ? 1 : 0, context);
                 if (js) {
+                    if (['/terms','/privacy'].includes(url)) assert.equal(await page.locator('.document-page__header + .reading-outline').count(), 1);
                     const summary = outline.locator('summary');
                     if (width < 744) await summary.tap(); else await summary.press('Enter');
                     assert.ok(await outline.locator('a').evaluateAll(links => links.length >= 3 && links.every(a => {
@@ -121,10 +122,25 @@ async function run(browser, width, js) {
                     assert.equal(await feature.locator('.therapy-product__link').getAttribute('href'), '/campaigns/first-coaching#campaign-enquiry');
                 }
             }
+            if (url === '/campaigns/first-coaching') {
+                await page.locator('.campaign-hero__actions a').first().press('Enter');
+                assert.ok(page.url().endsWith('#campaign-enquiry'));
+                const service = page.locator('.campaign-enquiry__service');
+                assert.match(await service.innerText(), /Individual coaching/);
+                await service.press('Enter');
+                assert.ok(page.url().endsWith('#campaign-introduction'));
+            }
             if (url === '/campaigns') {
-                assert.equal(await page.locator('.campaign-index__intro a').getAttribute('href'), '/contact#contact-form');
+                assert.equal(await page.locator('.campaign-index__actions > a').getAttribute('href'), '/contact#contact-form');
+                const directory = page.locator('.service-directory');
+                await directory.locator('summary').press('Enter');
+                assert.deepEqual(await directory.locator('nav a:visible').evaluateAll(links => links.map(link => link.pathname)),
+                    ['/campaigns/first-coaching', '/campaigns/mentoring']);
+                await directory.locator('summary').press('Enter');
                 const cards = page.locator('.campaign-index .therapy-grid a');
                 assert.equal(await cards.count(), 2);
+                assert.match(await cards.first().locator('.therapy-facts').innerText(), /6 weeks · INR 1,234.05/);
+                assert.equal(await cards.last().locator('.therapy-facts').count(), 0);
                 assert.equal(await cards.locator('img').count(), independent ? 0 : 2);
                 assert.ok(await cards.evaluateAll(nodes => nodes.every(a => a.querySelector('h2') &&
                     a.querySelector('.therapy-product__link') && !a.querySelector('a, button'))));
@@ -139,6 +155,8 @@ async function run(browser, width, js) {
                 await page.waitForURL(origin + '/campaigns/first-coaching');
             }
             if (url === '/contact') {
+                await page.locator('.contact-fees-link').press('Enter');
+                assert.ok(page.url().endsWith('#consultation-fees'));
                 await page.locator('.consultation-fee .btn').press('Enter');
                 await page.waitForURL(origin + '/contact?fee=intro#contact-form');
                 const selection = page.locator('#contact-form .consultation-selection');

@@ -45,7 +45,8 @@ $programs = [];
 $teamUnavailable = $programsUnavailable = false;
 $foundationCustomersMin = 0;
 $pages = $therapyProducts = [
-    ['id'=>'service','slug'=>'first-coaching','title'=>'Coaching','summary'=>'Individual support','image_url'=>'/assets/images/nebo-garden.webp'],
+    ['id'=>'service','slug'=>'first-coaching','title'=>'Coaching','summary'=>'Individual support','homepage_program'=>true,'program_duration'=>'6 weeks',
+        'payment_enabled'=>true,'payment_fee_paise'=>123405,'image_url'=>'/assets/images/nebo-garden.webp'],
     ['id'=>'other','slug'=>'mentoring','title'=>'Mentoring','summary'=>'Group support','image_url'=>'/assets/images/nebo-garden.webp'],
 ];
 $slug = 'example';

@@ -3835,6 +3835,22 @@
         "service-06"
       ],
       "summary": "Shared profile-coloured account artwork and navigation, customer-only therapy access, password visibility and matching registration/reset validation. Browser checks in customer-pages.cjs and programme-auth.cjs cover synthetic sign-in, returns, account isolation and receipts. No change to payment execution or existing login credentials."
+    },
+    {
+      "id": "245-public-journeys",
+      "date": "2026-12-22",
+      "issues": [
+        101,
+        245,
+        199
+      ],
+      "components": [
+        "cms-11",
+        "service-01",
+        "service-04",
+        "service-06"
+      ],
+      "summary": "Add a native public service list and catalogue facts from published campaigns, matched to programme details and the enquiry. Improve navigation, fee discovery and reading order. Validate published and disabled states in tests/browser/public-reading.cjs. No changes to payment or booking writes."
     }
   ]
 }

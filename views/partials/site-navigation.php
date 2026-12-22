@@ -20,7 +20,7 @@ if ($__navigation['unavailable']): ?>
     <?php endif; ?>
     <?php if ($__branch): ?>
         <details class="nav-branch">
-            <summary class="nav-item"><span class="nav-item__label"><?php $careIcon=$__icon; require __DIR__.'/care-icon.php'; ?> <?= e($__item['label']) ?></span> <span aria-hidden="true">›</span></summary>
+            <summary class="nav-item<?= $__key === 'blog' && ($currentPath === '/blog' || str_starts_with($currentPath, '/blog/')) ? ' nav-item--current' : '' ?>"><span class="nav-item__label"><?php $careIcon=$__icon; require __DIR__.'/care-icon.php'; ?> <?= e($__item['label']) ?></span> <span aria-hidden="true">›</span></summary>
             <div class="nav-branch__links" id="menu-<?= e($__key) ?>">
                 <?php if ($__key === 'programs'): ?>
                     <a class="nav-item" href="<?= e($__url) ?>" data-programs-nav><?= e($__item['label'] === 'Programs' ? 'Our Programs' : $__item['label']) ?></a>

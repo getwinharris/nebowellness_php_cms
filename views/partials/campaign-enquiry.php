@@ -20,6 +20,9 @@ $copy = static fn(string $field, string $fallback): string => trim((string)($cam
     <div class="campaign-enquiry__layout<?= $embedded ? '' : ' container' ?>">
       <div class="campaign-enquiry__intro">
         <?php if ($embedded): ?><a class="cms-programme-link" id="<?= e($formPrefix) ?>-programme" href="/campaigns/<?= e($campaign['slug']) ?>"><?= e($campaign['title']) ?> <span class="action-arrow" aria-hidden="true"></span></a><?php endif; ?>
+        <?php if (!$embedded): ?>
+          <a class="campaign-enquiry__service" href="#campaign-introduction"><?= e($campaign['title']) ?> <span aria-hidden="true">↑</span></a>
+        <?php endif; ?>
         <h2 id="<?= e($formPrefix) ?>-form-title"><?= e($copy('form_title', CampaignPageService::FORM_DEFAULTS['form_title'])) ?></h2><p><?= e($copy('form_intro', CampaignPageService::FORM_DEFAULTS['form_intro'])) ?></p><p class="campaign-enquiry__note"><?= e(CampaignPageService::FORM_NOTE) ?></p></div>
       <div class="campaign-enquiry__card">
       <?php if (!empty($formState['success'])): ?>
