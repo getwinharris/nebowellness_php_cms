@@ -577,3 +577,8 @@ The Site profile editor pairs a numbered link list with published and
 saved draft previews. Collapse to one column at 1080 px and stack label
 and group inputs at 580 px. Keep reorder actions keyboard accessible with
 44 px targets. Checkbox dimensions stay constant when focus changes.
+
+In admin forms, return the save result near the section heading when the
+redirect targets a section. Render escaped text as a status or an alert.
+When the toast script loads it replaces that message with a single
+dismissible notification. Never depend on a script to reveal errors.

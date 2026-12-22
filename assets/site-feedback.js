@@ -52,4 +52,10 @@
         });
         startTimer();
     };
+    // The server leaves an accessible inline message if this asset cannot load.
+    const flash = document.querySelector('.admin-body [data-admin-flash]');
+    if (flash) {
+        window.showToast(flash.textContent, flash.dataset.adminFlash);
+        flash.remove();
+    }
 })();

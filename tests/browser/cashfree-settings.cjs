@@ -76,7 +76,7 @@ function store(req,res) {
  const c=body.collection,r=body.record;
  if(!schema.has(c)||!(['navigation','handoff'].includes(mode)?['settings','audit_events']:['secrets','audit_events','campaign_pages']).includes(c)||body.action!=='upsert'||typeof r?.id!=='string')return reject();
  const old=db[c]?.[r.id];
- if(c==='settings'&&(r.id!=='app_settings'||(mode==='handoff'?typeof r.support_whatsapp!=='string':!r.site_navigation)))return reject();
+ if(c==='settings'&&(r.id!=='app_settings'||(mode==='handoff'?!['support_whatsapp','consultation_inclusions','foundation_customers_min'].some(key=>Object.hasOwn(r,key)):!r.site_navigation)))return reject();
  if(['settings','secrets'].includes(c)&&body.expected_revision===undefined)return reject();
  if(body.expected_revision!==undefined) {
   const firstCreate=c==='secrets'&&r.id==='app_secrets'&&body.expected_revision==='absent'&&!old;

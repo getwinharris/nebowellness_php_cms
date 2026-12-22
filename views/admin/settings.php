@@ -32,6 +32,7 @@ $invalidHandoff = array_key_exists('support_whatsapp', $settings) && $settings['
 ?>
 <section class="admin-card" id="contact-channels" aria-labelledby="contact-channels-title">
     <h2 id="contact-channels-title">Public contact channels</h2>
+    <?= $__feedback['contact-channels'] ?? '' ?>
     <p id="channel-instructions">Enter up to four confirmed numbers per channel, one per line. Include + and the country code. Leave a channel blank to hide it.</p>
     <form class="admin-form" method="post" action="/admin/settings/save">
         <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
@@ -66,6 +67,7 @@ catch (\Throwable) { $feeCatalogue=null; }
 ?>
 <section class="admin-card" id="consultation-catalogue" aria-labelledby="fee-catalogue-title">
     <h2 id="fee-catalogue-title">Consultation fee catalogue</h2>
+    <?= $__feedback['consultation-catalogue'] ?? '' ?>
     <p>Manage the fees shown on Contact and available to both agents. Save a draft to preview or choose Published to display it. These are informational fees only, not session charges or bookings.</p>
     <?php if ($feeCatalogue===null): ?><p role="alert">Catalogue unavailable. Reload after checking site settings.</p><?php else:
         $feeRevision=\App\Services\ResourceService::revision($settings);

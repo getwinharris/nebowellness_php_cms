@@ -161,13 +161,24 @@ $__active = static fn(string $path): string => $__path === $path ? ' class="acti
         <div class="admin-body">
         <?php
         $__flash = $_SESSION['flash'] ?? null;
-        if ($__flash):
+        unset($_SESSION['flash']);
+        $__feedback = [];
+        if ($__flash) {
             $__msg = is_array($__flash) ? $__flash['message'] : $__flash;
-            $__type = is_array($__flash) ? ($__flash['type'] ?? 'info') : 'info';
-            unset($_SESSION['flash']);
+            $__type = $__flash['type'] ?? 'info';
+            if (!in_array($__type, ['success','error','warning','info'], true)) $__type = 'info';
+            $__section = $__flash['section'] ?? '';
+            $__sections = match ($__path) {
+                '/admin/settings' => ['contact-channels','consultation-catalogue'],
+                '/admin/site-profile' => ['site-navigation'],
+                default => [],
+            };
+            if (!in_array($__section, $__sections, true)) $__section = '';
+            $__feedback[$__section] = '<p class="flash flash--'.e($__type).'" role="'.($__type==='error'?'alert':'status')
+                .'" data-admin-flash="'.e($__type).'">'.e($__msg).'</p>';
+        }
+        echo $__feedback[''] ?? '';
         ?>
-        <script>document.addEventListener('DOMContentLoaded',function(){showToast(<?= json_encode($__msg) ?>,<?= json_encode($__type) ?>);});</script>
-        <?php endif; ?>
         <?php require $viewFile; ?>
         </div>
     </main>
