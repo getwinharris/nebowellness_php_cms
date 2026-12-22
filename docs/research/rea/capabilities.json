@@ -3761,6 +3761,20 @@
         "service-06"
       ],
       "summary": "Private printable capture receipt, distinct payment and schedule states and same-order resume. Browser checkout mode exercises the real router with a local SDK, provider and loopback storage. Full live capture and delivery remain open."
+    },
+    {
+      "id": "121-independent-practice-export",
+      "date": "2026-12-22",
+      "issues": [
+        121,
+        245
+      ],
+      "components": [
+        "cms-07",
+        "cms-15",
+        "cms-13"
+      ],
+      "summary": "A fresh committed-source export excludes operator records, branding, media, articles and credentials. The independent marker controls content discovery and release identity. Subjects follow publication, and blog prompts no longer name the reference practice. Tests cover two synthetic profiles plus an unconfigured installation. Real onboarding and operator-specific records still require separate configuration."
     }
   ]
 }

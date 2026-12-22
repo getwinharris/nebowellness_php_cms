@@ -11,9 +11,13 @@ category: docs
 This guide describes the Nebo reference deployment. For an independent
 installation, start with the [source-only export](../README.md#prepare-an-independent-installation).
 Choose a separate host, repository, domain, deployment directory, owner and
-remoteDB target. The source archive excludes root `.env` files except the
-example. It also excludes the legacy runtime encryption key, deployment
-caches, logs, backups and uploaded media. Git clones and native forks still inherit the entire public history.
+remoteDB target. Run `./bapXcms export:site ../new-practice` at a reviewed
+commit. The export omits the reference content, static PWA manifest, all
+images, media inventories, private configuration, storage records and caches.
+Keep `config/independent-site` in the new repository and verify that it
+reaches the deployed host. This file participates in source verification.
+A plain Git archive retains reference content. Clones and native forks
+inherit the entire history.
 
 The reference repository has tracked installation credentials and cache files.
 Treat them as exposed. Inventory and securely back up the runtime key together

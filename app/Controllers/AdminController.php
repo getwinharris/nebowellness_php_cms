@@ -491,7 +491,7 @@ final class AdminController extends BaseController {
             // can refer to one.
             $attachments = (new \App\Services\AgentAttachmentService())->resolve($message);
 
-            // /create-blog and /add-product draft content and hand back a filled-in form.
+            // /create-blog returns a form. Reject old retail commands without invoking a model.
             // The agent never writes to the site: the owner reads the draft and saves it
             // through the same route the normal admin screens post to.
             $command = \App\Services\AgentDraftService::command($message);
@@ -978,7 +978,7 @@ final class AdminController extends BaseController {
         try {
             $mailer->send(
                 $to,
-                'Test email from Nebo Lifestyle Clinic',
+                (new \App\Services\SiteProfileService())->mailSubject('Test email'),
                 '<p>This is a test message sent from Admin &rarr; Integrations.</p>'
                 . '<p>Transport: <strong>' . e($transport) . '</strong><br>From: <strong>' . e($mailer->fromEmail()) . '</strong><br>Sent: ' . e($sentAt) . '</p>'
                 . '<p>If you received this, transactional email is working.</p>'

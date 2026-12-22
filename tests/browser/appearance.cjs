@@ -3,13 +3,29 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const {chromium} = require('playwright');
-const {root, alpha, state, render} = require('../fixtures/site-profile-data.cjs');
+const {root, alpha, state, render: renderFixture} = require('../fixtures/site-profile-data.cjs');
 
 const origin = 'http://profile-fixture.test';
 const url = origin + '/admin/appearance';
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAEklEQVR4nGNgGAWjYBSMAggAAAQQAAFVN1rQAAAAAElFTkSuQmCC', 'base64');
-const settings = {id:'app_settings', logo_url:'/assets/images/logo-192.png',
-    favicon_url:'/assets/images/bapXfavicon.png', palette_primary:'#123456'};
+// Supply installation-owned artwork even when the source has no bundled images.
+const site = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'appearance-site-'));
+process.on('exit', () => fs.rmSync(site,{recursive:true,force:true}));
+for (const file of ['app/bootstrap.php','tests/fixtures/site-profile-view.php']) {
+    fs.mkdirSync(path.dirname(path.join(site,file)), {recursive:true});
+    fs.copyFileSync(path.join(root,file),path.join(site,file));
+}
+for (const dir of ['app/Services','app/Controllers','app/Router.php','app/routes.php','config','integrations','views']) {
+    fs.symlinkSync(path.join(root,dir),path.join(site,dir));
+}
+fs.mkdirSync(path.join(site,'assets/images'), {recursive:true});
+for (const name of fs.readdirSync(path.join(root,'assets')).filter(name => name.endsWith('.js'))) {
+    fs.symlinkSync(path.join(root,'assets',name),path.join(site,'assets',name));
+}
+const settings = {id:'app_settings', logo_url:'/assets/images/fixture-logo.png',
+    favicon_url:'/assets/images/fixture-icon.png', palette_primary:'#123456'};
+for (const file of [settings.logo_url, settings.favicon_url]) fs.writeFileSync(path.join(site,file),png);
+const render = (route, snapshot, unavailable) => renderFixture(route, snapshot, unavailable, site);
 const pending = {...settings, site_profile:state(null, alpha)};
 const published = {...settings, site_profile:state(alpha)};
 const pages = {
