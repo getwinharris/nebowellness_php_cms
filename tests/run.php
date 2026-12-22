@@ -90,6 +90,9 @@ $tests['release identity proves runtime code separately from optional Git metada
         file_put_contents($root . '/.env','SECRET=changed');
         file_put_contents($root . '/assets/images/upload.webp','different-image');
         assertSame($digest,$identity->inspect()[1]['fingerprint'],'Dynamic uploads and secret configuration are excluded');
+        file_put_contents($root . '/config/independent-site', 'Independent installation');
+        assertSame(409,$identity->inspect(null,$digest)[0],'The installation mode is part of the release identity');
+        unlink($root . '/config/independent-site');
         file_put_contents($root . '/app/Example.php','<?php echo "changed";');
         assertSame(409,$identity->inspect(null,$digest)[0],'Runtime source drift changes proof');
         unlink($root . '/.git/refs/heads/main');
@@ -504,11 +507,17 @@ $tests['knowledge index keeps type-qualified concepts collision-free'] = functio
         }
     }
     assertTrue(!isset($concepts['route:get__shop'])&&isset($concepts['route:get__campaigns']), 'Index exposes services, not retail shop');
-    assertTrue(isset($concepts['blog:your-first-nebo-consultation']), 'Knowledge index should include a type-qualified Nebo article');
-    $brandImage = $concepts['image:assets/images/nebo-clinic-hero.webp'] ?? null;
-    assertTrue(is_array($brandImage), 'Knowledge index should include the Nebo editorial hero image');
-    assertTrue(($brandImage['usage_count'] ?? 0) >= 1, 'Referenced image concept should expose its usage count');
-    assertTrue(in_array('views/layouts/app.php', $brandImage['used_in'] ?? [], true), 'Referenced image should identify its referring layout');
+    if (is_file(app_path('config/independent-site'))) {
+        assertTrue(!isset($concepts['blog:your-first-nebo-consultation']), 'Clean sites omit the bundled article');
+        assertTrue(!isset($concepts['image:assets/images/nebo-clinic-hero.webp']), 'Clean sites omit bundled hero images');
+    } else {
+        assertTrue(isset($concepts['blog:your-first-nebo-consultation']), 'Knowledge index should include a type-qualified Nebo article');
+        $brandImage = $concepts['image:assets/images/nebo-clinic-hero.webp'] ?? null;
+        assertTrue(is_array($brandImage), 'Knowledge index should include the Nebo editorial hero image');
+        assertTrue(($brandImage['usage_count'] ?? 0) >= 1, 'Referenced image concept should expose its usage count');
+        assertTrue(in_array('views/layouts/app.php', $brandImage['used_in'] ?? [], true), 'Referenced image should identify its referring layout');
+    }
+
 };
 
 $tests['local development router serves existing static files directly'] = function (): void {
@@ -764,7 +773,11 @@ $tests['contact page exposes general enquiry form and confirmation delivery'] = 
         assertTrue(str_contains($view, $needle), "Contact page should expose {$needle}");
     }
     assertTrue(str_contains($view, "\$contactProfile['address']") && str_contains($view, 'SiteProfileService'), 'Contact uses the published identity for address');
-    assertSame('Kaliyal, Kanyakumari, Tamil Nadu 629101', App\Services\SiteProfileService::reference()['address'], 'Reference installation location preserved');
+    if (is_file(app_path('config/independent-site'))) {
+        assertSame('', App\Services\SiteProfileService::reference()['address'], 'Clean sites have no reference address');
+    } else {
+        assertSame('Kaliyal, Kanyakumari, Tamil Nadu 629101', App\Services\SiteProfileService::reference()['address'], 'Reference installation location preserved');
+    }
     assertTrue(str_contains($view, 'href="#contact-form"') && str_contains($view, 'action="/contact#contact-form"'), 'Contact navigation and confirmation return to the enquiry form');
     assertTrue(str_contains($view, 'role="status">Enquiry received.'), 'Contact success is visible in the form without a toast');
     assertTrue(!str_contains($view, 'Visit Our Store'), 'Contact page should not invite general ecommerce customers to visit the store directly');
@@ -2542,8 +2555,13 @@ $tests['legacy help URLs redirect into the Nebo journal'] = function (): void {
     routeExists('/help/{slug}', 'Help center should expose a hosting-safe guide detail route');
     assertTrue(str_contains(fileRead('index.php'), "require __DIR__ . '/app/routes.php'"), 'Front controller should dispatch hosting-safe help routes into PHP');
     assertTrue(str_contains($controller, "\$this->redirect('/blog');") && str_contains($controller, "'/blog/' . \$slug"), 'Legacy docs routes should redirect to the current journal');
-    $categories = file_get_contents(app_path('content/blog/categories.yaml'));
-    assertTrue(str_contains($categories, 'slug: wellness') && !str_contains($categories, 'slug: astrology') && !str_contains($categories, 'slug: spirituality'), 'Public blog taxonomy should contain wellness topics without legacy categories');
+    if (is_file(app_path('config/independent-site'))) {
+        assertSame(app_path('content/site/blog'), App\Services\SiteProfileService::contentPath('blog'), 'Installation taxonomy uses its own directory');
+        assertTrue(!is_file(app_path('content/blog/categories.yaml')), 'Reference taxonomy is absent');
+    } else {
+        $categories = file_get_contents(app_path('content/blog/categories.yaml'));
+        assertTrue(str_contains($categories, 'slug: wellness') && !str_contains($categories, 'slug: astrology') && !str_contains($categories, 'slug: spirituality'), 'Public blog taxonomy should contain wellness topics without legacy categories');
+    }
     assertTrue(!is_dir(app_path('content/docs')) || !(glob(app_path('content/docs/*.md')) ?: []), 'Separate customer docs Markdown files should be removed');
     foreach (['create-account', 'order-products', 'payments-and-orders'] as $slug) {
         assertTrue(!is_file(app_path("content/blog/posts/{$slug}.md")), "Old store help post {$slug} should be removed");
@@ -2576,16 +2594,21 @@ $tests['Nebo articles share accessible card and article images'] = function (): 
     }
     assertTrue(str_contains($index, "\$post['og_image']") && str_contains($article, "\$meta['og_image']"), 'Card and article should share og_image');
     assertTrue(str_contains($article, "array_filter(\$schema['@graph'][1]") && str_contains($article, 'e($sourceUrl)'), 'Article metadata should tolerate missing images and render the validated source URL');
-    foreach (['your-first-nebo-consultation', 'sustainable-wellness-habits'] as $slug) {
-        $post = file_get_contents(app_path("content/blog/posts/{$slug}.md"));
-        assertTrue(str_contains($post, "\nsummary:") && str_contains($post, "\ncategory: wellness"), "Nebo article {$slug} should retain summary and wellness category");
-        assertTrue((bool)preg_match('/^image_alt: .{12,}$/m', $post), "Nebo article {$slug} should describe its imagery accurately");
-        preg_match('/^og_image: (.+)$/m', $post, $imageMatch);
-        assertTrue(isset($imageMatch[1]), "Nebo article {$slug} should reference a card and article image");
-        $image = app_path(ltrim((string)($imageMatch[1] ?? ''), '/'));
-        $size = getimagesize($image);
-        assertTrue(is_array($size) && $size[0] >= 1200 && $size[1] >= 675, "Nebo article {$slug} should use a readable landscape image");
-        assertTrue(filesize($image) > 20000, "Nebo article {$slug} image should contain rendered detail");
+    if (is_file(app_path('config/independent-site'))) {
+        assertTrue(is_dir(app_path('content/site/blog/posts')), 'The installation has a usable articles directory');
+        assertTrue(!is_dir(app_path('content/blog/posts')), 'The reference articles are absent');
+    } else {
+        foreach (['your-first-nebo-consultation', 'sustainable-wellness-habits'] as $slug) {
+            $post = file_get_contents(app_path("content/blog/posts/{$slug}.md"));
+            assertTrue(str_contains($post, "\nsummary:") && str_contains($post, "\ncategory: wellness"), "Nebo article {$slug} should retain summary and wellness category");
+            assertTrue((bool)preg_match('/^image_alt: .{12,}$/m', $post), "Nebo article {$slug} should describe its imagery accurately");
+            preg_match('/^og_image: (.+)$/m', $post, $imageMatch);
+            assertTrue(isset($imageMatch[1]), "Nebo article {$slug} should reference a card and article image");
+            $image = app_path(ltrim((string)($imageMatch[1] ?? ''), '/'));
+            $size = getimagesize($image);
+            assertTrue(is_array($size) && $size[0] >= 1200 && $size[1] >= 675, "Nebo article {$slug} should use a readable landscape image");
+            assertTrue(filesize($image) > 20000, "Nebo article {$slug} image should contain rendered detail");
+        }
     }
     assertTrue(str_contains($cli, 'blog:image') && str_contains($crop, '--dry-run'), 'CLI should expose safe blog screenshot cropping');
     assertTrue(str_contains($crop, '$targetWidth = 1200') && str_contains($crop, '$targetHeight = 675'), 'Blog screenshot crop should be stable 16:9');
@@ -2813,16 +2836,17 @@ $tests['campaign image fallback replaces missing bundled artwork and keeps confi
     $previous = $_SERVER['APP_URL'] ?? null;
     try {
         $_SERVER['APP_URL'] = 'https://www.nebowellness.com';
-        assertSame('/assets/images/editorial/nebo-maternal-care.webp', $service::editorialImage([
+        $clean = is_file(app_path('config/independent-site'));
+        assertSame($clean ? '' : '/assets/images/editorial/nebo-maternal-care.webp', $service::editorialImage([
             'slug' => 'maternal-vitality', 'image_url' => '/assets/images/blog/book-consultant.webp',
         ]), 'A missing bundled image uses the matching maternal artwork');
-        assertSame('/assets/images/blog/gut-health-food.webp', $service::editorialImage([
+        assertSame($clean ? '' : '/assets/images/blog/gut-health-food.webp', $service::editorialImage([
             'slug' => 'gut-restoration', 'image_url' => '/assets/images/nebo-programs.webp',
         ]), 'The previous shared image uses the matching gut artwork');
-        assertSame('/assets/images/nebo-programs.webp', $service::editorialImage(['slug' => 'another-program']), 'An unknown program uses the shared fallback');
+        assertSame($clean ? '' : '/assets/images/nebo-programs.webp', $service::editorialImage(['slug' => 'another-program']), 'An unknown program uses the shared fallback');
         $_SERVER['APP_URL'] = 'https://installation.example.test';
         assertSame('', $service::editorialImage(['slug'=>'maternal-vitality']), 'A fork does not inherit campaign artwork');
-        assertSame('/assets/images/nebo-garden.webp', $service::editorialImage([
+        assertSame($clean ? '' : '/assets/images/nebo-garden.webp', $service::editorialImage([
             'slug' => 'maternal-vitality', 'image_url' => '/assets/images/nebo-garden.webp',
         ]), 'Existing curated bundled artwork is retained');
         assertSame('/media/program.webp', $service::editorialImage([

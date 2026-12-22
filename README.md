@@ -22,31 +22,35 @@ See the [product boundary and comparison](docs/product-boundary.md).
 
 ## Prepare an independent installation
 
-**Use a source-only export for redistribution.** The public reference history
-includes installation configuration. A GitHub fork or clone carries that history. For a new
-installation use a reviewed source archive from a commit with the export
-rules below. Complete the [configuration migration](docs/deployment-hostinger.md#protect-installation-configuration)
+For a new practice, start with a reviewed commit and run the independent
+export. A clone or GitHub fork inherits the source repository’s history,
+which includes installation configuration. A plain `git archive` excludes
+private files but still contains reference articles, logos and legacy media.
+Follow the [configuration migration](docs/deployment-hostinger.md#protect-installation-configuration)
 before sharing history. Removing a file does not revoke credentials.
 
-From a clean, reviewed revision, verify the exclusions and export the source.
-The first command should show `set` for private files and `unset` for the example.
+Use PHP 8.2, Git, Bash and tar. Choose a new directory outside the current
+installation. Its parent must exist. Commit and review the desired source
+first. The command reads the current Git commit and ignores working changes.
 
 ```bash
-git check-attr export-ignore -- .env .env.mysql .env.test-user .env.example
-git archive --format=tar --prefix=bapXcms/ --output=../bapXcms-source.tar HEAD
-tar -tf ../bapXcms-source.tar | grep -E '(^|/)\.env($|\.)'
+./bapXcms export:site ../new-practice
+cd ../new-practice
 ```
 
-Expect only `bapXcms/.env.example`. Check that `storage/runtime-key.php`,
-`storage/cache/`, backups, logs, blog caches and uploaded media are absent.
-Inspect the full file list before use. The export excludes these installation
-files even if an older deployment tracked them.
-The archive excludes Git history. It still includes the reference articles,
-assets and research notices. Review content and rights before distribution.
-Extract into an empty private directory. Before adding configuration or data,
-review the extracted files and create the first commit in the new repository.
-The release identity check needs a local commit. Run these commands only
-inside the new source export.
+The export creates a separate source tree with no Git history or remotes.
+It excludes installation records, article and guide bodies, logos, images,
+media catalogues, reference identity, support topics and the static reference
+PWA manifest. It includes an empty journal, unpublished legal notices,
+developer documentation, tests, historical research and reusable templates.
+The templates and tests still contain reference examples. Keep
+`config/independent-site` under version control. It prevents the reference
+identity or content from being selected even if an old site URL is copied.
+Review the full output before distributing it. The export does not create
+accounts, configure a database or deploy anything.
+
+Create the installation’s first local commit before adding any credentials.
+Release verification uses that installation’s own revision.
 
 ```bash
 git init -b main
@@ -102,17 +106,18 @@ The synthetic settings and chat scenarios live under `tests/browser/`.
    immediately. **Reset colours** keeps the saved logo and browser icon.
    Re-upload missing files after moving hosts or restore the original files
    to their saved paths.
-4. Replace reference copy, articles, media, policies, service definitions,
-   support knowledge and campaigns before going live. A published site
-   profile does not rewrite these files or configure all page content.
+4. Add the practice’s own articles, images, policies, services, support
+   knowledge and programmes before going live. Check practitioner details
+   and permissions for every photo. Replace both starter legal notices
+   with approved documents.
    Follow the [installation content guide](content/site/README.md) for
    articles, customer guides, categories and legal documents.
    On independent hosts, keep optional Support topics in
    `content/site/support-navigation.yaml`. Move any custom topics previously
    kept at `content/support-navigation.yaml` to that installation path.
    Omit the file to use published contacts, enabled services and the current
-   visitor’s account options. Replace bundled logo and favicon paths in
-   Appearance with your own artwork.
+   visitor’s account options. Upload the practice’s own logo and favicon
+   under Appearance.
 5. Check the public site, contact links, email sender, SEO, `/manifest.json`,
    `/admin/manifest.json`, `/openapi.json` and both agent surfaces for
    reference content and unpublished drafts. Test a second synthetic brand,
@@ -218,7 +223,7 @@ flowchart LR
 | Does a route/service/view/collection exist? | `docs/project-index.json` | original PHP/schema file |
 | How is a request wired? | `.agents/map.mmd` | `app/routes.php` → controller → service → view |
 | Which articles belong to this installation? | `./bapXcms read blog` | [Installation content](content/site/README.md) |
-| Where is a bundled article or image? | `.agents/index.yaml` narrow concept/filename search | returned Markdown/image path |
+| Where is a source article or image? | `.agents/index.yaml` narrow concept/filename search | returned Markdown/image path |
 | What is the database shape? | `storage/schema/collections.php` | owning service/admin form |
 | What is a live editable value? | hosted records through `DatabaseService` | configured lowercase `/remotedb` endpoint |
 | Which REA skill should I use? | .agents/REA/README.md | ./bapXcms rea skills and native adaptation routing |

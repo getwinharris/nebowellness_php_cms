@@ -3,6 +3,8 @@ const {test}=require('node:test');
 const {execFileSync}=require('node:child_process');
 const path=require('node:path');
 const {root,env,alpha,beta,state,render}=require('./fixtures/site-profile-data.cjs');
+const fs=require('node:fs');
+const independent=fs.existsSync(path.join(root,'config/independent-site'));
 function evaluate(code,input={}){
     return JSON.parse(execFileSync('php',['-r','require "app/bootstrap.php"; $in=json_decode(stream_get_contents(STDIN),true,flags:JSON_THROW_ON_ERROR); '+code],{cwd:root,env,input:JSON.stringify(input),encoding:'utf8'}));
 }
@@ -94,6 +96,23 @@ test('two independent synthetic identities render actual templates and public pr
     assert.deepEqual(noProfile.icons,[]);
 });
 
+test('mail subjects use the published identity and article prompts never inherit the reference practice',()=>{
+    for (const profile of [alpha,beta,null]) {
+        const result=evaluate(String.raw`
+            $cache=new ReflectionProperty(App\Services\SettingsService::class,'cache');
+            $cache->setValue(null,$in);
+            $site=new App\Services\SiteProfileService();
+            $draft=(new ReflectionClass(App\Services\AgentDraftService::class))->newInstanceWithoutConstructor();
+            $prompt=(new ReflectionMethod($draft,'prompt'))->invoke($draft,[['name'=>'content']],'first visit','');
+            echo json_encode([$site->mailSubject('Test email'),$site->mailSubject('Appointment'),$prompt]);
+        `,{id:'app_settings',site_profile:state(profile,{...beta,name:'Private draft'})});
+        const suffix=profile?' - '+profile.name:'';
+        assert.deepEqual(result.slice(0,2),['Test email'+suffix,'Appointment'+suffix]);
+        assert.match(result[2],/first visit/);
+        assert.doesNotMatch(result.join(' '),/Nebo|Private draft|product listing/i);
+    }
+});
+
 test('transactional mail uses only published identity and an installation contact fallback',()=>{
     for (const profile of [alpha,{...beta,public_email:''}]) {
         const result=evaluate(String.raw`
@@ -128,8 +147,11 @@ test('only the configured reference host can select the bundled articles and leg
         echo json_encode($out);
     `);
     assert.deepEqual(result[0].slice(0,2),['/content/site/blog/posts','/content/site/legal/terms.md']);
-    assert.deepEqual(result[1].slice(0,2),['/content/blog/posts','/content/legal/terms.md']);
-    assert.notEqual(result[0][2],result[1][2]);
+    if (independent) assert.deepEqual(result[0],result[1], 'A copied host cannot activate bundled content');
+    else {
+        assert.deepEqual(result[1].slice(0,2),['/content/blog/posts','/content/legal/terms.md']);
+        assert.notEqual(result[0][2],result[1][2]);
+    }
     assert.deepEqual(result[0],result[2]);
     assert.equal(path.dirname(result[0][2]),path.dirname(root));
 });
@@ -156,7 +178,7 @@ test('SMTP From follows only published identity unless the owner supplied a send
     assert.equal(from(alpha,{mail_from_name:'Invalid\r\nBcc: hidden@example.test'}),alpha.name+' <'+address+'>');
     assert.equal(from(null),address);
     assert.equal(from(alpha,{},{failed:true}),address);
-    assert.equal(from(null,{},{reference:true}),'Nebo Lifestyle Clinic <'+address+'>');
+    assert.equal(from(null,{},{reference:true}),independent ? address : 'Nebo Lifestyle Clinic <'+address+'>');
     const name='Orchid, "Café" '+ '日本語'.repeat(16);
     const header=from({...alpha,name});
     const words=header.slice(0,-(' <'+address+'>').length).split(' ');
@@ -191,7 +213,6 @@ test('Integrations leaves the sender override empty until an owner sets it',()=>
     assert.match(field({mail_from_name:'Orchid & Team'}),/value="Orchid &amp; Team"/);
 });
 
-const fs=require('node:fs');
 function isolatedSite(t){
     const site=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'profile-site-'));
     t.after(()=>fs.rmSync(site,{recursive:true,force:true}));
@@ -208,7 +229,8 @@ function isolatedSite(t){
 test('Support isolates installation topics, published contact details and customer links',t=>{
     const site=isolatedSite(t);
     fs.symlinkSync(path.join(root,'assets'),path.join(site,'assets'));
-    fs.copyFileSync(path.join(root,'content/support-navigation.yaml'),path.join(site,'content/support-navigation.yaml'));
+    if (independent) fs.writeFileSync(path.join(site,'content/support-navigation.yaml'),'  - section: Reference fixture\n      - /contact: Current Campaigns\n');
+    else fs.copyFileSync(path.join(root,'content/support-navigation.yaml'),path.join(site,'content/support-navigation.yaml'));
     const base={id:'app_settings'},published={...base,site_profile:state(alpha,beta),clinic_phones:['+12025550123']};
     function page(settings,role='',reference=false) {
         const html=execFileSync('php',['-r',String.raw`
@@ -244,7 +266,8 @@ test('Support isolates installation topics, published contact details and custom
     const customer=page(published,'customer').grid;
     for(const link of ['/account/therapy','/account/dashboard/install','/account/dashboard/orders'])assert.ok(customer.includes('href="'+link+'"'));
     assert.doesNotMatch(page(published,'admin').grid,/\/account\/|\/login|\/register/);
-    assert.match(page(base,'',true).grid,/Current Campaigns/);
+    if (independent) assert.doesNotMatch(page(base,'',true).grid,/Current Campaigns/);
+    else assert.match(page(base,'',true).grid,/Current Campaigns/);
     fs.writeFileSync(path.join(site,'content/site/support-navigation.yaml'),[
         '  - section: Studio help','      - /contact#contact-form: Ask the studio',
         '      - /blog?tag=updates: News','      - /campaigns#list: Offerings',
@@ -267,7 +290,7 @@ test('independent published brands discard bundled artwork without removing thei
         $p=App\Services\SiteProfileService::resolve($in);
         echo json_encode([$p['logo_url'],$p['favicon_url']]);
     `,settings);
-    assert.deepEqual(reference,[settings.logo_url,settings.favicon_url]);
+    assert.deepEqual(reference,independent ? ['', ''] : [settings.logo_url,settings.favicon_url]);
 });
 
 test('only available installation artwork reaches the public site, SEO and Appearance preview',t=>{

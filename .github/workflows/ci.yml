@@ -77,6 +77,8 @@ jobs:
 
       - name: Verify isolated JSON-backed remoteDB transport and native collection contracts
         run: node --test tests/remote-collection-contract.cjs
+      - name: Verify an independent source export and fresh installation
+        run: bash tests/verify-independent-site.sh
       - name: Record acceptance scope
         run: |
           echo "Default CI uses PHP/JS, private file fixtures and the remoteDB wire contract."

@@ -3,11 +3,15 @@ namespace App\Services;
 
 final class KnowledgeGraphService {
     private string $root;
+    private string $postsPath;
     private array $concepts = [];
     private array $edges = [];
 
     public function __construct(string $root = '') {
         $this->root = $root ?: dirname(__DIR__, 2);
+        // Developer artifacts describe the source package independently of host settings.
+        $this->postsPath = is_file($this->root . '/config/independent-site')
+            ? 'content/site/blog/posts' : 'content/blog/posts';
     }
 
     public function build(): array {
@@ -15,7 +19,7 @@ final class KnowledgeGraphService {
         $this->edges = [];
 
         $this->indexMarkdownFiles($this->root . '/docs', 'doc');
-        $this->indexMarkdownFiles($this->root . '/content/blog/posts', 'blog');
+        $this->indexMarkdownFiles($this->root . '/' . $this->postsPath, 'blog');
         $this->indexImageFiles();
         $this->indexMissingReferencedImages();
         $this->indexSkillFiles();
@@ -53,7 +57,7 @@ final class KnowledgeGraphService {
             'authoritative_sources' => [
                 'runtime_data' => '/remotedb',
                 'schema' => 'storage/schema/collections.php',
-                'blogs' => 'content/blog/posts/*.md',
+                'blogs' => $this->postsPath . '/*.md',
                 'images' => 'assets/images/**/*',
                 'code_map' => '.agents/map.mmd',
                 'knowledge_index' => '.agents/index.yaml',
@@ -80,7 +84,9 @@ final class KnowledgeGraphService {
                 'sed -n \'1,/^concepts:$/p\' .agents/index.yaml',
                 'jq --arg path "/contact" \'[.routes[] | select(.path == $path)]\' docs/project-index.json',
                 'rg -n -B4 -A14 \'id: "<concept-id>"\' .agents/index.yaml',
-                'rg -n -A10 \'id: "blog:gut-friendly-meals"\' .agents/index.yaml',
+                $this->postsPath === 'content/blog/posts'
+                    ? 'rg -n -A10 \'id: "blog:gut-friendly-meals"\' .agents/index.yaml'
+                    : 'rg -n -A10 \'type: "blog"\' .agents/index.yaml',
                 'rg -n -B4 -A12 \'filename: "<name>"\' .agents/index.yaml',
                 'rg -n -B4 -A14 \'path: "/campaigns"\' .agents/index.yaml',
                 'rg -n -B4 -A12 \'type: "skill"\' .agents/index.yaml',
@@ -221,7 +227,7 @@ final class KnowledgeGraphService {
 
     private function usageFiles(): array {
         $result = [];
-        foreach (['content/blog/posts', 'views', 'app', 'assets/css', 'assets/js'] as $relativeDir) {
+        foreach ([$this->postsPath, 'views', 'app', 'assets/css', 'assets/js'] as $relativeDir) {
             $dir = $this->root . '/' . $relativeDir;
             if (!is_dir($dir)) continue;
             $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS));

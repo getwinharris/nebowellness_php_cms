@@ -23,7 +23,10 @@ final class SiteProfileService
     ];
     public function __construct(private SettingsService $settings=new SettingsService()) {}
 
-    public static function reference(): array {return require app_path('config/reference-site-profile.php');}
+    public static function reference(): array {
+        if (is_file(app_path('config/independent-site'))) return self::emptyProfile('unconfigured');
+        return require app_path('config/reference-site-profile.php');
+    }
     private static function neutral(): array {
         return array_fill_keys(array_keys(self::FIELDS),'');
     }
@@ -33,6 +36,8 @@ final class SiteProfileService
     }
     private static function unavailable(): array {return self::emptyProfile('unavailable');}
     public static function referenceEnabled(): bool {
+        // A clean distribution never selects the reference profile, even with a copied URL.
+        if (is_file(app_path('config/independent-site'))) return false;
         // The reference copy belongs to this deployment, not the framework.
         // A second installation must not inherit Nebo's identity before setup.
         $host=strtolower((string)parse_url((require app_path('config/database.php'))['app_url'],PHP_URL_HOST));
@@ -184,6 +189,14 @@ final class SiteProfileService
         try {return self::resolve($this->settings->strictPublic());}
         catch (\Throwable) {return self::unavailable();}
     }
+    /** Keep transactional subjects independent of unpublished names and operator defaults. */
+    public function mailSubject(string $subject): string {
+        $profile = $this->published();
+        if (!in_array($profile['mode'], ['published', 'reference'], true)) return $subject;
+        $name = trim((string)preg_replace('/[\r\n]+/', ' ', $profile['name']));
+        return $name === '' ? $subject : $subject . ' - ' . $name;
+    }
+
     public static function manifest(array $profile,bool $admin=false): array {
         if ($profile['mode']==='reference') {
             if (!$admin) return array_replace(json_decode(file_get_contents(app_path('assets/pwa/manifest-user.json')),true,flags:JSON_THROW_ON_ERROR),[

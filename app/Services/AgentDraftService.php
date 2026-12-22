@@ -2,12 +2,12 @@
 namespace App\Services;
 
 /**
- * Turns "/create-blog rudraksha benefits" into a filled-in form the owner can check.
+ * Turns "/create-blog preparing for a consultation" into a filled-in form the owner can check.
  *
  * The agent does not create anything. It drafts, and hands the owner a form pre-filled
  * with what it wrote, posting to the same save route the normal admin screens use.
  * Nothing reaches the site until the owner reads it and presses Save — an agent that
- * published on its own would put unreviewed text on a live shop.
+ * published on its own would put unreviewed text on a live site.
  *
  * It also answers "what do you need from me?": with no model configured, or when the
  * model returns nothing usable, the form still comes back with every field the owner
@@ -32,11 +32,9 @@ final class AgentDraftService
     ];
 
     public function __construct(
-        private ?AiClient $ai = null,
-        private ?SchemaService $schema = null
+        private ?AiClient $ai = null
     ) {
         $this->ai ??= new AiClient();
-        $this->schema ??= new SchemaService();
     }
 
     /** True when the message opens with a draft command. */
@@ -60,26 +58,25 @@ final class AgentDraftService
     public function draft(string $command, string $subject, string $attachments = ''): array
     {
         if ($command !== 'create-blog') throw new \InvalidArgumentException('Retail drafting is retired in bapXcms.');
-        $isBlog = $command === 'create-blog';
-        $fields = $isBlog ? self::BLOG_FIELDS : $this->productFields();
+        $fields = self::BLOG_FIELDS;
         $values = [];
         $note = '';
 
         if ($subject === '') {
-            $example = $isBlog ? 'building sustainable wellness habits' : 'wellness product';
+            $example = 'preparing for a first visit';
             $note = 'Tell me what to write about and I will fill this in — for example "/'
                 . $command . ' ' . $example . '". Or fill the form in yourself.';
         } elseif (!$this->ai->configured()) {
             $note = 'No AI key is configured, so I could not draft this. The fields below are what a save needs.';
         } else {
-            $answer = $this->ai->completeOrNull($this->prompt($isBlog, $fields, $subject, $attachments), 2400, 0.4, true);
+            $answer = $this->ai->completeOrNull($this->prompt($fields, $subject, $attachments), 2400, 0.4, true);
             $values = $answer !== null ? $this->parse($answer, $fields) : [];
             $note = $values === []
                 ? 'The model did not return anything I could use. The fields below are what a save needs.'
                 : 'Here is a draft. Review and save it as a hidden article; publish it separately in the Blog editor.';
         }
 
-        if ($isBlog && ($values['slug'] ?? '') === '' && ($values['title'] ?? '') !== '') {
+        if (($values['slug'] ?? '') === '' && ($values['title'] ?? '') !== '') {
             $values['slug'] = $this->slugify($values['title']);
         }
 
@@ -90,68 +87,23 @@ final class AgentDraftService
 
         return [
             'mode' => $subject === '' ? 'manual' : ($values === [] ? 'unavailable' : 'generated'),
-            'kind' => $isBlog ? 'blog' : 'product',
-            'action' => $isBlog ? '/admin/blog/save' : '/admin/products/save',
-            'title' => $isBlog ? 'Draft blog post' : 'Draft product',
+            'kind' => 'blog',
+            'action' => '/admin/blog/save',
+            'title' => 'Draft blog post',
             'fields' => $fields,
             'note' => $note,
         ];
     }
 
-    /** Product fields come from the schema, so the form cannot drift from the real one. */
-    private function productFields(): array
+    private function prompt(array $fields, string $subject, string $attachments): string
     {
-        $labels = [
-            'slug' => 'URL slug', 'name' => 'Name', 'description' => 'Description',
-            'category' => 'Category', 'image_url' => 'Main image', 'image_urls' => 'More images',
-            'price' => 'Price (₹)', 'offer_price' => 'Offer price (₹)', 'hsn_code' => 'HSN code',
-            'gst_rate' => 'GST rate (%)', 'stock_status' => 'Stock status',
-        ];
-        $required = ['name', 'slug', 'price', 'category'];
-        // Only the owner knows these; the model must not invent them.
-        $ownerOnly = [
-            'price' => 'Set the price yourself.',
-            'offer_price' => 'Optional. Set it yourself.',
-            'hsn_code' => 'Tax code — set it yourself.',
-            'gst_rate' => 'Tax rate — set it yourself.',
-            'image_url' => 'Pick from the media library, or write @filename in the chat.',
-            'image_urls' => 'Pick from the media library, or write @filename in the chat.',
-        ];
-        $fields = [];
-        foreach ($this->schema->adminFields('products') as $name) {
-            $field = [
-                'name' => $name,
-                'label' => $labels[$name] ?? ucfirst(str_replace('_', ' ', $name)),
-                'type' => $name === 'description' ? 'textarea' : (isset($ownerOnly[$name]) && str_contains($name, 'image') ? 'media' : 'text'),
-                'required' => in_array($name, $required, true),
-            ];
-            if (isset($ownerOnly[$name])) $field['hint'] = $ownerOnly[$name];
-            $fields[] = $field;
-        }
-        return $fields;
-    }
-
-    private function prompt(bool $isBlog, array $fields, string $subject, string $attachments): string
-    {
-        $keys = [];
-        foreach ($fields as $field) {
-            // Prices, tax codes and image paths are the owner's to set. A model guessing
-            // a price would put a wrong number in front of a shopper.
-            if (isset($field['hint'])) continue;
-            $keys[] = $field['name'];
-        }
-        $what = $isBlog
-            ? 'a wellness article for Nebo Lifestyle Clinic'
-            : 'a product listing for Nebo Lifestyle Clinic';
-
-        return "Write {$what} about: {$subject}\n"
+        $keys = array_column(array_filter($fields, static fn(array $field): bool => !isset($field['hint'])), 'name');
+        return "Write an article for this website about: {$subject}\n"
             . "Return ONLY a JSON object, no prose and no code fence, with exactly these keys: "
             . implode(', ', $keys) . ".\n"
-            . ($isBlog
-                ? "content must be markdown, at least four paragraphs, with ## subheadings. Do not put a title heading in content.\n"
-                  . "slug must be lowercase words joined by hyphens. Use the requested language and preserve clinical boundaries. Do not invent claims, links, prices, images or credentials.\n"
-                : "description must be two or three sentences a shopper would find useful. slug must be lowercase words joined by hyphens.\n")
-            . "Never invent a price, a tax code or an image path.\n"
+            . "content must be markdown, at least four paragraphs, with ## subheadings. Do not put a title heading in content.\n"
+            . "slug must be lowercase words joined by hyphens. Use the requested language and preserve clinical boundaries. "
+            . "Do not invent an organization name, claims, links, prices, images, image paths or credentials.\n"
             . $attachments
             . "\nJSON:";
     }

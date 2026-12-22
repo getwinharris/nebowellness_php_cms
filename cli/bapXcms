@@ -33,6 +33,7 @@ set -euo pipefail
 #   bapXcms rea status|update|check   — source-backed capability register
 #   bapXcms rea skills|skills-check  — list or verify pinned native REA skill library
 #   bapXcms rea skill <native-id>    — read native reconstruction guidance
+#   bapXcms export:site <new-directory> — prepare an independent site without installation records or media
 #   bapXcms release:identity        — observe local deployed-source scope and Git revision
 #   bapXcms mcp:grants list|issue LABEL DAYS|revoke ID — delegate published read access
 #   bapXcms release:verify <origin> — compare deployed source bytes and revision
@@ -160,7 +161,7 @@ ROOT="$(cd "$(dirname "$BAPX_SRC")/.." && pwd)"
 # The explicit remoteDB contract suite supplies its own loopback environment.
 validation_only=0
 case "${1:-}" in
-  test|check|ci|smoke)
+  test|check|ci|smoke|export:site)
     validation_only=1
     export BAPX_TEST_MODE=1 APP_NAME=Fixture APP_URL=http://127.0.0.1:6020
     export BAPX_DB_MODE=auto BAPX_MYSQL_HOST=127.0.0.1 BAPX_MYSQL_PORT=1
@@ -619,6 +620,46 @@ cmd_lint() {
   fi
   ok "PHP syntax check complete"
 }
+
+# Build an independent site from committed source. Never edit the current installation.
+cmd_export_site() (
+  [ "$#" = 1 ] && [ -n "$1" ] || die "Usage: ./bapXcms export:site <new-directory>"
+  local parent name destination revision staging
+  parent=$(cd -- "$(dirname -- "$1")" && pwd -P) || die "The destination parent must already exist."
+  name=$(basename -- "$1")
+  destination="$parent/$name"
+  [ ! -e "$destination" ] && [ ! -L "$destination" ] || die "Choose a new directory. Existing paths cannot be replaced."
+  [ "$parent" != "$ROOT" ] && [[ "$parent" != "$ROOT/"* ]] || die "Choose a directory outside this installation."
+  [ "$(git -C "$ROOT" rev-parse --show-toplevel)" = "$ROOT" ] || die "Export from the reviewed installation repository."
+  revision=$(git -C "$ROOT" rev-parse --verify 'HEAD^{commit}') || die "Commit the reviewed source first."
+  staging=$(mktemp -d "$parent/.bapxcms-export.XXXXXXXX")
+  trap 'rm -rf -- "$staging"' EXIT
+  # Keep the source archive's private-file exclusions. Only the reusable schema,
+  # guidance and configuration are needed from the installation-owned directories.
+  git -C "$ROOT" archive --format=tar "$revision" -- . \
+    ':(exclude)assets/images' ':(exclude)assets/pwa/manifest-user.json' \
+    ':(exclude)config' ':(exclude)content' ':(exclude)storage' | tar -xf - -C "$staging"
+  git -C "$ROOT" archive --format=tar "$revision" -- \
+    storage/schema config/database.php config/agent-instructions.php \
+    content/ai-assistants.md content/site/README.md | tar -xf - -C "$staging"
+  [ -f "$staging/.env.example" ] || die "Missing configuration example."
+  for file in "$staging"/.env "$staging"/.env.*; do
+    [ "$file" = "$staging/.env.example" ] || [ ! -e "$file" ] || die "Unexpected installation configuration in export."
+  done
+  mkdir -p "$staging/content/site/blog/posts" "$staging/content/site/legal"
+  : > "$staging/content/site/blog/posts/.gitkeep"
+  printf '%s\n' 'Independent installation. Keep this file under version control.' > "$staging/config/independent-site"
+  local page title
+  for page in terms privacy; do
+    if [ "$page" = terms ]; then title='Terms & Conditions'; else title='Privacy Policy'; fi
+    printf '# %s\n\n%s\n' "$title" 'This document has not yet been published. Please [contact our team](/contact) before using this service or sharing personal information.' > "$staging/content/site/legal/$page.md"
+  done
+  (cd "$staging" && ./bapXcms update)
+  [ ! -e "$destination" ] && [ ! -L "$destination" ] || die "Destination changed during export."
+  mv -- "$staging" "$destination"
+  trap - EXIT
+  ok "Independent source exported from $revision to $destination. Review it before the initial commit."
+)
 
 cmd_ci() {
   require_php
@@ -1983,6 +2024,8 @@ main() {
       esac ;;
     mcp:grants)
       shift; require_php; php "$ROOT/cli/mcp-grants.php" "$@" ;;
+    export:site)
+      shift; cmd_export_site "$@" ;;
     release:identity)
       require_php; php "$ROOT/cli/release-identity.php" status ;;
     release:verify)

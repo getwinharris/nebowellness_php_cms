@@ -80,13 +80,12 @@ GitHub issues, not the retired local task/objective commands, track all work.
 
 Use the same installation directory and `APP_URL` as the web editor.
 `SiteProfileService::contentPath('blog/posts')` selects `content/site/blog/posts`
-for independent installs and `content/blog/posts` for the two reference hosts.
+for independent installs. Only the reference repository uses `content/blog/posts` for its two configured reference hosts.
 Read and write through `BlogService`. `docs` and its alias `doc` select the
 `help` category. Operator reads include drafts. Never fall back to bundled
 articles when an independent source is empty or unavailable. Check named and
 list reads against the real writers with `node --test tests/blog-cli-installation.test.cjs`.
-The generated knowledge index describes bundled sources independently of the
-configured origin.
+The knowledge index follows the source package independently of the configured origin.
 
 Admin-editable service records use
 the authorized remoteDB contract. `db list` and `schema list` are offline.
@@ -114,6 +113,14 @@ Update this skill when help, dispatch, an implementation file, or the binding
 contract changes. A help entry without an implementation is a gap, not a feature.
 
 ## Independent source validation
+
+Use `./bapXcms export:site <new-directory>` at a reviewed commit. The command
+uses committed source, skips operator settings, and requires an unused path
+outside the checkout. Keep the exported `config/independent-site` marker.
+Run `bash tests/verify-independent-site.sh` to check the package inventory,
+empty media and journal, inactive reference defaults, fresh repository and
+isolated CI. The script creates and removes only a disposable export. A plain
+`git archive` retains bundled material and is a separate source-history check.
 
 Verify a reviewed export from a fresh initial commit without any host
 configuration. Run `./bapXcms ci` with no inherited database environment.

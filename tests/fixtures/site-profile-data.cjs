@@ -7,7 +7,7 @@ const profile=(name,email,overrides={})=>({...Object.fromEntries(fields.map(k=>[
 const alpha=profile('Orchid Studio','orchid@example.test',{footer_description:'Orchid footer',address:'18 Example Road',locality:'Orchid City',region:'Test Region',country:'GB',postal_code:'ABC1',hours_weekday:'Weekdays: 9 AM – 5 PM',instagram_url:'https://www.instagram.com/orchid_example/'});
 const beta=profile('Cedar Services','cedar@example.test',{address:'',footer_description:'Cedar footer',organization_type:'Organization'});
 const state=(published,draft=null,previous=null,can_restore=false)=>({version:1,published,draft,previous,can_restore});
-function render(path,settings,unavailable=false){
-    return execFileSync('php',['tests/fixtures/site-profile-view.php',path],{cwd:root,env,input:JSON.stringify({settings,unavailable}),encoding:'utf8'});
+function render(path,settings,unavailable=false,site=root){
+    return execFileSync('php',['tests/fixtures/site-profile-view.php',path],{cwd:site,env,input:JSON.stringify({settings,unavailable}),encoding:'utf8'});
 }
 module.exports={root,env,profile,alpha,beta,state,render};
