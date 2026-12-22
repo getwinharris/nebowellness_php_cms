@@ -10,34 +10,78 @@
     const status = document.getElementById('agent-composer-status');
     const uploadBtn = document.getElementById('agent-upload-btn');
     const clear = document.getElementById('agent-clear');
-    const welcome = messages.firstElementChild.cloneNode(true);
+    const welcome = document.getElementById('agent-welcome');
+    const attachment = document.getElementById('agent-attach-btn');
+    const palette = document.getElementById('agent-palette');
+    const shell = form.closest('.agent-shell');
+    const headers = document.querySelectorAll('.admin-topbar, .admin-page-nav');
+    // Account for wrapped navigation and device zoom without taking over page scrolling.
+    function sizeWorkspace() {
+        const inset = Array.from(headers).reduce((height, el) => height + el.offsetHeight, 0);
+        shell.style.setProperty('--agent-inset', inset + 'px');
+    }
+    if ('ResizeObserver' in window) {
+        const observer = new ResizeObserver(sizeWorkspace);
+        headers.forEach(el => observer.observe(el));
+    }
+    sizeWorkspace();
+    function closePalette(restoreFocus = false) {
+        palette.open = false;
+        if (restoreFocus) palette.querySelector('summary').focus();
+    }
+    palette.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && palette.open) {
+            event.preventDefault();
+            closePalette(true);
+        }
+    });
+    document.addEventListener('pointerdown', event => {
+        if (palette.open && !palette.contains(event.target)) closePalette();
+    });
+    document.addEventListener('focusin', event => {
+        if (palette.open && !palette.contains(event.target)) closePalette();
+    });
+    function showConversation(active) {
+        closePalette();
+        welcome.hidden = active;
+        messages.hidden = !active;
+        suggestionGroup.hidden = active;
+    }
     const csrfToken = form.elements.namedItem('_csrf').value;
     const blogEnabled = form.dataset.blog === '1';
     const chat = new window.AgentConversation(form, form.action, csrfToken);
     composer.hidden = false;
-    suggestionGroup.hidden = false;
+    showConversation(false);
     clear.hidden = false;
     clear.addEventListener('click', async function () {
         if (submit.disabled) return;
+        if ((input.value.trim() || messages.querySelector('.agent-draft')) &&
+            !window.confirm('Discard your unsaved message or article draft and start a new chat?')) return;
         submit.disabled = true;
         clear.disabled = true;
         input.disabled = true;
+        uploadBtn.disabled = true;
+        if (attachment) attachment.disabled = true;
         try {
             await chat.request('clear');
         } catch {
+            status.classList.remove('sr-only');
             status.textContent = 'Could not start a new chat. Reload this page to reconnect.';
             return;
         } finally {
             submit.disabled = false;
             clear.disabled = false;
             input.disabled = false;
+            uploadBtn.disabled = false;
+            if (attachment) attachment.disabled = false;
         }
         resultJump.hidden = true;
         latestReply = null;
-        messages.replaceChildren(welcome.cloneNode(true));
+        messages.replaceChildren();
+        showConversation(false);
         input.value = '';
+        delete suggestions.dataset.inserted;
         autoGrow();
-        suggestionGroup.hidden = false;
         status.textContent = '';
         closeMentions();
         input.focus();
@@ -128,7 +172,12 @@
             link.textContent = label;
             links.append(link);
         }
-        if (links.childElementCount) target.append(links);
+        if (links.childElementCount) {
+            const heading = document.createElement('strong');
+            heading.textContent = 'Sources';
+            links.prepend(heading);
+            target.append(links);
+        }
     }
 
     // Keep long replies readable from the top without taking focus away from the composer.
@@ -159,17 +208,29 @@
         input.style.height = 'auto';
         input.style.height = Math.min(input.scrollHeight, 160) + 'px';
     }
-    input.addEventListener('input', autoGrow);
+    input.addEventListener('input', () => {
+        delete suggestions.dataset.inserted;
+        autoGrow();
+    });
 
-    // Enter sends, Shift+Enter makes a new line — the convention users expect.
-    suggestions.addEventListener('click', function (e) {
-        const btn = e.target.closest('.agent-suggestion');
+    function chooseTask(btn) {
         if (!btn || submit.disabled) return;
-        if (input.value === '') {
+        closePalette();
+        if (!input.value.trim() || input.value === suggestions.dataset.inserted) {
+            status.textContent = '';
             input.value = btn.dataset.q === '/create-blog' ? '/create-blog ' : btn.dataset.q;
+            suggestions.dataset.inserted = input.value;
             autoGrow();
+        } else {
+            status.classList.remove('sr-only');
+            status.textContent = 'Your message is still in the editor. Clear it before choosing a task.';
         }
         input.focus();
+    }
+    suggestions.addEventListener('click', event => chooseTask(event.target.closest('.agent-suggestion')));
+    palette.addEventListener('click', event => {
+        const shortcut = event.target.closest('[data-shortcut]');
+        if (shortcut) chooseTask(Array.from(suggestions.children).find(task => task.dataset.task === shortcut.dataset.shortcut));
     });
 
     // ── Draft forms ────────────────────────────────────────────────────────
@@ -251,9 +312,10 @@
 
     function closeMentions() {
         mentionBox.hidden = true;
+        attachment?.setAttribute('aria-expanded', 'false');
     }
 
-    function openMentions(query) {
+    function openMentions(query, picker = false) {
         const q = query.toLowerCase();
         const hits = attachables.filter(a => a.name.toLowerCase().includes(q)).slice(0, 8);
         if (!hits.length) { closeMentions(); return; }
@@ -267,7 +329,10 @@
             item.addEventListener('mousedown', event => event.preventDefault());
             item.addEventListener('click', function () {
                 const end = input.selectionStart;
-                input.setRangeText('@' + hit.name + ' ', end - query.length - 1, end, 'end');
+                const start = picker ? end : end - query.length - 1;
+                const prefix = start && !/\s/.test(input.value[start - 1]) ? ' ' : '';
+                delete suggestions.dataset.inserted;
+                input.setRangeText(prefix + '@' + hit.name + ' ', start, picker ? input.selectionEnd : end, 'end');
                 closeMentions();
                 input.focus();
                 autoGrow();
@@ -275,7 +340,18 @@
             mentionBox.appendChild(item);
         });
         mentionBox.hidden = false;
+        attachment?.setAttribute('aria-expanded', 'true');
     }
+    attachment?.addEventListener('click', () => {
+        closePalette();
+        if (!mentionBox.hidden) {
+            closeMentions();
+            input.focus();
+            return;
+        }
+        openMentions('', true);
+        mentionBox.firstElementChild?.focus();
+    });
 
     input.addEventListener('input', function () {
         const match = input.value.slice(0, input.selectionStart).match(/@([A-Za-z0-9._-]*)$/);
@@ -305,13 +381,18 @@
         }
     });
     form.addEventListener('focusout', function (event) {
-        if (event.relatedTarget !== input && !mentionBox.contains(event.relatedTarget)) closeMentions();
+        if (event.relatedTarget !== input && event.relatedTarget !== attachment && !mentionBox.contains(event.relatedTarget)) closeMentions();
     });
 
     // ── Upload ─────────────────────────────────────────────────────────────
     const uploadInput = document.getElementById('agent-upload-input');
     if (uploadBtn && uploadInput) {
-        uploadBtn.addEventListener('click', function () { uploadInput.click(); });
+        uploadBtn.addEventListener('click', function () {
+            closePalette(true);
+            if ((input.value.trim() || messages.querySelector('.agent-draft')) &&
+                !window.confirm('Uploading reloads this page. Your unsaved message or article draft will be lost. Continue?')) return;
+            uploadInput.click();
+        });
         uploadInput.addEventListener('change', function () {
             if (uploadInput.files && uploadInput.files.length) {
                 document.getElementById('agent-upload-form').submit();
@@ -324,18 +405,19 @@
         const msg = retryMessage ?? input.value.trim();
         if (!msg || submit.disabled) return false;
 
+        showConversation(true);
         if (retryMessage === null) {
             addRow('user', escapeHtml(msg).replace(/\n/g, '<br>'));
-            input.value = ''; autoGrow();
+            input.value = ''; delete suggestions.dataset.inserted; autoGrow();
         }
         input.focus({ preventScroll: true });
         submit.disabled = true;
         clear.disabled = true;
         uploadBtn.disabled = true;
-        suggestionGroup.hidden = true;
         closeMentions();
         resultJump.hidden = true;
         messages.setAttribute('aria-busy', 'true');
+        status.classList.toggle('sr-only', typeof window.AgentRequestStatus?.start === 'function');
         status.textContent = 'Waiting for a response…';
 
         const thinking = addRow('bot', '', retryRow);
@@ -403,6 +485,15 @@
             clearTimeout(timeout);
             if (progress) progress.finish(failed, mode);
         }
+        // The direct route belongs to the application. Never accept a fallback link from a response.
+        if (failed && form.dataset.programmes === '1' &&
+            msg === suggestions.querySelector('[data-task="therapy"]')?.dataset.q) {
+            const link = document.createElement('a');
+            link.className = 'agent-therapy-link';
+            link.href = '/admin/therapy';
+            link.textContent = 'View therapy requests';
+            response.append(link);
+        }
         appendTrace(response, traceId);
         if (retry) {
             const button = document.createElement('button');
@@ -429,6 +520,7 @@
         clear.disabled = true;
         status.textContent = 'Loading your conversation…';
         chat.request('history').then(turns => {
+            showConversation(turns.length > 0);
             for (const entry of turns) {
                 addRow('user', escapeHtml(entry.question).replace(/\n/g, '<br>'));
                 const answer = addRow('bot', '');
@@ -436,7 +528,6 @@
                 appendTrace(answer, entry.trace_id);
                 latestReply = answer;
             }
-            suggestionGroup.hidden = turns.length > 0;
             if (latestReply) revealReply(latestReply);
             status.textContent = turns.length ? 'Conversation restored. Ask again for fresh records.' : '';
         }).catch(() => {

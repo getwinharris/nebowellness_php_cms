@@ -2,96 +2,120 @@
 $__campaignsEnabled = !empty($campaignsEnabled);
 $__blogEnabled = module_on('blog');
 $ownerChat = new \App\Services\AgentConversation('admin');
+$__icon = static function (string $name): void {
+    $paths = [
+        'new'=>'M12 5v14M5 12h14',
+        'records'=>'M3 6c0-5 18-5 18 0S3 11 3 6Zm0 0v12c0 5 18 5 18 0V6m-18 6c0 5 18 5 18 0',
+        'attach'=>'M20 11 11 20a6 6 0 0 1-8.5-8.5L12 2a4 4 0 0 1 5.7 5.7l-9.5 9.5a2 2 0 0 1-2.8-2.8L14 6',
+        'upload'=>'M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6',
+        'send'=>'M12 20V4m-7 7 7-7 7 7',
+        'therapy'=>'M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM8 2v4m8-4v4M3 9h18M8 15h2l2-3 2 6 1.5-3H17',
+        'support'=>'M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10l-6 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM7 9h10M7 13h6',
+        'appointments'=>'M4 20h16M6 16v-5m6 5V4m6 12V8',
+        'campaigns'=>'m12 3 10 5-10 5L2 8l10-5ZM2 12l10 5 10-5M2 16l10 5 10-5',
+        'article'=>'m14 6 4 4M5 15 17 3a2.8 2.8 0 0 1 4 4L9 19l-5 1 1-5ZM14 20h7',
+        'runs'=>'M2 12h5l3-9 4 18 3-9h5',
+        'chevron'=>'m6 9 6 6 6-6',
+        'lock'=>'M5 10h14v11H5zM8 10V7a4 4 0 1 1 8 0v3m-4 4v3',
+    ];
+    ?>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="<?= e($paths[$name]) ?>"/></svg>
+    <?php
+};
+$__suggestions = [
+    ['therapy', 'Therapy requests', 'Last 30 days', $__campaignsEnabled ? \App\Services\AgentToolRegistry::THERAPY_SUMMARY_PROMPT : null],
+    ['support', 'Support inbox', 'Open enquiries', \App\Services\AgentToolRegistry::SUPPORT_INBOX_PROMPT],
+    ['appointments', 'Appointments', 'Past appointments', \App\Services\AgentToolRegistry::APPOINTMENTS_PROMPT],
+    ['campaigns', 'Programmes', 'Current campaigns', $__campaignsEnabled ? 'Summarise current campaigns' : null],
+    ['article', 'Draft an article', 'Review before saving', $__blogEnabled ? '/create-blog' : null],
+];
 ?>
-<div class="admin-card">
-    <div class="agent-head">
-        <p class="agent-head__sub">Review activity using your site records.<?= $__blogEnabled ? ' Prepare articles as hidden drafts for review.' : '' ?></p>
-        <div class="agent-head__meta">
-            <span class="agent-chip <?= !empty($modelConfig['configured']) ? 'agent-chip--ok' : 'agent-chip--warn' ?>">
-                <?= !empty($modelConfig['configured']) ? 'Model configured' : 'No API key' ?>
-            </span>
-            <span class="agent-chip agent-chip--muted"><?= e($modelConfig['model'] ?? 'gemma-4-31b-it') ?></span>
-        </div>
+<div class="agent-workspace">
+<section class="agent-shell" aria-label="Agent workspace">
+    <div class="agent-conversation-tools">
+        <span class="agent-current"><?php $__icon('lock') ?> Private conversation</span>
+        <button type="button" id="agent-result-jump" aria-controls="agent-messages" hidden>Read latest reply</button>
+        <button type="button" id="agent-clear" hidden><?php $__icon('new') ?> New chat</button>
     </div>
-
     <?php if (empty($modelConfig['configured'])): ?>
         <div class="agent-notice">
             <strong>No API key configured.</strong>
-            Configure the agent under <a href="/admin/integrations">Admin → Integrations</a>.
+            Set up the agent in <a href="/admin/integrations">Integrations</a>.
         </div>
     <?php endif; ?>
-</div>
-
-<div class="agent-workspace">
-<div class="admin-card agent-shell">
-    <div class="agent-conversation-tools">
-        <h2>Conversation</h2>
-        <a class="btn btn-outline btn-sm" href="/admin/agent-sessions">Saved sessions</a>
-        <button type="button" class="btn btn-outline btn-sm" id="agent-clear" hidden>New chat</button>
-    </div>
-    <div id="agent-messages" class="agent-messages" role="log" tabindex="0" aria-live="polite" aria-label="Conversation">
-        <div class="agent-row agent-row--bot">
-            <div class="agent-avatar agent-avatar--bot" aria-hidden="true">AI</div>
-            <div class="agent-bubble agent-bubble--bot">
-                Ask about support enquiries<?= $__campaignsEnabled ? ', programme requests' : '' ?> or past appointments.
-                When records are available, expand the result or open its sources.
+    <div class="agent-welcome" id="agent-welcome">
+        <div class="agent-welcome__center">
+            <svg class="agent-orbit" viewBox="0 0 130 76" fill="none" aria-hidden="true">
+                <?php for ($angle = -48; $angle <= 48; $angle += 8): ?>
+                    <ellipse cx="65" cy="38" rx="40" ry="15" stroke="<?= $angle < 0 ? '#205da5' : '#008980' ?>" stroke-width="1.4" transform="rotate(<?= $angle ?> 65 38)"/>
+                <?php endfor; ?>
+            </svg>
+            <h2>What would you like to <span>explore?</span></h2>
+            <p>Ask about your site records<?= $__blogEnabled ? ' or prepare an article draft for review' : '' ?>.</p>
+            <div class="agent-suggestion-group" id="agent-suggestion-group" hidden>
+                <h3 class="sr-only">Start with a task</h3>
+                <div class="agent-suggestions" id="agent-suggestions">
+                    <?php foreach ($__suggestions as [$key, $title, $description, $prompt]): if ($prompt === null) continue; ?>
+                        <button type="button" class="agent-suggestion" data-task="<?= e($key) ?>" data-q="<?= e($prompt) ?>">
+                            <?php $__icon($key) ?>
+                            <span><strong><?= e($title) ?></strong><span><?= e($description) ?></span></span>
+                        </button>
+                    <?php endforeach; ?>
+                </div>
             </div>
         </div>
     </div>
-
-    <p class="crm-muted">Messages and tool activity are saved privately. Leave out passwords and sensitive personal details.</p>
-    <noscript><p>Enable JavaScript to use chat. The operations links below open the corresponding admin pages.</p></noscript>
+    <div id="agent-messages" class="agent-messages" role="log" tabindex="0" aria-live="polite" aria-label="Conversation" hidden></div>
+    <noscript><p>Enable JavaScript to chat, or use the workflow links below.</p></noscript>
     <div class="agent-composer-wrap" id="agent-composer-wrap" hidden>
         <form data-blog="<?= (int)$__blogEnabled ?>" data-programmes="<?= (int)$__campaignsEnabled ?>"
               data-conversation="<?= e($ownerChat->id()) ?>" data-has-turns="<?= $ownerChat->hasTurns() ? '1' : '0' ?>" id="agent-form" class="agent-composer" action="/admin/agent/ask" method="post">
             <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
-            <label for="agent-input">Message</label>
+            <label class="sr-only" for="agent-input">Message</label>
             <textarea id="agent-input" name="message" rows="1" maxlength="8000" required
-                      placeholder="Ask a question"
-                      aria-describedby="agent-hint" aria-controls="agent-mentions"></textarea>
+                      placeholder="Ask about your records…"
+                      aria-describedby="agent-hint agent-privacy" aria-controls="agent-mentions"></textarea>
             <div id="agent-mentions" class="agent-mentions" role="group" aria-label="Available attachments" hidden></div>
             <div class="agent-composer__actions">
-                <button type="button" class="agent-attach" id="agent-upload-btn"
-                        title="Uploads are added to the media library">Upload image</button>
-                <button type="submit" class="agent-send" id="agent-submit">Send message</button>
+                <details class="agent-palette" id="agent-palette">
+                    <summary aria-label="Attachments and tools" title="Attachments and tools"><?php $__icon('new') ?></summary>
+                    <div class="agent-palette__panel">
+                        <?php if (!empty($attachables)): ?>
+                            <button type="button" id="agent-attach-btn" aria-controls="agent-mentions" aria-expanded="false"><?php $__icon('attach') ?> Attach from site</button>
+                        <?php endif; ?>
+                        <button type="button" id="agent-upload-btn"><?php $__icon('upload') ?> Upload image to library</button>
+                        <div class="agent-palette__tasks" role="group" aria-label="Suggested tasks">
+                            <?php foreach ($__suggestions as [$key, $title, $description, $prompt]): if ($prompt === null) continue; ?>
+                                <button type="button" data-shortcut="<?= e($key) ?>"><?php $__icon($key) ?> <?= e($title) ?></button>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                </details>
+                <span class="agent-context"><?php $__icon('records') ?><span><?= e(trim((string)($__profile['short_name'] ?? '')) ?: 'Site records') ?></span></span>
+                <button type="submit" class="agent-send" id="agent-submit" aria-label="Send message" title="Send message"><?php $__icon('send') ?></button>
             </div>
         </form>
-        <p class="agent-hint" id="agent-hint">
-            Type <code>@</code> to attach a page or image. Shift+Enter starts a new line.<?= $__blogEnabled ? ' Save drafts before leaving.' : '' ?>
-        </p>
-        <div class="agent-composer__feedback">
-            <p class="agent-composer__status" id="agent-composer-status" role="status"></p>
-            <button type="button" class="btn btn-sm btn-outline" id="agent-result-jump" aria-controls="agent-messages" hidden>Read latest reply</button>
-        </div>
+        <p class="agent-composer__status" id="agent-composer-status" role="status"></p>
+        <p class="sr-only" id="agent-hint">Use + for tools or type @ to attach a page or image. Shift+Enter starts a new line.<?= $__blogEnabled ? ' Save drafts before leaving.' : '' ?></p>
     </div>
-
-    <div class="agent-suggestion-group" id="agent-suggestion-group" hidden>
-        <h4>Suggested prompts</h4>
-        <div class="agent-suggestions" id="agent-suggestions">
-        <?php $__suggestions = array_filter([
-            $__campaignsEnabled ? \App\Services\AgentToolRegistry::THERAPY_SUMMARY_PROMPT : null,
-            \App\Services\AgentToolRegistry::SUPPORT_INBOX_PROMPT,
-            \App\Services\AgentToolRegistry::APPOINTMENTS_PROMPT,
-            $__campaignsEnabled ? 'Summarise current campaigns' : null,
-            $__blogEnabled ? '/create-blog' : null,
-        ]); ?>
-        <?php foreach ($__suggestions as $__s): ?>
-            <button type="button" class="agent-suggestion" data-q="<?= e($__s) ?>"><?= $__s === '/create-blog' ? 'Start an article draft' : e($__s) ?></button>
-        <?php endforeach; ?>
-        </div>
-    </div>
-
+    <p id="agent-privacy">Messages and tool activity are saved privately. Leave out passwords and personal details.</p>
     <?php // Uploads here land in the media library, the same as every other admin upload. ?>
     <form id="agent-upload-form" action="/admin/media/upload" method="post" enctype="multipart/form-data" hidden>
         <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
-        <input type="hidden" name="context" value="blog">
+        <input type="hidden" name="context" value="<?= $__blogEnabled ? 'blog' : 'shared' ?>">
         <input type="hidden" name="redirect" value="/admin/agent">
         <input type="file" id="agent-upload-input" name="media_files[]" accept="image/*" multiple>
     </form>
-</div>
-<aside class="agent-workspace__rail" aria-label="Operations and agent activity">
+</section>
+<details class="agent-diagnostics">
+    <summary>
+        <?php $__icon('runs') ?> Agent activity and recent runs
+        <?php $__icon('chevron') ?>
+    </summary>
+    <div class="agent-workspace__rail">
     <section class="admin-card agent-workspace__panel" aria-labelledby="agent-health-title">
-        <h3 id="agent-health-title">Agent activity</h3>
+        <h3 id="agent-health-title" tabindex="-1">Agent activity</h3>
+        <p><?= !empty($modelConfig['configured']) ? 'Model configured' : 'No API key' ?> · <?= e($modelConfig['model'] ?? 'gemma-4-31b-it') ?></p>
         <p>Last 24 hours. P95 is the time within which 95% of recorded runs finished.</p>
         <?php if (!is_array($agentMonitoring ?? null)): ?>
             <p role="status">Activity is temporarily unavailable.</p>
@@ -169,14 +193,15 @@ $ownerChat = new \App\Services\AgentConversation('admin');
             </details>
         <?php endforeach; ?>
     </section>
-    <nav class="admin-card agent-workspace__panel" aria-label="Operations links">
-        <h3>Open a workflow</h3>
+    </div>
+</details>
+<nav class="agent-workflows" aria-label="Operations links">
+        <h3 class="sr-only">Open a workflow</h3>
         <?php if ($__campaignsEnabled): ?><a href="/admin/campaigns">Manage programmes <span aria-hidden="true">↗</span></a><?php endif; ?>
-        <a href="/admin/therapy">Review session requests <span aria-hidden="true">↗</span></a>
+        <a href="/admin/therapy">View therapy requests <span aria-hidden="true">↗</span></a>
         <a href="/admin/contact-submissions">Review contact enquiries <span aria-hidden="true">↗</span></a>
         <a href="/admin/support-tickets">Review support tickets <span aria-hidden="true">↗</span></a>
-    </nav>
-</aside>
+</nav>
 </div>
 
 <script src="/assets/agent-traces.js?v=<?= filemtime(__DIR__ . '/../../assets/agent-traces.js') ?>" defer></script>
