@@ -73,3 +73,25 @@ literal text, no overflow, malformed-surface fallback and zero page errors
 at 1440, 375 and 390 pixels. The separate loopback provider/session test
 proves the server projection. Neither fixture is live authenticated
 production acceptance.
+
+## Customer support rendering and delivery receipts
+
+The native `rea-wp-interactivity-api` adaptation keeps the public conversation in
+`assets/support-chat.js`. Only successful `model_with_retrieval` replies reach
+the shared read-only renderer. Validation failure leaves the text, retrieval
+label and unique permitted source links available. History restores plain
+answers, links and the recorded archive status. A navigation request can
+open a destination only for an explicit application action with the same
+approved internal link. The renderer has no mutation or navigation authority.
+
+An explicit ticket submission needs the application action response and a
+ticket identifier accepted by `SupportTicketService::track()`. A missing
+receipt leaves the draft and the pending retry identifier intact. The
+controller returns `archive_status` independently of ticket delivery. Only
+`saved` confirms that a conversation was archived. Starting a new chat
+resets the local opt-in and leaves existing saved records alone.
+
+Run `node --test tests/support-chat.test.cjs tests/a2ui-catalog.test.cjs`
+for keyboard behavior, retry identity, source filtering, archive results
+and renderer validation. Provider inference, ticket delivery and archive
+persistence require their own verified endpoints.

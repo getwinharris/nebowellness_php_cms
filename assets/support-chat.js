@@ -5,12 +5,14 @@
     const log = document.getElementById('support-log');
     if (!launcher || !panel || !form || !log) return;
 
+    if (!window.AgentConversation || !window.AgentRequestStatus) return;
     const close = panel.querySelector('.support-panel__close');
     const message = form.elements.message;
     const controls = form.querySelectorAll('textarea, button, input[type=checkbox]');
     const viewport = window.visualViewport;
     const chat = new window.AgentConversation(panel, '/support/ask', form.elements._csrf.value);
     const clear = document.getElementById('support-clear');
+    const feedback = document.getElementById('support-feedback');
     const intro = log.firstElementChild;
     const introduction = intro.textContent;
     const prompts = document.getElementById('support-prompts');
@@ -58,10 +60,12 @@
     function appendMessage(turn, speaker, value) {
         const line = document.createElement('p');
         line.className = speaker === 'You' ? 'support-message support-message--customer' : 'support-message';
+        if (speaker === 'Support unavailable') line.className += ' support-message--error';
         const label = document.createElement('strong');
         label.textContent = speaker + ':';
         line.append(label, ' ' + value);
         turn.append(line);
+        return line;
     }
 
     function appendActions(turn, actions) {
@@ -75,6 +79,22 @@
             links.append(link);
         }
         if (links.childElementCount) turn.append(links);
+    }
+
+    function appendSources(turn, sources) {
+        const paths = Array.isArray(sources) ? [...new Set(sources.filter(isActionPath))].slice(0, 5) : [];
+        appendActions(turn, paths.map(path => ({ path, label: 'Source: ' + path })));
+    }
+
+    function appendArchiveStatus(turn, status) {
+        if (status !== 'saved' && status !== 'unavailable') return;
+        const receipt = document.createElement('small');
+        receipt.className = 'support-archive-receipt';
+        receipt.dataset.saved = String(status === 'saved');
+        receipt.textContent = status === 'saved'
+            ? 'Conversation saved for follow-up.'
+            : 'We could not confirm that the conversation was saved.';
+        turn.append(receipt);
     }
 
     function fitViewport() {
@@ -121,11 +141,10 @@
                 const turn = document.createElement('div');
                 turn.className = 'support-turn';
                 appendMessage(turn, 'You', entry.question);
-                appendMessage(turn, entry.response.response_mode === 'application_action' ? 'Clinic action' : 'Support AI', entry.response.reply);
+                appendMessage(turn, entry.response.response_mode === 'application_action' ? 'Support action' : 'Support AI', entry.response.reply);
                 appendActions(turn, validActions(entry.response.actions));
-                if (entry.response.response_mode==='model_with_retrieval') {
-                    appendActions(turn,validActions((entry.response.sources||[]).slice(0,5).map(path=>({type:'navigate',path,label:'Source: '+path}))));
-                }
+                if (entry.response.response_mode === 'model_with_retrieval') appendSources(turn, entry.response.sources);
+                appendArchiveStatus(turn, entry.response.archive_status);
 
                 log.append(turn);
             }
@@ -163,6 +182,7 @@
         }
     });
 
+    launcher.hidden = false;
     launcher.addEventListener('click', () => toggle(panel.hidden));
     if (pageLauncher) {
         pageLauncher.hidden = false;
@@ -172,7 +192,14 @@
     viewport?.addEventListener('resize', fitViewport);
     viewport?.addEventListener('scroll', fitViewport);
     panel.addEventListener('keydown', event => {
-        if (event.key === 'Escape') toggle(false);
+        if (event.isComposing || event.defaultPrevented) return;
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            toggle(false);
+        } else if (event.target === message && event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+            event.preventDefault();
+            if (!event.repeat && form.dataset.busy !== 'true') form.requestSubmit();
+        }
     });
     for (const starter of form.querySelectorAll('[data-support-prompt]')) {
         starter.addEventListener('click', () => {
@@ -191,7 +218,12 @@
 
         const data = new FormData(form);
         const question = String(data.get('message') || '').trim();
-        if (!question) return;
+        if (!question) {
+            message.value = '';
+            message.focus();
+            message.reportValidity();
+            return;
+        }
         const isTicket = event.submitter?.value === 'ticket';
         const archiveConsent = form.elements.archive_session?.checked === true;
         form.dataset.busy = 'true';
@@ -217,6 +249,8 @@
         form.reset();
         if (form.elements.archive_session) form.elements.archive_session.checked = archiveConsent;
         const progress = window.AgentRequestStatus.start(turn);
+        log.setAttribute('aria-busy', 'true');
+        if (feedback) feedback.textContent = isTicket ? 'Sending to the team.' : 'Waiting for a response.';
         log.scrollTop = log.scrollHeight;
 
         const abort = new AbortController();
@@ -225,6 +259,7 @@
         let openPath = null;
         let traceId = null;
         let reply = '';
+        let responseLine;
         clear.hidden = false;
         prompts.open = false;
         let actions = [];
@@ -236,33 +271,39 @@
             const response = await fetch('/support/ask', { method: 'POST', headers: { Accept: 'application/json' }, body: data, signal: abort.signal });
             traceId = response.headers.get('X-Agent-Trace');
             const result = await response.json();
-            failed = !response.ok || !!result.error;
+            failed = !response.ok || !!result.error || typeof result.reply !== 'string' || !result.reply.trim();
+            if (isTicket && !failed && (result.response_mode !== 'application_action' ||
+                typeof result.ticket_id !== 'string' || !/^(?:[a-f0-9]{16}|[a-f0-9]{32})$/.test(result.ticket_id))) {
+                throw Error('Missing ticket receipt');
+            }
             actions = validActions(result.actions);
-            reply = String(result.reply || result.error || 'Unable to answer right now.');
-            appendMessage(turn, failed ? 'Support unavailable' : result.response_mode === 'application_action' ? 'Clinic action' : 'Support AI', reply);
+            reply = failed ? String(result.error || 'Unable to answer right now.') : result.reply;
+            responseLine = appendMessage(turn, failed ? 'Support unavailable' : result.response_mode === 'application_action' ? 'Support action' : 'Support AI', reply);
             appendActions(turn, actions);
-            if (result.response_mode === 'model_with_retrieval') {
-                if (!failed) window.BapxA2ui?.append(turn, result.a2ui);
-                appendActions(turn,validActions((Array.isArray(result.sources)?result.sources:[]).slice(0,5).map(path=>({type:'navigate',path,label:'Source: '+path}))));
-
-                const label=document.createElement('small'); label.className='support-source-note';
-                label.textContent='AI response using retrieved records'; turn.append(label);
+            if (!failed && result.response_mode === 'model_with_retrieval') {
+                if (!window.BapxA2ui?.append(turn, result.a2ui)) {
+                    const note = document.createElement('small');
+                    note.className = 'support-source-note';
+                    note.textContent = 'AI response using retrieved records';
+                    turn.append(note);
+                }
+                appendSources(turn, result.sources);
             }
             if (!failed && isTicket) {
                 pendingTicket = null;
                 writeStorage(ticketKey, null);
             }
-            if (result.archive_status === 'unavailable') { const note=document.createElement('small'); note.textContent='The clinic conversation archive is temporarily unavailable.'; turn.append(note); }
-            if (!failed && actions.some(action => action.type === 'navigate' && action.path === result.open)) openPath = result.open;
+            appendArchiveStatus(turn, result.archive_status);
+            if (!failed && result.response_mode === 'application_action' && actions.some(action => action.type === 'navigate' && action.path === result.open)) openPath = result.open;
         } catch {
             failed = true;
             const guidance = isTicket
-                ? 'We could not confirm receipt. Use Send to clinic again with the same message to check or retry.'
+                ? 'We could not confirm receipt. Use Send to team again with the same message to check or retry.'
                 : abort.signal.aborted
                     ? 'Support took too long to respond. Please try again.'
                     : 'Unable to answer right now. Please try again.';
             reply = guidance;
-            appendMessage(turn, 'Support unavailable', reply);
+            responseLine = appendMessage(turn, 'Support unavailable', reply);
         } finally {
             clearTimeout(timeout);
             progress.finish(failed);
@@ -274,9 +315,19 @@
             form.dataset.busy = 'false';
             clear.disabled = false;
             for (const control of controls) control.disabled = false;
-            if (failed) message.value = question;
+            if (feedback) feedback.textContent = '';
+            log.setAttribute('aria-busy', 'false');
+            if (failed) {
+                message.value = question;
+                if (!panel.hidden && document.activeElement === log) message.focus({ preventScroll: true });
+            }
             retry = failed ? { question, id, isTicket, turn } : null;
             log.scrollTop = log.scrollHeight;
+            // Keep the first line readable even when the records exceed the viewport.
+            if (!panel.hidden && responseLine) {
+                const offset = responseLine.getBoundingClientRect().top - log.getBoundingClientRect().top;
+                if (offset < 0) log.scrollTop += offset - 8;
+            }
             if (openPath) location.assign(openPath);
         }
     });

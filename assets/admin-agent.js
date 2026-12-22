@@ -12,6 +12,7 @@
     const clear = document.getElementById('agent-clear');
     const welcome = messages.firstElementChild.cloneNode(true);
     const csrfToken = form.elements.namedItem('_csrf').value;
+    const blogEnabled = form.dataset.blog === '1';
     const chat = new window.AgentConversation(form, form.action, csrfToken);
     composer.hidden = false;
     suggestionGroup.hidden = false;
@@ -31,6 +32,8 @@
             clear.disabled = false;
             input.disabled = false;
         }
+        resultJump.hidden = true;
+        latestReply = null;
         messages.replaceChildren(welcome.cloneNode(true));
         input.value = '';
         autoGrow();
@@ -85,6 +88,73 @@
         return bubble;
     }
 
+    // Navigation belongs to this page. Literal record components never provide actions.
+    const sourceLabels = new Map([
+        ['/admin', 'Dashboard'], ['/admin/support-tickets', 'Support tickets'],
+        ['/admin/contact-submissions', 'Contact enquiries'], ['/admin/therapy', 'Session requests'],
+        ['/admin/consultants', 'Practitioners'], ['/#team', 'Team'],
+        ['/contact', 'Contact details'], ['/contact#consultation-fees', 'Consultation fees'],
+    ]);
+    if (form.dataset.programmes === '1') {
+        sourceLabels.set('/admin/campaigns', 'Manage programmes');
+        sourceLabels.set('/#programs', 'Programmes');
+    }
+    if (blogEnabled) sourceLabels.set('/admin/blog', 'Manage articles');
+
+    function sourceLabel(path) {
+        if (typeof path !== 'string' || path.length > 256) return '';
+        if (sourceLabels.has(path)) return sourceLabels.get(path);
+        const match = /^\/(blog|campaigns)\/([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(path);
+        if (!match || form.dataset[match[1] === 'blog' ? 'blog' : 'programmes'] !== '1') return '';
+        return (match[1] === 'blog' ? 'Article · ' : 'Programme · ') + match[2].replace(/-/g, ' ');
+    }
+
+    function renderAnswer(target, data, restored = false) {
+        target.innerHTML = renderMarkdown(data.answer || 'No response.');
+        if (data.response_mode !== 'model_with_retrieval') return;
+
+        if (!restored && data.a2ui) {
+            const records = document.createElement('details');
+            records.className = 'agent-records';
+            records.open = true;
+            const toggle = document.createElement('summary');
+            toggle.textContent = 'Retrieved records';
+            records.append(toggle);
+            if (window.BapxA2ui?.append(records, data.a2ui)) target.append(records);
+        }
+
+        if (!Array.isArray(data.sources)) return;
+        const links = document.createElement('div');
+        links.className = 'agent-result-links';
+        links.setAttribute('role', 'group');
+        links.setAttribute('aria-label', 'Sources for this reply');
+        for (const path of new Set(data.sources.slice(0, 12))) {
+            const label = sourceLabel(path);
+            if (!label) continue;
+            const link = document.createElement('a');
+            link.href = path;
+            link.textContent = label;
+            links.append(link);
+        }
+        if (links.childElementCount) target.append(links);
+    }
+
+    // Keep long replies readable from the top without taking focus away from the composer.
+    const resultJump = document.getElementById('agent-result-jump');
+    let latestReply;
+    function revealReply(bubble) {
+        latestReply = bubble;
+        bubble.tabIndex = -1;
+        resultJump.hidden = false;
+        messages.scrollTop += bubble.parentElement.getBoundingClientRect().top - messages.getBoundingClientRect().top - 4;
+    }
+    resultJump.addEventListener('click', () => {
+        if (!latestReply?.isConnected) return;
+        revealReply(latestReply);
+        latestReply.focus({preventScroll: true});
+        latestReply.scrollIntoView({block: 'start'});
+    });
+
     function appendTrace(target, traceId) {
         if (!/^[a-f0-9]{16}$/.test(traceId || '')) return;
         const reference = document.createElement('small');
@@ -104,7 +174,7 @@
         const btn = e.target.closest('.agent-suggestion');
         if (!btn || submit.disabled) return;
         if (input.value === '') {
-            input.value = btn.dataset.q;
+            input.value = btn.dataset.q === '/create-blog' ? '/create-blog ' : btn.dataset.q;
             autoGrow();
         }
         input.focus();
@@ -115,6 +185,9 @@
     // same route the ordinary admin screens use, so nothing reaches the site until
     // the owner has read the draft and pressed Save.
     function buildDraftForm(draft) {
+        if (!blogEnabled || draft.kind !== 'blog' || draft.action !== '/admin/blog/save') {
+            return document.createTextNode('This draft is unavailable. Open the article editor to continue.');
+        }
         const wrap = document.createElement('div');
         wrap.className = 'agent-draft';
 
@@ -125,23 +198,23 @@
 
         const form = document.createElement('form');
         form.method = 'post';
-        form.action = draft.action;
+        form.action = '/admin/blog/save';
         form.className = 'agent-draft__form';
 
         const csrf = document.createElement('input');
         csrf.type = 'hidden'; csrf.name = '_csrf';
         csrf.value = csrfToken;
         form.appendChild(csrf);
-        if (draft.kind === 'blog' && draft.action === '/admin/blog/save') {
-            // The model creates a new draft only. It cannot overwrite a live slug
-            // or grant itself a revision token for an existing article.
-            for (const [name,value] of [['revision','new'],['published','false']]) {
-                const hidden=document.createElement('input');
-                hidden.type='hidden'; hidden.name=name; hidden.value=value; form.appendChild(hidden);
-            }
+        // The model creates a new draft only. It cannot overwrite a live slug
+        // or grant itself a revision token for an existing article.
+        for (const [name,value] of [['revision','new'],['published','false']]) {
+            const hidden=document.createElement('input');
+            hidden.type='hidden'; hidden.name=name; hidden.value=value; form.appendChild(hidden);
         }
 
+        const allowedFields = new Set(['title', 'slug', 'category', 'excerpt', 'content', 'seo_title', 'seo_description', 'og_image']);
         (draft.fields || []).forEach(function (field) {
+            if (!allowedFields.delete(field.name)) return;
             const row = document.createElement('label');
             row.className = 'agent-draft__row';
 
@@ -172,7 +245,7 @@
         const save = document.createElement('button');
         save.type = 'submit';
         save.className = 'btn btn-primary btn-sm';
-        save.textContent = draft.kind === 'blog' ? 'Save hidden draft' : 'Save product';
+        save.textContent = 'Save hidden draft';
         actions.appendChild(save);
         form.appendChild(actions);
 
@@ -269,6 +342,8 @@
         uploadBtn.disabled = true;
         suggestionGroup.hidden = true;
         closeMentions();
+        resultJump.hidden = true;
+        messages.setAttribute('aria-busy', 'true');
         status.textContent = 'Waiting for a response…';
 
         const thinking = addRow('bot', '', retryRow);
@@ -300,25 +375,19 @@
                 mode = data.draft.mode;
                 response.appendChild(buildDraftForm(data.draft));
             } else {
-                response.innerHTML = renderMarkdown(data.answer || 'No response.');
-                if (data.response_mode === 'model_with_retrieval') window.BapxA2ui?.append(response, data.a2ui);
+                renderAnswer(response, data);
             }
             if (data.archive_status || data.response_mode === 'model_with_retrieval') {
                 const info = document.createElement('small');
                 info.className = 'crm-muted';
                 info.textContent = [data.response_mode === 'model_with_retrieval' ? 'AI response using retrieved records' : '', data.archive_status === 'saved' ? 'Session archived' : data.archive_status === 'unavailable' ? 'Session archive unavailable' : ''].filter(Boolean).join(' · ');
                 response.append(info);
-                if (Array.isArray(data.sources)) for (const path of data.sources.slice(0,5)) {
-                    if (typeof path!=='string'||!/^\/(?!\/)[a-z0-9/#-]*$/i.test(path)) continue;
-                    const source=document.createElement('a');
-                    source.href=path; source.textContent='Source: '+path; source.className='btn btn-outline btn-sm';
-                    response.append(source);
-                }
-
             }
-            if (data.missing && data.missing.length) {
-                addRow('bot', 'I could not find ' + data.missing.map(m => '<code>@' + escapeHtml(m) + '</code>').join(', ')
-                    + '. Type <code>@</code> to see what is available.');
+            const missing = data.missing ?? data.draft?.missing;
+            if (Array.isArray(missing) && missing.length) {
+                const warning = document.createElement('p');
+                warning.textContent = 'Attachments not found: ' + missing.map(name => '@' + name).join(', ') + '. Type @ to see available items.';
+                response.append(warning);
             }
         } catch (err) {
             failed = true;
@@ -347,7 +416,8 @@
         status.textContent = failed ? 'Request failed. See the conversation for details.' : (mode === 'manual'
             ? 'Manual form ready in the conversation.'
             : mode === 'unavailable' ? 'Draft unavailable. See the conversation for details.' : 'Response ready in the conversation.');
-        messages.scrollTop = messages.scrollHeight;
+        messages.removeAttribute('aria-busy');
+        revealReply(thinking);
         return false;
     }
     form.addEventListener('submit', askAgent);
@@ -358,11 +428,14 @@
         chat.request('history').then(turns => {
             for (const entry of turns) {
                 addRow('user', escapeHtml(entry.question).replace(/\n/g, '<br>'));
-                const answer = addRow('bot', renderMarkdown(entry.response.answer));
+                const answer = addRow('bot', '');
+                renderAnswer(answer, entry.response, true);
                 appendTrace(answer, entry.trace_id);
+                latestReply = answer;
             }
             suggestionGroup.hidden = turns.length > 0;
-            status.textContent = '';
+            if (latestReply) revealReply(latestReply);
+            status.textContent = turns.length ? 'Conversation restored. Ask again for fresh records.' : '';
         }).catch(() => {
             status.textContent = 'Could not load your conversation. Reload this page to reconnect.';
         }).finally(() => {

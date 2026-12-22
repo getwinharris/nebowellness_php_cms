@@ -13,8 +13,10 @@ function element(tag) {
         addEventListener(type, listener) { this.events[type] = listener; },
         append(...children) { this.children.push(...children); },
         get childElementCount() { return this.children.length; },
-        setAttribute() {},
+        setAttribute(key, value) { this[key] = value; },
+        replaceChildren(...children) { this.children = children; },
         focus() { this.focused = true; },
+        getBoundingClientRect() { return { top: 0 }; },
         set innerHTML(value) { assert.fail('Unexpected HTML assignment: ' + value); },
     };
 }
@@ -56,7 +58,7 @@ function boot({ storage = new Map(), fetch, hasTurns = false } = {}) {
         crypto: webcrypto,
     });
     return {
-        message, log, starter, storage,
+        message, log, starter, storage, panel, launcher,
         open: async () => { launcher.events.click(); await new Promise(resolve => setImmediate(resolve)); },
         submissions: () => submissions,
         submit: value => form.events.submit({ preventDefault() {}, submitter: { value } }),
@@ -121,11 +123,62 @@ test('an uncertain ticket retries with the same identifier after reload', async 
 
     const second = boot({ storage: first.storage, fetch: async (_url, options) => {
         ids.push(options.body.get('request_id'));
-        return response('Received');
+        return { ...response('Received'), json: async () => ({
+            response_mode: 'application_action', reply: 'Received', ticket_id: 'a'.repeat(32)
+        }) };
     } });
     second.message.value = question;
     await second.submit('ticket');
     assert.match(ids[0], /^[a-f0-9]{32}$/);
     assert.equal(ids[1], ids[0]);
     assert.equal(second.storage.has('support-test:pending-ticket'), false);
+});
+
+test('Control and Command send a question once, plain Enter and composing text stay in the draft', async () => {
+    const chat = boot();
+    await chat.open();
+    const key = flags => chat.panel.events.keydown({ target: chat.message, key: 'Enter', preventDefault() {}, ...flags });
+    key({});
+    key({ ctrlKey: true, isComposing: true });
+    key({ metaKey: true, repeat: true });
+    assert.equal(chat.submissions(), 0);
+    key({ ctrlKey: true });
+    key({ metaKey: true });
+    assert.equal(chat.submissions(), 2);
+    key({ key: 'Escape' });
+    assert.equal(chat.panel.hidden, true);
+    assert.equal(chat.launcher.focused, true);
+});
+
+test('an apparent success without a ticket receipt keeps the draft and the same retry identifier', async () => {
+    const ids = [];
+    const chat = boot({fetch: async (_url, options) => {
+        ids.push(options.body.get('request_id'));
+        return response('Unconfirmed success');
+    }});
+    chat.message.value = 'Fixture request';
+    await chat.submit('ticket');
+    assert.equal(chat.message.value, 'Fixture request');
+    assert.ok(chat.storage.has('support-test:pending-ticket'));
+    assert.doesNotMatch(JSON.stringify(chat.log.children), /Unconfirmed success/);
+    await chat.submit('ticket');
+    assert.equal(ids[0], ids[1]);
+    assert.equal(chat.log.children.length, 1);
+    assert.equal(chat.log['aria-busy'], 'false');
+});
+
+test('retrieved text survives without a renderer, source paths are unique and storage status stays separate', async () => {
+    for (const status of ['saved', 'unavailable']) {
+        const chat = boot({fetch: async () => ({...response(''), json: async () => ({
+            reply: 'Retrieved answer', response_mode: 'model_with_retrieval',
+            sources: ['/blog/guide', '/blog/guide', '//outside.invalid'], archive_status: status,
+        })})});
+        chat.message.value = 'Fixture lookup';
+        await chat.submit();
+        const rows = chat.log.children[0].children;
+        assert.match(JSON.stringify(rows), /Retrieved answer/);
+        assert.deepEqual(rows.find(row => row.className === 'support-actions').children.map(link => link.href), ['/blog/guide']);
+        const receipt = rows.find(row => row.className === 'support-archive-receipt');
+        assert.equal(receipt.dataset.saved, String(status === 'saved'));
+    }
 });

@@ -2,7 +2,7 @@
 namespace App\Services;
 
 final class SupportBotService {
-    public const PROGRAMS_PROMPT = 'What wellness programs are available?';
+    public const PROGRAMS_PROMPT = 'What services and programs are available?';
     public const CONSULTATION_PROMPT = 'How do I request a consultation?';
 
     public function __construct(
@@ -40,7 +40,7 @@ final class SupportBotService {
         // Ordinary dialogue must reach inference before the model chooses a lookup.
         if (preg_match('/^(?:please )?(?:open|go to|take me to|navigate to)\s+/i',$message)) {
             $context=$tools->retrieve('clinic_context',[],$this->trace);
-            if (isset($context['error'])) return $this->unavailable($message,$startedAt,'Clinic information is temporarily unavailable.');
+            if (isset($context['error'])) return $this->unavailable($message,$startedAt,'Site information is temporarily unavailable.');
             $destination=$this->destination($message,$context);
             if ($destination !== null) {
                 $result=$this->finishReply('Open '.$destination['label'].'.','fallback',$startedAt,$context);
@@ -55,7 +55,7 @@ final class SupportBotService {
         $evidence=$tools->modelResults();
         if ($answer===null || !$cleaner->usableAnswer($candidate,$message) || !$tools->acceptsEvidence($message,$candidate,$this->trace) || !self::matchesRetrievedFacts($message,$candidate,$evidence)) {
             if ($answer!==null) $this->trace->markProviderResponseUnusable();
-            return $this->unavailable($message,$startedAt,'The AI could not produce a verified response right now. Please retry or contact the clinic.');
+            return $this->unavailable($message,$startedAt,'The AI could not produce a verified response right now. Please retry or contact our team.');
         }
         $result=$this->finishReply($candidate,'model',$startedAt,$evidence['clinic_context']??$context);
         $result['response_mode']=$this->trace->hasNativeToolAnswer()?'model_with_retrieval':'model_direct';
@@ -83,7 +83,7 @@ final class SupportBotService {
 
     private function unavailable(string $message,float $startedAt,string $error): array {
         (new AuditLogService($this->store))->agentRun('support','error',$startedAt,$this->trace);
-        $actions=[['type'=>'navigate','label'=>'Contact the clinic','path'=>'/contact']];
+        $actions=[['type'=>'navigate','label'=>'Contact our team','path'=>'/contact']];
         $handoff=(new ClinicContactService())->handoff($message);
         if ($handoff) $actions[]=$handoff;
         return ['error'=>$error,'memory'=>'none','response_mode'=>'unavailable','actions'=>$actions];
@@ -98,22 +98,22 @@ final class SupportBotService {
 
     private function ticketReply(string $message, string $email): ?string {
         if (preg_match('/^(?:human|talk to (?:a person|the clinic)|contact support|speak to (?:a person|the clinic))[?.!]*$/i', $message)) {
-            return $email === '' ? 'Contact the clinic at /contact.' : 'To send a support ticket, enter your message and select Send to clinic. You can also use /contact.';
+            return $email === '' ? 'Contact our team at /contact.' : 'To send a support ticket, enter your message and select Send to team. You can also use /contact.';
         }
         $list = preg_match('/^(?:show |list )?(?:my )?(?:support )?tickets[?.!]*$/i', $message);
         if (!$list && !preg_match('/^(?:track|check|status of) (?:support )?ticket\s+([a-f0-9]{16,32})[?.!]*$/i', $message, $match)) return null;
-        if ($email === '') return 'Sign in at /login to see your support tickets, or contact the clinic at /contact.';
+        if ($email === '') return 'Sign in at /login to see your support tickets, or contact our team at /contact.';
         $tickets = new SupportTicketService($this->store);
         if (!$list) {
             $ticket = $tickets->track($email, strtolower($match[1]));
             if ($ticket === null) return 'No ticket with that reference was found for this account.';
             return 'Ticket ' . $ticket['id'] . ' is ' . ($ticket['status'] ?? 'open') . '.'
-                . (empty($ticket['reply']) ? '' : ' Clinic reply: ' . $ticket['reply']);
+                . (empty($ticket['reply']) ? '' : ' Team reply: ' . $ticket['reply']);
         }
         $rows = $tickets->forUser($email);
         usort($rows, static fn(array $a, array $b): int => strcmp((string)($b['created_at'] ?? ''), (string)($a['created_at'] ?? '')));
         $recent = array_map(static fn(array $row): string => $row['id'] . ' (' . ($row['status'] ?? 'open') . ')', array_slice($rows, 0, 5));
-        return $recent === [] ? 'You have no support tickets.' : 'Recent tickets: ' . implode(', ', $recent) . '. Type “track ticket” followed by a reference to check its status and clinic reply.';
+        return $recent === [] ? 'You have no support tickets.' : 'Recent tickets: ' . implode(', ', $recent) . '. Type “track ticket” followed by a reference to check its status and team reply.';
     }
 
     private function destination(string $message, array $context): ?array {
@@ -124,15 +124,15 @@ final class SupportBotService {
 
     private function destinations(array $context): array {
         $pages = [
-            'home' => ['path' => '/', 'label' => 'Nebo home'],
+            'home' => ['path' => '/', 'label' => 'Home'],
             'team' => ['path' => '/#team', 'label' => 'Meet the team'],
-            'programs' => ['path' => '/#programs', 'label' => 'Nebo programs'],
-            'about' => ['path' => '/about', 'label' => 'About Nebo'],
-            'about nebo' => ['path' => '/about', 'label' => 'About Nebo'],
+            'about' => ['path' => '/about', 'label' => 'About us'],
             'sign in' => ['path' => '/login', 'label' => 'Sign in'],
-            'contact' => ['path' => '/contact', 'label' => 'Contact the clinic'],
+            'contact' => ['path' => '/contact', 'label' => 'Contact our team'],
             'support' => ['path' => '/support', 'label' => 'Support'],
         ];
+        if (SiteProfileService::referenceEnabled()) $pages['about nebo'] = $pages['about'];
+        if (isset($context['site']['pages']['campaigns'])) $pages['programs'] = ['path'=>'/#programs','label'=>'Programs'];
         foreach ($context['site']['pages'] ?? [] as $name => $path) {
             $pages[$name] ??= ['path' => $path, 'label' => ucfirst($name)];
         }

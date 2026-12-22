@@ -1,19 +1,11 @@
 <?php
 $__campaignsEnabled = !empty($campaignsEnabled);
+$__blogEnabled = module_on('blog');
 $ownerChat = new \App\Services\AgentConversation('admin');
 ?>
 <div class="admin-card">
     <div class="agent-head">
-        <div>
-            <h2 class="agent-head__title">Enterprise Agent</h2>
-            <p class="agent-head__sub">
-                <?= !empty($shopEnabled)
-                    ? 'Ask about users, orders, revenue, top customers or products, or paste content to draft a blog post.'
-                    : ($__campaignsEnabled
-                        ? 'Review therapy requests, support enquiries, and clinic activity. Review drafts before saving changes.'
-                        : 'Ask about users, clinic activity, support enquiries, or paste content to draft a blog post.') ?>
-            </p>
-        </div>
+        <p class="agent-head__sub">Review activity using your site records.<?= $__blogEnabled ? ' Prepare articles as hidden drafts for review.' : '' ?></p>
         <div class="agent-head__meta">
             <span class="agent-chip <?= !empty($modelConfig['configured']) ? 'agent-chip--ok' : 'agent-chip--warn' ?>">
                 <?= !empty($modelConfig['configured']) ? 'Model configured' : 'No API key' ?>
@@ -33,26 +25,25 @@ $ownerChat = new \App\Services\AgentConversation('admin');
 <div class="agent-workspace">
 <div class="admin-card agent-shell">
     <div class="agent-conversation-tools">
-        <h3>Conversation</h3><a class="btn btn-outline btn-sm" href="/admin/agent-sessions">Saved sessions</a>
+        <h2>Conversation</h2>
+        <a class="btn btn-outline btn-sm" href="/admin/agent-sessions">Saved sessions</a>
         <button type="button" class="btn btn-outline btn-sm" id="agent-clear" hidden>New chat</button>
     </div>
-    <div id="agent-messages" class="agent-messages" role="log" aria-live="polite" aria-label="Conversation">
+    <div id="agent-messages" class="agent-messages" role="log" tabindex="0" aria-live="polite" aria-label="Conversation">
         <div class="agent-row agent-row--bot">
             <div class="agent-avatar agent-avatar--bot" aria-hidden="true">AI</div>
             <div class="agent-bubble agent-bubble--bot">
-                <?= !empty($shopEnabled)
-                    ? "Ask me about users, revenue, top customers or products — or give me content and I'll draft a blog post."
-                    : ($__campaignsEnabled
-                        ? "Ask me about users, clinic activity, campaigns or support enquiries — or give me content and I'll draft a blog post."
-                        : "Ask me about users, clinic activity or support enquiries — or give me content and I'll draft a blog post.") ?>
+                Ask about support enquiries<?= $__campaignsEnabled ? ', programme requests' : '' ?> or past appointments.
+                When records are available, expand the result or open its sources.
             </div>
         </div>
     </div>
 
-    <p class="crm-muted">Owner chat is saved privately with visible messages and observed tool activity. Do not enter passwords or sensitive clinical records.</p>
+    <p class="crm-muted">Messages and tool activity are saved privately. Leave out passwords and sensitive personal details.</p>
     <noscript><p>Enable JavaScript to use chat. The operations links below open the corresponding admin pages.</p></noscript>
     <div class="agent-composer-wrap" id="agent-composer-wrap" hidden>
-        <form data-conversation="<?= e($ownerChat->id()) ?>" data-has-turns="<?= $ownerChat->hasTurns() ? '1' : '0' ?>" id="agent-form" class="agent-composer" action="/admin/agent/ask" method="post">
+        <form data-blog="<?= (int)$__blogEnabled ?>" data-programmes="<?= (int)$__campaignsEnabled ?>"
+              data-conversation="<?= e($ownerChat->id()) ?>" data-has-turns="<?= $ownerChat->hasTurns() ? '1' : '0' ?>" id="agent-form" class="agent-composer" action="/admin/agent/ask" method="post">
             <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
             <label for="agent-input">Message</label>
             <textarea id="agent-input" name="message" rows="1" maxlength="8000" required
@@ -66,25 +57,26 @@ $ownerChat = new \App\Services\AgentConversation('admin');
             </div>
         </form>
         <p class="agent-hint" id="agent-hint">
-            Type <code>@</code> to find a page or image. Shift+Enter starts a new line. Save draft forms before leaving this page.
+            Type <code>@</code> to attach a page or image. Shift+Enter starts a new line.<?= $__blogEnabled ? ' Save drafts before leaving.' : '' ?>
         </p>
-        <p class="agent-composer__status" id="agent-composer-status" role="status"></p>
+        <div class="agent-composer__feedback">
+            <p class="agent-composer__status" id="agent-composer-status" role="status"></p>
+            <button type="button" class="btn btn-sm btn-outline" id="agent-result-jump" aria-controls="agent-messages" hidden>Read latest reply</button>
+        </div>
     </div>
 
     <div class="agent-suggestion-group" id="agent-suggestion-group" hidden>
         <h4>Suggested prompts</h4>
         <div class="agent-suggestions" id="agent-suggestions">
-        <?php $__suggestions = !empty($shopEnabled)
-            ? ['Which products sell best?', 'What is the revenue this month?', '/create-blog benefits of gut health', '/add-product wellness guide']
-            : array_values(array_filter([
-                \App\Services\AgentToolRegistry::SUPPORT_INBOX_PROMPT,
-                $__campaignsEnabled ? 'Summarise current campaigns' : null,
-                '/create-blog benefits of gut health',
-            ])); ?>
-        <?php if ($__campaignsEnabled) array_unshift($__suggestions, \App\Services\AgentToolRegistry::THERAPY_SUMMARY_PROMPT); ?>
-        <?php $__suggestions[] = \App\Services\AgentToolRegistry::APPOINTMENTS_PROMPT; ?>
+        <?php $__suggestions = array_filter([
+            $__campaignsEnabled ? \App\Services\AgentToolRegistry::THERAPY_SUMMARY_PROMPT : null,
+            \App\Services\AgentToolRegistry::SUPPORT_INBOX_PROMPT,
+            \App\Services\AgentToolRegistry::APPOINTMENTS_PROMPT,
+            $__campaignsEnabled ? 'Summarise current campaigns' : null,
+            $__blogEnabled ? '/create-blog' : null,
+        ]); ?>
         <?php foreach ($__suggestions as $__s): ?>
-            <button type="button" class="agent-suggestion" data-q="<?= e($__s) ?>"><?= e($__s) ?></button>
+            <button type="button" class="agent-suggestion" data-q="<?= e($__s) ?>"><?= $__s === '/create-blog' ? 'Start an article draft' : e($__s) ?></button>
         <?php endforeach; ?>
         </div>
     </div>
@@ -179,8 +171,9 @@ $ownerChat = new \App\Services\AgentConversation('admin');
     </section>
     <nav class="admin-card agent-workspace__panel" aria-label="Operations links">
         <h3>Open a workflow</h3>
-        <?php if ($__campaignsEnabled): ?><a href="/admin/campaigns">Manage therapy products <span aria-hidden="true">↗</span></a><?php endif; ?>
-        <a href="/admin/contact-submissions">Review session requests and contacts <span aria-hidden="true">↗</span></a>
+        <?php if ($__campaignsEnabled): ?><a href="/admin/campaigns">Manage programmes <span aria-hidden="true">↗</span></a><?php endif; ?>
+        <a href="/admin/therapy">Review session requests <span aria-hidden="true">↗</span></a>
+        <a href="/admin/contact-submissions">Review contact enquiries <span aria-hidden="true">↗</span></a>
         <a href="/admin/support-tickets">Review support tickets <span aria-hidden="true">↗</span></a>
     </nav>
 </aside>

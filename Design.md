@@ -207,7 +207,7 @@ Shape should stay consistent within a component family -- don't mix `sm` and `lg
 - **Account:** use a persistent internal menu and one unframed content region. Orders, addresses, and installation are tasks, not promotional cards.
 
 - **Admin:** optimize for scanning and repeated action: compact sidebar, clear tables, consistent forms, explicit save state, and no marketing-style hero composition.
-- **Enterprise Agent:** place the conversation and task starters beside the operations rail on desktop. Stack the rail after the composer on phones. New chat clears the current conversation and restores starters. Report recorded runs, error rate and p95 duration over 24 hours. Links open existing admin workflows. Agent summaries distinguish requests from confirmed bookings and exclude identities and form answers.
+- **Enterprise Agent:** place the conversation and task starters beside the operations rail on desktop. Stack the rail after the composer on phones. New chat clears the current conversation and restores starters. Report recorded runs, error rate and p95 duration over 24 hours. Links open existing admin workflows. Agent summaries distinguish requests from confirmed bookings and exclude identities and form answers. Keep the start of each answer visible when tall record cards arrive. Preserve typing focus and provide a keyboard jump to the reply. Owners can collapse retrieved records, follow approved sources, and return to a saved text answer without replaying stale cards.
 - **Admin platform guidance:** describe the product-led public journey consistently. Historical service records may remain owner-accessible, but integration help must not advertise retired public booking, text sessions, or direct calls.
 - **Admin form sizing:** use zero-minimum grid tracks and shrinkable labels/controls. Long integration endpoints or credentials must stay within the field, never widen the page. Check 375px with populated fields without exposing their values in screenshots or reports.
 - **Admin product preview:** render saved images and structured content through the existing product-detail layout. Clearly label the view as an admin-only preview, disable purchase controls, and provide Back to products. Hidden products remain absent from public listings and ordinary URLs; previews are uncached and not indexed.
@@ -523,3 +523,14 @@ Link only to enabled editors and keep confirmation beside the action.
 Media selection stays visible for bundled and referenced images. Use a
 protected label and explain why deletion is unavailable. Keep link copying
 independent of confirmed deletion. The archive is the recovery path.
+
+## Support page and conversation
+
+Keep the team contact link usable without JavaScript. Show chat launchers
+only after their dependencies load. Use a short heading and grouped topic
+links, with a single column on narrow screens. The conversation distinguishes
+the visitor, assistant, application actions and failures. Give retrieved
+records a readable surface with wrapping sources. Keep save consent beside
+the sharing explanation and show the recorded archive result separately
+from ticket delivery. Enter adds a line. Control or Command with Enter sends
+the question. Escape returns focus to the launcher.

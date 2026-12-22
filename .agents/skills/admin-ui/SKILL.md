@@ -17,18 +17,20 @@ description: Use when editing owner/admin pages, CRUD forms, media library, envi
 
 ## Admin Panel Agent
 
-The interface at `/admin/agent` sends a prompt plus a bounded site summary to the
-configured AI endpoint. Treat it as a read-only assistant unless controller code
-explicitly implements and authorizes a mutation. It does not currently edit blogs,
-run the CLI, or trigger deployments.
+The Enterprise Agent uses the authenticated owner session. It can prepare a new
+hidden article for the owner to review and save. It cannot publish the article,
+run the CLI or deploy changes.
 
 ### Implementation Pattern
 
-The admin-agent flow:
-1. `GET /admin/agent` calls `AdminController::agent()` and renders the page.
-2. `POST /admin/agent/ask` calls `AdminController::agentAsk()`, which obtains an aggregate summary from `AgentContextService`.
-3. `SecretService` supplies `agent_api_key`, `agent_model`, and `api_endpoint`.
-4. The controller returns JSON; JavaScript in `views/admin/agent.php` renders the response.
+1. `AdminController::agent()` serves `GET /admin/agent` and the permitted starters.
+2. `POST /admin/agent/ask` verifies authorization and CSRF. `AgentToolRegistry`
+   supplies scoped tools. Only genuine retrieval can supply record cards.
+3. `assets/admin-agent.js` renders the reply and approved sources. The shared
+   `assets/a2ui-readonly.js` validates literal snapshots before rendering.
+4. Exercise long results, keyboard focus, source links, disabled modules, retry,
+   New chat and history. Verify that malformed cards preserve the ordinary
+   answer. Run `tests/browser/a2ui-readonly.cjs` in an approved browser fixture.
 
 ### Agent Permissions
 

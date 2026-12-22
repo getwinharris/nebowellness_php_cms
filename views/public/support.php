@@ -1,16 +1,16 @@
 <section class="section support-page">
     <div class="container">
-        <div class="support-page__intro">
-            <span class="eyebrow serif-accent">Support</span>
+        <header class="support-page__intro">
+            <span class="eyebrow"><?= e($__profile['name']) ?> support</span>
             <h1 class="section__title">How can we help?</h1>
-            <p class="lede">Find service information and ways to reach <?= e($__profile['name']) ?>.</p>
+            <p class="lede">Ask the automated assistant a question, or send a message directly to our team.</p>
             <div class="support-page__actions">
-                <button class="btn btn-primary" type="button" id="support-page-launch" aria-controls="support-panel" aria-expanded="false" hidden>Chat with <?= e($__profile['short_name']) ?> Support</button>
-                <a href="/contact#contact-form" class="btn btn-outline">Contact us</a>
+                <button class="btn btn-primary" type="button" id="support-page-launch" aria-controls="support-panel" aria-expanded="false" hidden>Open chat</button>
+                <a href="/contact#contact-form" class="btn btn-outline">Contact the team</a>
             </div>
-        </div>
+        </header>
 
-        <div class="support-grid">
+        <nav class="support-grid" aria-label="Support topics">
             <?php if (!empty($supportNav)): ?>
                 <?php foreach ($supportNav as $section): ?>
                 <article class="support-card">
@@ -18,7 +18,7 @@
                     <ul>
                         <?php foreach ($section['links'] ?? [] as $link): ?>
                         <li>
-                            <a href="<?= e($link['path'] ?? '#') ?>"><?= e($link['label'] ?? $link['path'] ?? '') ?> <span aria-hidden="true">↗</span></a>
+                            <a href="<?= e($link['path'] ?? '#') ?>"><?= e($link['label'] ?? $link['path'] ?? '') ?> <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.5" fill="none"/></svg></a>
                         </li>
                         <?php endforeach; ?>
                     </ul>
@@ -46,6 +46,6 @@
                 </ul>
             </article>
             <?php endif; ?>
-        </div>
+        </nav>
     </div>
 </section>
