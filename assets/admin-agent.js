@@ -41,6 +41,35 @@
     document.addEventListener('focusin', event => {
         if (palette.open && !palette.contains(event.target)) closePalette();
     });
+    const directory = document.getElementById('agent-directory');
+    const browse = document.getElementById('agent-directory-toggle');
+    const published = window.ChatDirectory?.(directory, () => { directory.scrollTop = 0; });
+    function showDirectory(open, focus = false) {
+        if (!published) return;
+        if (open) {
+            closePalette();
+            closeMentions();
+            directory.scrollTop = 0;
+        } else published.reset();
+        directory.hidden = !open;
+        browse.setAttribute('aria-expanded', String(open));
+        if (open) published.focus();
+        else {
+            if (deferredReveal && latestReply?.isConnected) revealReply(latestReply);
+            deferredReveal = false;
+            if (focus) browse.focus();
+        }
+    }
+    if (published) {
+        browse.hidden = false;
+        browse.addEventListener('click', () => showDirectory(directory.hidden));
+        document.getElementById('agent-directory-close').addEventListener('click', () => showDirectory(false,true));
+        shell.addEventListener('keydown', event => {
+            if (event.key !== 'Escape' || event.defaultPrevented || directory.hidden || palette.open) return;
+            event.preventDefault();
+            showDirectory(false,true);
+        });
+    }
     function showConversation(active) {
         closePalette();
         welcome.hidden = active;
@@ -77,6 +106,7 @@
         }
         resultJump.hidden = true;
         latestReply = null;
+        showDirectory(false);
         messages.replaceChildren();
         showConversation(false);
         input.value = '';
@@ -187,15 +217,21 @@
 
     // Keep long replies readable from the top without taking focus away from the composer.
     const resultJump = document.getElementById('agent-result-jump');
-    let latestReply;
+    let latestReply, deferredReveal = false;
     function revealReply(bubble) {
         latestReply = bubble;
         bubble.tabIndex = -1;
         resultJump.hidden = false;
+        // Only reposition a hidden transcript for a newly arrived answer, not a normal round trip.
+        if (directory && !directory.hidden) {
+            deferredReveal = true;
+            return;
+        }
         messages.scrollTop += bubble.parentElement.getBoundingClientRect().top - messages.getBoundingClientRect().top - 4;
     }
     resultJump.addEventListener('click', () => {
         if (!latestReply?.isConnected) return;
+        showDirectory(false);
         revealReply(latestReply);
         latestReply.focus({preventScroll: true});
         latestReply.scrollIntoView({block: 'start'});
@@ -410,6 +446,7 @@
         const msg = retryMessage ?? input.value.trim();
         if (!msg || submit.disabled) return false;
 
+        showDirectory(false);
         showConversation(true);
         if (retryMessage === null) {
             addRow('user', escapeHtml(msg).replace(/\n/g, '<br>'));

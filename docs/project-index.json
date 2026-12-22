@@ -6,7 +6,7 @@
         "routes": 128,
         "controllers": 14,
         "services": 78,
-        "views": 71,
+        "views": 72,
         "collections": 27
     },
     "routes": [
@@ -1736,6 +1736,7 @@
         "partials/campaign-enquiry",
         "partials/campaign-overview",
         "partials/care-icon",
+        "partials/chat-directory",
         "partials/cms-dynamic-section",
         "partials/cms-page-document",
         "partials/cms-text-section",

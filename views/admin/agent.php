@@ -65,6 +65,7 @@ $__suggestions = [
             </div>
         </div>
     </div>
+    <?php $directoryOwner=true; $directoryProgrammes=$__campaignsEnabled; require app_path('views/partials/chat-directory.php'); ?>
     <div id="agent-messages" class="agent-messages" role="log" tabindex="0" aria-live="polite" aria-label="Conversation" hidden></div>
     <noscript><p>Enable JavaScript to chat, or use the workflow links below.</p></noscript>
     <div class="agent-composer-wrap" id="agent-composer-wrap" hidden>
@@ -91,12 +92,12 @@ $__suggestions = [
                         </div>
                     </div>
                 </details>
-                <span class="agent-context"><?php $__icon('records') ?><span><?= e(trim((string)($__profile['short_name'] ?? '')) ?: 'Site records') ?></span></span>
+                <button type="button" id="agent-directory-toggle" hidden aria-expanded="false" aria-controls="agent-directory"><?php $__icon('records') ?> Public directory</button>
                 <button type="submit" class="agent-send" id="agent-submit" aria-label="Send message" title="Send message"><?php $__icon('send') ?></button>
             </div>
         </form>
         <p class="agent-composer__status" id="agent-composer-status" role="status"></p>
-        <p class="sr-only" id="agent-hint">Use + for tools or type @ to attach a page or image. Shift+Enter starts a new line.<?= $__blogEnabled ? ' Save drafts before leaving.' : '' ?></p>
+        <p class="sr-only" id="agent-hint">Browse published information without AI in Public directory. Use + for tools or type @ to attach a page or image. Shift+Enter starts a new line.<?= $__blogEnabled ? ' Save drafts before leaving.' : '' ?></p>
     </div>
     <p id="agent-privacy">Messages and tool activity are saved privately. Leave out passwords and personal details.</p>
     <?php // Uploads here land in the media library, the same as every other admin upload. ?>
@@ -210,4 +211,5 @@ $__suggestions = [
 
 <script src="/assets/agent-conversation.js?v=<?= filemtime(__DIR__ . '/../../assets/agent-conversation.js') ?>" defer></script>
 <script src="/assets/a2ui-readonly.js?v=<?= filemtime(app_path('assets/a2ui-readonly.js')) ?>" defer></script>
+<script src="/assets/chat-directory.js?v=<?= filemtime(app_path('assets/chat-directory.js')) ?>" defer></script>
 <script src="/assets/admin-agent.js?v=<?= filemtime(__DIR__ . '/../../assets/admin-agent.js') ?>" defer></script>

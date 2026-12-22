@@ -40,6 +40,8 @@ run the CLI or deploy changes.
    screens with long replies, and a provider failure with a working path to
    the relevant module. Test the real provider separately from fixture replies.
 
+6. Exercise the owner’s Public directory with `node tests/browser/chat-tools.cjs`. Keep the composer and its pending draft intact, restore focus on Escape and show the previous transcript on return. Direct reads use only the anonymous public handlers, even while signed in. The owner page must never register browser tools or expose unapproved record links.
+
 ### Agent Permissions
 
 Keep context aggregate, allowlisted and purpose-specific. Do not expose passwords, secrets,
