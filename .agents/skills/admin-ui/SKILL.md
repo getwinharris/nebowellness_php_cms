@@ -172,3 +172,8 @@ leave draft saving disabled. Run the isolated route scenario with
 `node tests/browser/cashfree-settings.cjs navigation` and check rejected
 writes, saved preview, confirmation, audit, discard and restore. Change an
 unrelated setting between load and publish to verify the revision guard.
+
+For contact changes, check the saved Support choice by value after a
+reorder. Test unlisted, removed and disabled numbers, stale forms and
+native no-script saves with the isolated handoff browser scenario.
+Keep telephone and public WhatsApp visibility independent of Support.

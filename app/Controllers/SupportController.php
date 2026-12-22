@@ -11,6 +11,18 @@ final class SupportController extends BaseController {
 
     public function ask(): void {
         $this->isApiRequest = true;
+        if (($_POST['intent']??null)==='handoff') {
+            // Resolve again on the explicit click. No model, conversation, archive or ticket operation.
+            header('Cache-Control: private, no-store');
+            $this->validateCsrf();
+            $this->checkRateLimit('support-handoff', 20, 60);
+            if (!is_string($_POST['topic']??null) || array_diff(array_keys($_POST),['intent','topic','_csrf']) || $_FILES) {
+                $this->jsonResponse(['error'=>'Choose a Support topic.'],422);
+            }
+            $url=(new \App\Services\ClinicContactService())->handoffUrl($_POST['topic']);
+            if ($url===null) $this->jsonResponse(['error'=>'WhatsApp is unavailable. Contact our team instead.'],409);
+            $this->jsonResponse(['url'=>$url]);
+        }
         $message = is_string($_POST['message'] ?? null) ? trim($_POST['message']) : '';
         $chat = new AgentConversation('support');
         $isTicket = ($_POST['intent'] ?? '') === 'ticket';

@@ -126,3 +126,18 @@ tool evidence. Concrete email and international phone claims are checked
 against the observed public values. A2UI projects a literal-only contact
 card from the same fresh result; no writes or profile editor actions are
 exposed. See [the contract](research/rea/contracts/published-site-identity.md).
+
+## Support contact handoff
+
+Support handles a direct request to speak to a person as an application
+action. It may offer the same control when inference is unavailable.
+A contact action contains only an approved topic identifier and a fixed
+label. A restored URL cannot select the destination. The browser offers
+a private preview using the active page configuration. It checks the
+current destination again on an explicit click using the existing
+`POST /support/ask` handler with `intent=handoff`, a topic and CSRF token.
+The handler validates the topic, checks the current public number and
+returns a no-store result without invoking the model or creating a ticket.
+Only a matching URL may open, with no referrer. The visitor sends the
+message in WhatsApp. The owner can turn this off in
+[Public contact channels](admin-guide.md#choose-a-whatsapp-number-for-support).

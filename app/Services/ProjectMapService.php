@@ -90,7 +90,7 @@ final class ProjectMapService {
             ['method'=>'GET','path'=>'/admin/appointments','name'=>'admin.appointments','page'=>'admin/list','controller'=>'AdminController@appointments','services'=>['AppointmentService']],
             ['method'=>'GET','path'=>'/admin/consultation-analytics','name'=>'admin.consultation-analytics','page'=>'admin/consultation-analytics','controller'=>'AdminController@consultationAnalytics','services'=>['ConsultationService']],
             ['method'=>'GET','path'=>'/admin/campaigns','name'=>'admin.campaigns','page'=>'admin/resource','controller'=>'AdminController@campaigns','services'=>['ResourceService','SchemaService']],
-            ['method'=>'GET','path'=>'/admin/settings','name'=>'admin.settings','page'=>'admin/settings','controller'=>'AdminController@settings','services'=>['SettingsService','ConsultationFeeService']],
+            ['method'=>'GET','path'=>'/admin/settings','name'=>'admin.settings','page'=>'admin/settings','controller'=>'AdminController@settings','services'=>['SettingsService','ClinicContactService','ConsultationFeeService']],
             ['method'=>'POST','path'=>'/admin/settings/save','name'=>'admin.settings.save','page'=>'admin/settings','controller'=>'AdminController@saveSettings','services'=>['ConsultationFeeService','ClinicContactService','SettingsService','AuditLogService']],
             ['method'=>'POST','path'=>'/admin/settings/admin-credentials','name'=>'admin.settings.admin-credentials','page'=>'admin/settings','controller'=>'AdminController@saveAdminCredentials','services'=>['EnvService','AuditLogService']],
             ['method'=>'GET','path'=>'/admin/pagespeed','name'=>'admin.pagespeed','page'=>'admin/pagespeed','controller'=>'AdminController@pageSpeed','services'=>['SecretService']],
@@ -128,7 +128,7 @@ final class ProjectMapService {
             ['method'=>'POST','path'=>'/admin/integrations/save','name'=>'admin.integrations.save','page'=>'admin/integrations','controller'=>'AdminController@saveIntegrations','services'=>['CashfreeSettings','SecretService','AuditLogService']],
             ['method'=>'POST','path'=>'/consultation/initiate','name'=>'consultation.initiate','page'=>'public/contact','controller'=>'ConsultationController@initiate','services'=>['AuthService']],
             ['method'=>'GET','path'=>'/support','name'=>'support.page','page'=>'public/support','controller'=>'SupportController@page','services'=>['SeoService']],
-            ['method'=>'POST','path'=>'/support/ask','name'=>'support.ask','page'=>'public/support','controller'=>'SupportController@ask','services'=>['AgentSessionService','PrivateAgentJournalStore','ConsultationFeeService','ClinicKnowledgeService','ClinicContactService','AgentConversation','SupportBotService','AgentToolRegistry','NativeAbilityRegistry','SiteProfileService','A2uiCatalogService','AbilitySchema','AgentContextService','SupportTicketService','AuditLogService','AgentRunTrace','AiClient','AiModelRouter','AiReplyCleaner']],
+            ['method'=>'POST','path'=>'/support/ask','name'=>'support.ask','page'=>'public/support','controller'=>'SupportController@ask','services'=>['SettingsService','RateLimiter','AgentSessionService','PrivateAgentJournalStore','ConsultationFeeService','ClinicKnowledgeService','ClinicContactService','AgentConversation','SupportBotService','AgentToolRegistry','NativeAbilityRegistry','SiteProfileService','A2uiCatalogService','AbilitySchema','AgentContextService','SupportTicketService','AuditLogService','AgentRunTrace','AiClient','AiModelRouter','AiReplyCleaner']],
 
             ['method'=>'GET','path'=>'/docs','name'=>'docs.index','page'=>'public/blog','controller'=>'PublicController@docs','services'=>[]],
             ['method'=>'GET','path'=>'/help/{slug}','name'=>'help.show','page'=>'public/blog-post','controller'=>'PublicController@doc','services'=>[]],
@@ -467,6 +467,7 @@ final class ProjectMapService {
         $lines[] = '  ' . self::controllerId('AdminController') . ' -. previews .-> ' . self::viewId('partials/campaign-overview');
         $lines[] = '  ' . self::viewId('admin/site-profile') . ' -. includes .-> ' . self::viewId('admin/_site-navigation');
         $lines[] = '  ' . self::viewId('layouts/app') . ' -. includes .-> ' . self::viewId('partials/site-navigation');
+        $lines[] = '  ' . self::viewId('layouts/app') . ' -. support contact .-> ' . self::serviceId('ClinicContactService');
         $lines[] = '  ' . self::viewId('layouts/app') . ' -. published .-> ' . self::serviceId('SiteNavigationService');
         $lines[] = '  ' . self::viewId('public/campaign') . ' -. includes .-> ' . self::viewId('partials/campaign-overview');
         $lines[] = '  ' . self::viewId('partials/campaign-overview') . ' -. includes .-> ' . self::viewId('partials/cms-text-section');

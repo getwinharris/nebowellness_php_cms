@@ -3412,6 +3412,21 @@
         "cms-11"
       ],
       "summary": "Extend the owner Site profile with independent revision-guarded menu drafts, confirmed publication and restore. Project only available typed targets into the public drawer and footer. Cover CSRF, visibility, stale edits, keyboard access and native fallback through tests/browser/site-navigation.cjs and tests/run.php. No stored menu is required for existing installations."
+    },
+    {
+      "id": "128-support-contact-review",
+      "date": "2026-12-22",
+      "issues": [
+        128,
+        134
+      ],
+      "components": [
+        "cms-07",
+        "a2ui-01",
+        "a2ui-05",
+        "a2ui-06"
+      ],
+      "summary": "Give the owner a Support-specific contact choice. Validate the approved topic and destination on explicit continuation, with a local review and a contact fallback. Test real loopback settings, permission and click checks in tests/browser/support-contacts.cjs and intercepted browser navigation in tests/browser/support-handoff.cjs. Native chat actions do not add model function RPC or confirm message delivery."
     }
   ]
 }

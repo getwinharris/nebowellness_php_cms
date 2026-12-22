@@ -214,7 +214,10 @@ if ($__flash):
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/></svg>
     <span class="sr-only">Support</span>
 </button>
-<?php $supportChat = new \App\Services\AgentConversation('support'); ?>
+<?php
+$supportChat = new \App\Services\AgentConversation('support');
+$__handoff = (new \App\Services\ClinicContactService())->supportHandoff();
+?>
 <section class="support-panel" id="support-panel" data-conversation="<?= e($supportChat->id()) ?>" data-has-turns="<?= $supportChat->hasTurns() ? '1' : '0' ?>" aria-labelledby="support-title" data-support-key="nebo-support-chat-<?= !empty($_SESSION['user']['email']) ? hash('sha256', strtolower((string)$_SESSION['user']['email'])) : 'guest' ?>" hidden>
     <div class="support-panel__head">
         <div class="support-panel__identity">
@@ -265,7 +268,9 @@ if ($__flash):
         <small id="support-archive-hint" class="support-archive-hint">Saving<?= !empty($_SESSION['user']['email']) ? ' or sending a ticket' : '' ?> shares this chat and tool activity with our team. <a href="/privacy#support-privacy">Privacy</a>.</small>
         <div class="support-panel__links">
             <a href="/contact#contact-form">Contact us</a>
-            <?php if ($__clinicChannels['whatsapp']): ?><a href="<?= e(\App\Services\ClinicContactService::whatsappUrl($__clinicChannels['whatsapp'][0])) ?>">WhatsApp</a><?php endif; ?>
+            <?php if ($__handoff): ?>
+                <button type="button" id="support-whatsapp-toggle" aria-expanded="false" aria-controls="support-whatsapp-review">WhatsApp</button>
+            <?php endif; ?>
             <?php if (!empty($_SESSION['user']['email'])): ?>
                 <button class="support-panel__handoff" type="submit" value="ticket" aria-describedby="support-archive-hint" title="Share this conversation and request with our team">Send to team</button>
             <?php else: ?>
@@ -273,6 +278,26 @@ if ($__flash):
             <?php endif; ?>
         </div>
     </form>
+    <?php if ($__handoff): ?>
+    <section id="support-whatsapp-review" aria-labelledby="support-whatsapp-title" data-destination="<?= e($__handoff['url']) ?>" hidden>
+        <h3 id="support-whatsapp-title">Review your WhatsApp message</h3>
+        <label for="support-whatsapp-topic">Choose a topic</label>
+        <select id="support-whatsapp-topic" aria-describedby="support-whatsapp-message support-whatsapp-privacy">
+            <?php foreach (['general'=>'General question', 'fees'=>'Fees and payment', 'consultation'=>'Consultation', 'programmes'=>'Programmes', 'support'=>'Support request'] as $topic => $label): ?>
+                <?php if (isset($__handoff['topics'][$topic])): ?>
+                    <option value="<?= e($topic) ?>" data-message="<?= e($__handoff['topics'][$topic]) ?>"><?= e($label) ?></option>
+                <?php endif; ?>
+            <?php endforeach; ?>
+        </select>
+        <p id="support-whatsapp-message" aria-live="polite"></p>
+        <p id="support-whatsapp-privacy">Only this draft opens in WhatsApp. Your chat stays here. You can edit the message there before sending. Leave out private details.</p>
+        <p id="support-whatsapp-error" role="alert" hidden>We couldn’t confirm the WhatsApp destination. Reload this page or <a href="/contact#contact-form">contact our team</a>.</p>
+        <div class="support-whatsapp-actions">
+            <button type="button" id="support-whatsapp-open" class="btn btn-primary">Open WhatsApp</button>
+            <button type="button" id="support-whatsapp-cancel" class="btn btn-outline">Cancel</button>
+        </div>
+    </section>
+    <?php endif; ?>
 </section>
 <?php endif; ?>
 

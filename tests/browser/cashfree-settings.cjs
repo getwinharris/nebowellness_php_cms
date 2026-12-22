@@ -1,6 +1,7 @@
 /* From the repository root:
  * node tests/browser/cashfree-settings.cjs
  * node tests/browser/cashfree-settings.cjs navigation  (isolated menu tests only)
+ * node tests/browser/cashfree-settings.cjs handoff  (Support contact settings only)
  * All data, sessions and the private Cashfree key are disposable. No user environment
  * secrets are forwarded. PHP's HTTP transport is locked to the loopback DB fixture.
  */
@@ -27,7 +28,7 @@ if(preg_match('~^/assets/[a-zA-Z0-9_./-]+[.](css|js|woff2|svg|png|webp|jpg)$~D',
     if (!is_file(__DIR__.$path)) { http_response_code(404);exit; }
     return false;
 }
-if (!preg_match('~^/(admin/site-profile(?:/save)?|contact|admin/campaigns|admin/campaign_pages/save|admin/integrations(?:/save)?|campaigns/(?:demo|details)-[0-9]+|login)$~D',$path)) {http_response_code(404);exit;}
+if (!preg_match('~^/(admin/settings(?:/save)?|admin/site-profile(?:/save)?|contact|support/ask|admin/campaigns|admin/campaign_pages/save|admin/integrations(?:/save)?|campaigns/(?:demo|details)-[0-9]+|login)$~D',$path)) {http_response_code(404);exit;}
 if (getenv('BAPX_DB_MODE')!=='remote'||!preg_match('~^http://localhost:[0-9]+/remotedb$~D',getenv('BAPX_REMOTE_DB_URL'))) exit;
 function curl_exec($handle) {
     $url=curl_getinfo($handle,CURLINFO_EFFECTIVE_URL);
@@ -73,9 +74,9 @@ function store(req,res) {
  if(body.action==='collection_status'&&body.collection==='cms_pages')return ok({present:true});
  writes++;
  const c=body.collection,r=body.record;
- if(!schema.has(c)||!(mode==='navigation'?['settings','audit_events']:['secrets','audit_events','campaign_pages']).includes(c)||body.action!=='upsert'||typeof r?.id!=='string')return reject();
+ if(!schema.has(c)||!(['navigation','handoff'].includes(mode)?['settings','audit_events']:['secrets','audit_events','campaign_pages']).includes(c)||body.action!=='upsert'||typeof r?.id!=='string')return reject();
  const old=db[c]?.[r.id];
- if(c==='settings'&&(r.id!=='app_settings'||!r.site_navigation))return reject();
+ if(c==='settings'&&(r.id!=='app_settings'||(mode==='handoff'?typeof r.support_whatsapp!=='string':!r.site_navigation)))return reject();
  if(['settings','secrets'].includes(c)&&body.expected_revision===undefined)return reject();
  if(body.expected_revision!==undefined) {
   const firstCreate=c==='secrets'&&r.id==='app_secrets'&&body.expected_revision==='absent'&&!old;
@@ -122,9 +123,11 @@ async function viewport(width){
  const pair=async (env,page=p)=>{for(const [i,key] of ['app_id','secret_key'].entries())await page.fill('[name=cashfree_'+env+'_'+key+']',material[env][i]);};
  const revision=page=>page.inputValue('[name=cashfree_revision]');
  const modeSelect=p.locator('[name=cashfree_mode]');
- stage=width+' anonymous gate';await go(p,ints);assert.equal(new URL(p.url()).pathname,'/login');
+ stage=width+' anonymous gate';await go(p,mode==='handoff'?'/admin/settings':ints);assert.equal(new URL(p.url()).pathname,'/login');
  await ctx.addCookies([{name:'owner_fixture',value:owner,url:base}]);
- if(mode==='navigation'){
+ if(mode==='handoff'){
+  await require('./support-contacts.cjs')({browser,p,base,owner,width,go,dim,db,errors,writes:()=>writes,stage:label=>{stage=width+' '+label;}});
+ }else if(mode==='navigation'){
   await require('./site-navigation.cjs')({browser,ctx,p,base,width,go,dim,db,errors,writes:()=>writes,stage:label=>{stage=width+' '+label;}});
  }else if(mode!=='campaign'){
  stage=width+' Cashfree default';await go(p,ints);await cashInputs(p);await dim(p);assert.equal(await revision(p),'new');assert.equal(await modeSelect.inputValue(),'test');
@@ -152,7 +155,7 @@ async function viewport(width){
  await p.reload();assert.equal(await revision(p),latest);
  console.log(width,'PASS write-only credentials, invalid pair/origin, explicit activation, sandbox restore, stale saves, blocked probe, missing key');
  }
- if(mode!=='cash'&&mode!=='navigation'){
+ if(!['cash','navigation','handoff'].includes(mode)){
  stage=width+' campaign default';await go(p,campaigns);await dim(p);
  let slug='demo-'+width;
  const edit=page=>page.locator('tr').filter({hasText:slug}).locator('.edit-item').click();
@@ -244,7 +247,7 @@ async function viewport(width){
  try{
   await start();for(const width of [375,390,1440])await viewport(width);
   assert.equal(unexpected,0,'unhandled remoteDB calls');
-  if(mode==='navigation')assert.ok(!fs.existsSync(path.join(tmp,'blocked')),'unexpected external operation requested');
+  if(['navigation','handoff'].includes(mode))assert.ok(!fs.existsSync(path.join(tmp,'blocked')),'unexpected external operation requested');
   else if(mode!=='campaign'){assert.ok(revisionWrites>=6);assert.equal(fs.readFileSync(path.join(tmp,'blocked'),'utf8'),'probe\n'.repeat(3),'unexpected external operation requested');}
   safe(logs);assert.ok(!/PHP (Warning|Fatal|Parse error)|\[unhandled\]/.test(logs),'PHP warning or error');
   console.log('PASS isolated real Router, no PHP/JS errors, no external provider request completed');

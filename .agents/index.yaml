@@ -43,7 +43,7 @@ query_examples:
   - "rg -n '<term>' docs/project-index.json .agents/map.mmd .agents/index.yaml"
 summary:
   concepts: 382
-  relationships: 346
+  relationships: 348
   by_type:
     blog: 5
     controller: 14
@@ -1769,6 +1769,7 @@ concepts:
     controller: "AdminController@settings"
     services:
       - "SettingsService"
+      - "ClinicContactService"
       - "ConsultationFeeService"
       - "AuthService"
     view: "admin/settings"
@@ -3281,6 +3282,8 @@ concepts:
     path: "/support/ask"
     controller: "SupportController@ask"
     services:
+      - "SettingsService"
+      - "RateLimiter"
       - "AgentSessionService"
       - "PrivateAgentJournalStore"
       - "ConsultationFeeService"
@@ -4807,7 +4810,13 @@ relationships:
     to: "service:PrivateAgentJournalStore"
     relation: "uses"
   - from: "controller:SupportController"
+    to: "service:RateLimiter"
+    relation: "uses"
+  - from: "controller:SupportController"
     to: "service:SeoService"
+    relation: "uses"
+  - from: "controller:SupportController"
+    to: "service:SettingsService"
     relation: "uses"
   - from: "controller:SupportController"
     to: "service:SiteProfileService"
