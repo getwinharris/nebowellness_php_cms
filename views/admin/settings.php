@@ -25,17 +25,41 @@
     </form>
 </div>
 <?php $__settingsModules = (new \App\Services\SettingsService())->modules(); ?>
-<div class="admin-card">
-    <h2>Public contact channels</h2>
-    <p>Enter confirmed clinic telephone and WhatsApp numbers separately, one international number per line. The first WhatsApp number is used for the assistant’s optional handoff. Leave a channel blank to hide it.</p>
+<?php
+$contactNumbers = \App\Services\ClinicContactService::channelsFromSettings($settings);
+$supportNumber = \App\Services\ClinicContactService::supportNumber($settings);
+$invalidHandoff = array_key_exists('support_whatsapp', $settings) && $settings['support_whatsapp'] !== '' && $supportNumber === '';
+?>
+<section class="admin-card" id="contact-channels" aria-labelledby="contact-channels-title">
+    <h2 id="contact-channels-title">Public contact channels</h2>
+    <p id="channel-instructions">Enter up to four confirmed numbers per channel, one per line. Include + and the country code. Leave a channel blank to hide it.</p>
     <form class="admin-form" method="post" action="/admin/settings/save">
         <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
         <input type="hidden" name="contact_revision" value="<?= e(\App\Services\ResourceService::revision($settings)) ?>">
-        <label for="clinic-phones">Telephone numbers</label><textarea id="clinic-phones" name="clinic_phones" rows="3"><?= e(implode("\n",is_array($settings['clinic_phones']??null)?$settings['clinic_phones']:[])) ?></textarea>
-        <label for="clinic-whatsapp">WhatsApp numbers</label><textarea id="clinic-whatsapp" name="clinic_whatsapp" rows="3"><?= e(implode("\n",is_array($settings['clinic_whatsapp']??null)?$settings['clinic_whatsapp']:[])) ?></textarea>
+        <div class="admin-form__row">
+            <label for="clinic-phones">Telephone numbers
+                <textarea id="clinic-phones" name="clinic_phones" rows="3" aria-describedby="channel-instructions"><?= e(implode("\n", $contactNumbers['phones'])) ?></textarea>
+            </label>
+            <label for="clinic-whatsapp">WhatsApp numbers
+                <textarea id="clinic-whatsapp" name="clinic_whatsapp" rows="3" aria-describedby="channel-instructions"><?= e(implode("\n", $contactNumbers['whatsapp'])) ?></textarea>
+            </label>
+        </div>
+        <div>
+            <label for="support-whatsapp">WhatsApp for Support</label>
+            <select id="support-whatsapp" name="support_whatsapp" aria-describedby="support-whatsapp-hint support-whatsapp-status">
+                <option value=""<?= $supportNumber === '' ? ' selected' : '' ?>>Off</option>
+                <?php foreach (array_unique($contactNumbers['whatsapp']) as $number): ?>
+                    <option value="<?= e($number) ?>"<?= $number === $supportNumber ? ' selected' : '' ?>><?= e($number) ?></option>
+                <?php endforeach; ?>
+            </select>
+            <p id="support-whatsapp-hint">Choose where visitors can continue a support chat. Turning this off keeps your public WhatsApp links available.</p>
+            <p id="support-whatsapp-status" role="status"><?= $invalidHandoff ? 'The saved number is unavailable. Support handoff is off until you choose a listed number.' : '' ?></p>
+            <noscript>To use a new number, choose Off and save your updated list. Then choose the number and save again.</noscript>
+        </div>
         <button class="btn btn-primary" type="submit">Save contact channels</button>
     </form>
-</div>
+</section>
+<script src="/assets/admin-contact-channels.js?v=<?= filemtime(app_path('assets/admin-contact-channels.js')) ?>" defer></script>
 <?php
 try { $feeCatalogue=\App\Services\ConsultationFeeService::fromSettings($settings,false); }
 catch (\Throwable) { $feeCatalogue=null; }

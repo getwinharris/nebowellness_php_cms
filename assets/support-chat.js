@@ -184,10 +184,113 @@
         return line;
     }
 
+    // Only the current page configuration supplies the destination and draft.
+    // A saved or newly returned action can select an approved topic, nothing else.
+    const review = document.getElementById('support-whatsapp-review');
+    const toggleHandoff = document.getElementById('support-whatsapp-toggle');
+    const topic = document.getElementById('support-whatsapp-topic');
+    const draft = document.getElementById('support-whatsapp-message');
+    const openWhatsApp = document.getElementById('support-whatsapp-open');
+    const handoffError = document.getElementById('support-whatsapp-error');
+    const destination = review?.dataset.destination;
+    const topics = new Map();
+    let handoffSource = null;
+    let check = null;
+
+    function resetCheck() {
+        check?.abort();
+        check = null;
+        openWhatsApp.disabled = false;
+        openWhatsApp.textContent = 'Open WhatsApp';
+        handoffError.hidden = true;
+    }
+
+    function closeReview(focus = true) {
+        if (!handoffSource) return;
+        resetCheck();
+        review.hidden = true;
+        form.hidden = false;
+        handoffSource.setAttribute('aria-expanded', 'false');
+        if (focus) (handoffSource.isConnected ? handoffSource : toggleHandoff).focus();
+        handoffSource = null;
+    }
+
+    function reviewTopic(source, key) {
+        if (!topics.has(key)) return;
+        closeReview(false);
+        handoffSource = source;
+        source.setAttribute('aria-expanded', 'true');
+        topic.value = key;
+        draft.textContent = topics.get(key);
+        form.hidden = true;
+        review.hidden = false;
+        topic.focus();
+    }
+
+    if (review && /^https:\/\/wa\.me\/[1-9]\d{7,14}$/.test(destination)) {
+        for (const option of topic.options) topics.set(option.value, option.dataset.message);
+        toggleHandoff.addEventListener('click', () => reviewTopic(toggleHandoff, 'general'));
+        document.getElementById('support-whatsapp-cancel').addEventListener('click', () => closeReview());
+        topic.addEventListener('change', () => {
+            resetCheck();
+            draft.textContent = topics.get(topic.value) || '';
+        });
+        openWhatsApp.addEventListener('click', async () => {
+            const key = topic.value;
+            if (check || !topics.has(key)) return;
+            const active = new AbortController();
+            check = active;
+            const timer = setTimeout(() => active.abort(), 10000);
+            handoffError.hidden = true;
+            openWhatsApp.disabled = true;
+            openWhatsApp.textContent = 'Checking…';
+            try {
+                const response = await fetch('/support/ask', {
+                    method: 'POST', credentials: 'same-origin', cache: 'no-store', redirect: 'error',
+                    headers: { Accept: 'application/json' }, signal: active.signal,
+                    body: new URLSearchParams({ intent: 'handoff', topic: key, _csrf: form.elements._csrf.value }),
+                });
+                const result = await response.json();
+                if (check !== active || topic.value !== key) return;
+                const encoded = encodeURIComponent(topics.get(key)).replace(/[!'()*]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase());
+                const expected = destination + '?text=' + encoded;
+                if (!response.ok || result.url !== expected) throw Error();
+                const link = document.createElement('a');
+                link.href = expected;
+                link.rel = 'noreferrer noopener';
+                link.referrerPolicy = 'no-referrer';
+                link.click();
+            } catch {
+                if (check === active) handoffError.hidden = false;
+            } finally {
+                clearTimeout(timer);
+                if (check === active) {
+                    check = null;
+                    openWhatsApp.disabled = false;
+                    openWhatsApp.textContent = 'Open WhatsApp';
+                }
+            }
+        });
+    } else if (toggleHandoff) {
+        toggleHandoff.remove();
+    }
+
     function appendActions(turn, actions) {
         const links = document.createElement('div');
         links.className = 'support-actions';
         for (const action of actions) {
+            if (action.type === 'whatsapp') {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'btn btn-sm btn-outline support-action-btn support-whatsapp-action';
+                button.dataset.topic = action.topic;
+                button.textContent = 'Continue on WhatsApp';
+                button.setAttribute('aria-controls', review.id);
+                button.setAttribute('aria-expanded', 'false');
+                button.addEventListener('click', () => reviewTopic(button, action.topic));
+                links.append(button);
+                continue;
+            }
             const link = document.createElement('a');
             link.className = 'btn btn-sm btn-outline support-action-btn';
             link.href = action.path;
@@ -231,6 +334,7 @@
 
     function toggle(open, source = launcher) {
         if (open) returnFocus = source;
+        else closeReview(false);
         panel.hidden = !open;
         launcher.setAttribute('aria-expanded', String(open));
         pageLauncher?.setAttribute('aria-expanded', String(open));
@@ -243,9 +347,11 @@
     }
 
     function validActions(actions) {
-        return Array.isArray(actions)
-            ? actions.filter(action => typeof action?.label === 'string' && ((action.type === 'navigate' && isActionPath(action.path)) || (action.type === 'whatsapp' && typeof action.path === 'string' && /^https:\/\/wa\.me\/[1-9]\d{7,14}\?text=[^#]+$/.test(action.path))))
-            : [];
+        if (!Array.isArray(actions)) return [];
+        return actions.filter(action =>
+            (action?.type === 'navigate' && typeof action.label === 'string' && isActionPath(action.path)) ||
+            (action?.type === 'whatsapp' && topics.has(action.topic))
+        );
     }
 
     // Clear earlier browser transcripts, including those left behind by a signed-out account.
@@ -289,6 +395,7 @@
 
     clear.addEventListener('click', async () => {
         if (form.dataset.busy === 'true' || loading) return;
+        closeReview(false);
         form.dataset.busy = 'true';
         clear.disabled = true;
         try {
@@ -326,7 +433,8 @@
         if (event.isComposing || event.defaultPrevented) return;
         if (event.key === 'Escape') {
             event.preventDefault();
-            toggle(false);
+            if (handoffSource) closeReview();
+            else toggle(false);
         } else if (event.target === message && event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
             event.preventDefault();
             if (!event.repeat && form.dataset.busy !== 'true') form.requestSubmit();

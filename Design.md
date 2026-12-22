@@ -545,6 +545,15 @@ selected topic an expanded state, keep source links visible, and preserve
 drafts when switching topics. Only label a message Retry when the identical
 failed question can be resubmitted. Never replace a user edit with a starter.
 
+### Support contact review
+
+Keep the chat draft intact while reviewing a separate WhatsApp topic.
+Display the exact neutral message before leaving the site. Provide an
+explicit Open WhatsApp control, Cancel, keyboard focus return and a
+contact link if verification fails. In landscape, give the review priority
+over the transcript and preserve 44 px action targets. The public channel
+list remains available independently of the chat setting.
+
 ### Programme overview and FAQs
 
 The programme body stays full width. Optional text and FAQ rows follow in

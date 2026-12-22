@@ -72,3 +72,32 @@ claim this is a semantic validator for every identity or hours statement.
 Both agent routes use the same guard and are tested with a real disposable
 MariaDB record and correlated loopback provider responses, including the
 ordinary business-email wording that previously bypassed the gate.
+
+## Owner-selected Support contact (#128)
+
+Use rea-wp-interactivity-api for the PHP state and browser interaction
+boundary. Its wp-native-extra locator is
+`wp-includes/interactivity-api/class-wp-interactivity-api.php`. The native
+implementation uses data from ClinicContactService, event handlers in
+support-chat.js and the existing server route. No model callback, A2UI
+function RPC or external messaging permission is added.
+
+Keep the published contact list independent from the optional
+`settings.support_whatsapp` choice. Old sites without a choice use the
+first normalized public number. An empty or invalid choice disables
+escalation. An explicit choice must be in the normalized WhatsApp list.
+The existing owner, CSRF, revision and audit checks cover a single settings
+patch. An older form cannot silently select a replacement number.
+
+Only the server-owned topic vocabulary can produce a prefill. Do not
+derive URL text from customer input. An explicit user click revalidates
+the current number and topic through the rate-limited Support handler.
+Reject extra fields, redirects, unexpected or changed URLs, and disabled
+topics. Never send a message on the visitor's behalf. The action itself
+does not depend on a successful model call.
+
+Verify the PHP handler and owner form with
+`node tests/browser/cashfree-settings.cjs handoff` under the loopback store.
+Check the preview, restored actions, revocation, stale tabs, cancellation
+and intercepted no-referrer navigation with
+`node tests/browser/support-handoff.cjs`. Keep external traffic blocked.

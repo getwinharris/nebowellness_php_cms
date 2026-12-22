@@ -36,17 +36,48 @@ final class ClinicContactService {
         if (!preg_match('/^\+[1-9][0-9]{7,14}$/D',$number)) throw new \InvalidArgumentException('Invalid WhatsApp destination.');
         return 'https://wa.me/'.substr($number,1).($text!==''?'?text='.rawurlencode($text):'');
     }
-    public function handoff(string $question): ?array {
-        $number=$this->channels()['whatsapp'][0]??'';
+    /** Only fixed, neutral messages can cross the boundary to WhatsApp. */
+    private const TOPICS = [
+        'general'=>'Hello, I have a question for your team.',
+        'fees'=>'Hello, I would like help with fees or payment.',
+        'consultation'=>'Hello, I would like help requesting a consultation.',
+        'programmes'=>'Hello, I would like help choosing a programme.',
+        'support'=>'Hello, I would like help with a support request.',
+    ];
+
+    public static function supportNumber(array $settings): string {
+        $numbers = self::channelsFromSettings($settings)['whatsapp'];
+        // Existing installations use their first number until the owner makes a choice.
+        if (!array_key_exists('support_whatsapp',$settings)) return $numbers[0] ?? '';
+        $number = $settings['support_whatsapp'];
+        return is_string($number) && in_array($number,$numbers,true) ? $number : '';
+    }
+
+    public function supportHandoff(): ?array {
+        $number = self::supportNumber($this->settings->public());
         if ($number==='') return null;
-        // Do not place health details, names or chat transcripts into third-party URL logs.
-        $topic=match(true) {
-            (bool)preg_match('/\b(price|fee|cost|payment)\b/i',$question)=>'consultation fees or payment',
-            (bool)preg_match('/\b(book|appointment|consultation)\b/i',$question)=>'requesting a consultation',
-            (bool)preg_match('/\b(program|programme|service)\b/i',$question)=>'choosing a wellness programme',
-            (bool)preg_match('/\b(ticket|support|issue|problem)\b/i',$question)=>'a support request',
-            default=>'a question for the clinic',
+        $topics = self::TOPICS;
+        if (!$this->settings->moduleEnabled('campaigns')) unset($topics['programmes']);
+        return ['url'=>self::whatsappUrl($number),'topics'=>$topics];
+    }
+
+    public function handoffUrl(string $topic): ?string {
+        $config = $this->supportHandoff();
+        if (!isset($config['topics'][$topic])) return null;
+        return $config['url'].'?text='.rawurlencode($config['topics'][$topic]);
+    }
+
+    public function handoff(string $question): ?array {
+        $config = $this->supportHandoff();
+        if (!$config) return null;
+        $topic = match(true) {
+            (bool)preg_match('/\b(prices?|fees?|costs?|payments?)\b/i',$question)=>'fees',
+            (bool)preg_match('/\b(book|appointment|consultation)\b/i',$question)=>'consultation',
+            (bool)preg_match('/\b(programs?|programmes?|services?)\b/i',$question)=>'programmes',
+            (bool)preg_match('/\b(ticket|support|issue|problem)\b/i',$question)=>'support',
+            default=>'general',
         };
-        return ['type'=>'whatsapp','label'=>'Continue on WhatsApp','path'=>self::whatsappUrl($number,'Hello, I would like help with '.$topic.'.')];
+        // History may be replayed after channel changes. Never retain a destination in the turn.
+        return ['type'=>'whatsapp','label'=>'Continue on WhatsApp','topic'=>isset($config['topics'][$topic]) ? $topic : 'general'];
     }
 }

@@ -2169,6 +2169,16 @@ tr:hover td { background: var(--color-bg-alt); }
     transition: all var(--transition-base);
 }
 .admin-form input:focus, .admin-form select:focus, .admin-form textarea:focus { outline: none; border-color: var(--color-gold); box-shadow: 0 0 0 3px rgba(68, 114, 196,0.1); }
+#contact-channels .admin-form { margin-top: var(--space-md); }
+#contact-channels :is(textarea, select) { width: 100%; text-transform: none; letter-spacing: normal; }
+#contact-channels select { margin: var(--space-2xs) 0; min-height: 44px; }
+#contact-channels p { font-size: .9rem; line-height: 1.5; }
+#support-whatsapp-status:not(:empty) { margin-top: var(--space-xs); font-weight: 600; }
+#contact-channels button { justify-self: start; }
+@media (max-width: 743px) {
+    #contact-channels .admin-form__row { grid-template-columns: minmax(0, 1fr); }
+    #contact-channels button { justify-self: stretch; }
+}
 .campaign-editor {
     padding: var(--space-md);
     border: 1px solid var(--color-border);
@@ -7449,4 +7459,50 @@ main:has(> :is(.campaign-index, .campaign-page)) { padding-block-start: 0; paddi
     .nav-editor-fields { grid-template-columns: minmax(0, 1fr); }
     .nav-editor-move { margin-left: 0; }
     #site-navigation :is(input[type=text], select) { font-size: 1rem; }
+}
+
+/* Support handoff is a separate review step, outside the ticket form. */
+#support-form[hidden], #support-whatsapp-review[hidden], #support-whatsapp-error[hidden] { display: none; }
+#support-whatsapp-toggle { cursor: pointer; }
+#support-whatsapp-review {
+    flex: none;
+    padding: 14px;
+    border-block-start: 1px solid var(--brand-rule);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    overflow-wrap: anywhere;
+    font-size: .875rem;
+    line-height: 1.45;
+}
+#support-whatsapp-review :is(h3, p) { margin: 0; }
+#support-whatsapp-title { font-size: 1rem; line-height: 1.35; color: var(--brand-deep-blue); }
+#support-whatsapp-review label { font-weight: 600; }
+#support-whatsapp-topic {
+    width: 100%;
+    min-height: 44px;
+    color: var(--color-ink);
+    background: var(--color-white);
+    border: 1px solid var(--brand-rule);
+    border-radius: var(--radius-md);
+    font: inherit;
+    font-size: 1rem;
+    padding: 6px 10px;
+}
+#support-whatsapp-topic:focus-visible { outline: 2px solid var(--brand-action); outline-offset: 2px; }
+#support-whatsapp-message { padding: 10px; background: var(--brand-blue-paper); border-radius: var(--radius-md); }
+#support-whatsapp-privacy { font-size: .8125rem; color: var(--color-text-muted); }
+#support-whatsapp-error { color: #99272c; }
+#support-whatsapp-error a { text-decoration: underline; color: var(--brand-action); }
+.support-whatsapp-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.support-whatsapp-actions .btn { min-height: 44px; padding-inline: 12px; font-size: .875rem; }
+#support-whatsapp-open { background: var(--brand-deep-blue); color: white; border-color: var(--brand-deep-blue); }
+#support-whatsapp-cancel { background: white; color: var(--brand-action); border-color: var(--brand-rule); }
+@media (max-height: 580px) {
+    #support-whatsapp-review { gap: 4px; padding: 8px 12px; }
+    #support-whatsapp-message { padding: 6px 8px; }
+    #support-panel:has(#support-whatsapp-review:not([hidden])) #support-log { min-height: 44px; }
+}
+@media (max-height: 480px) {
+    #support-panel:has(#support-whatsapp-review:not([hidden])) #support-log { display: none; }
 }

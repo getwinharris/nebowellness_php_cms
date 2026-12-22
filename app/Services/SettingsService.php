@@ -114,10 +114,20 @@ final class SettingsService {
         self::flushCache();
     }
 
-    public function saveClinicChannels(mixed $phones, mixed $whatsapp, string $revision): void {
+    public function saveClinicChannels(mixed $phones, mixed $whatsapp, string $revision, mixed $support=null): void {
         $numbers=ClinicContactService::normalize($phones);
         $messages=ClinicContactService::normalize($whatsapp);
-        $this->store->upsertIfRevision('settings',['id'=>self::SETTINGS_ID,'clinic_phones'=>$numbers,'clinic_whatsapp'=>$messages],$revision);
+        $record=$this->appearanceForRevision($revision);
+        if ($support===null) {
+            // An older form cannot re-enable a disabled handoff or silently move it to a new number.
+            $selected=ClinicContactService::supportNumber($record);
+            $support=in_array($selected,$messages,true) ? $selected : '';
+        }
+        if (!is_string($support) || ($support!=='' && !in_array($support,$messages,true))) {
+            throw new \InvalidArgumentException('Choose one of the listed WhatsApp numbers for Support or turn the handoff off.');
+        }
+        $this->store->upsertIfRevision('settings',['id'=>self::SETTINGS_ID,'clinic_phones'=>$numbers,
+            'clinic_whatsapp'=>$messages,'support_whatsapp'=>$support],$revision);
         self::flushCache();
     }
     /** Strict edit snapshot. Never create a new partial canonical row from legacy fallback data. */
@@ -156,7 +166,7 @@ final class SettingsService {
     }
 
     public function savePublic(array $settings): void {
-        unset($settings['site_navigation'], $settings['module_shop'], $settings['shipping_mode'], $settings['flat_rate']);
+        unset($settings['site_navigation'], $settings['support_whatsapp'], $settings['module_shop'], $settings['shipping_mode'], $settings['flat_rate']);
         unset($settings['id']);
         if ($settings===[]) return;
         // An existing legacy row must be migrated explicitly, not shadowed by

@@ -105,3 +105,8 @@ for both the drawer and Explore. Verify module changes, unpublished CMS
 pages, missing team data, long grouped labels, keyboard drilldown and
 native details with JavaScript disabled. An invalid publication must never
 resurrect hidden links from defaults. Keep contact and account controls.
+
+For Support handoff tests, intercept all external requests before opening
+the panel. Verify exact approved topic text, stale and revoked destinations,
+keyboard cancellation, draft preservation and no referrer. Never forward a
+chat transcript or send a test message to a real WhatsApp contact.

@@ -107,7 +107,25 @@ Admin → Settings → Homepage Foundation accepts the clinic-confirmed minimum 
 
 **Enquiries → Support inbox** provides ticket status filters, conversation requests, server-generated handoff notes, private staff notes, customer-visible replies and revision-guarded status changes. Saving a reply does not send email or WhatsApp automatically. **Customers** groups bounded recent records by reported email; a reported address is not verified identity. **Agent sessions** provides owner-only JSON downloads of visible conversation and actual execution metadata. Public chat is durably saved only when opted in or submitted as a ticket; owner chat is archived automatically. Expired 30-day records are hidden and eligible for owner cleanup. Never enter passwords, verification codes or medical records. This is not a clinical record system.
 
-**Settings → Public contact channels** manages telephone and WhatsApp separately. Blank hides a channel; the first WhatsApp number is the optional user-controlled handoff destination. Only a general problem category is prefilled, not sensitive conversation text. See [the native harness contract](agent-harness.md).
+### Choose a WhatsApp number for Support
+
+In **Site settings → Public contact channels**, enter telephone and WhatsApp
+numbers separately. Use international format, including the plus sign and
+country code. **WhatsApp for Support** can use one listed WhatsApp number
+or **Off**. Save the form and check the selection after reload. Off leaves
+your public WhatsApp and telephone links in place.
+
+Sites without an explicit choice keep the first saved WhatsApp number.
+After you save a selection, reordering numbers keeps that choice. Removing
+it turns the handoff off. Without JavaScript, save a new number with Off
+selected, then choose that number and save again.
+
+Visitors can review a general topic, change it, or cancel without leaving
+Support. **Open WhatsApp** checks the destination again. Only the reviewed
+phrase opens in WhatsApp, where the visitor can edit or send it. The chat
+and ticket contents stay out of that link. If the destination changes,
+reload the page or use Contact. See [the agent guide](agent-harness.md).
+
 
 
 ## Consultation fee catalogue

@@ -25,7 +25,7 @@ final class SupportBotService {
             $result=$this->finishReply($ticketReply,'fallback',$startedAt);
             $result['response_mode']='application_action';
             $result['memory']='none';
-            if (preg_match('/^(?:human|talk to|speak to|contact support)/i',$message)) {
+            if (self::requestsHandoff($message)) {
                 $handoff=(new ClinicContactService())->handoff($message);
                 if ($handoff) $result['actions'][]=$handoff;
             }
@@ -108,8 +108,12 @@ final class SupportBotService {
         return ['reply' => $reply, 'ticket_id' => null, 'memory' => 'session', 'actions' => $actions, 'response_mode'=>$outcome];
     }
 
+    private static function requestsHandoff(string $message): bool {
+        return (bool)preg_match('/^(?:human|whatsapp(?: support)?|contact support|(?:talk|speak) to (?:a (?:person|human)|the (?:clinic|team)|support))(?: (?:about|for) (?:fees?|payments?|a consultation|an appointment|programmes?|programs?|services?))?[?.!]*$/iD', $message);
+    }
+
     private function ticketReply(string $message, string $email): ?string {
-        if (preg_match('/^(?:human|talk to (?:a person|the clinic)|contact support|speak to (?:a person|the clinic))[?.!]*$/i', $message)) {
+        if (self::requestsHandoff($message)) {
             return $email === '' ? 'Contact our team at /contact.' : 'To send a support ticket, enter your message and select Send to team. You can also use /contact.';
         }
         $list = preg_match('/^(?:show |list )?(?:my )?(?:support )?tickets[?.!]*$/i', $message);

@@ -386,6 +386,35 @@ $tests['every project skill has portable frontmatter and no empty reference plac
     assertTrue(!str_contains($cliSkills, 'backend-json'), 'CLI skill discovery should not expose the obsolete backend-json name');
 };
 
+$tests['Support handoff uses only the selected current destination and a neutral topic'] = function (): void {
+    $service = App\Services\ClinicContactService::class;
+    $record=['clinic_whatsapp'=>['+12025550101','+12025550102']];
+    assertSame('+12025550101',$service::supportNumber($record),'Legacy websites keep first contact');
+    foreach (['','+12025550103',null,[],false,'https://example.test'] as $invalid) {
+        assertSame('',$service::supportNumber($record+['support_whatsapp'=>$invalid]),'An invalid or disabled choice cannot choose another number');
+    }
+    $cache = new ReflectionProperty(App\Services\SettingsService::class,'cache');
+    $before = $cache->getValue();
+    try {
+        $chosen=$record+['support_whatsapp'=>'+12025550102'];
+        $cache->setValue(null,$chosen);
+        $contact=new App\Services\ClinicContactService();
+        assertSame('https://wa.me/12025550102',$contact->supportHandoff()['url'],'Selected public number only');
+        foreach (['fees'=>'fees','support ticket'=>'support','an appointment'=>'consultation','programmes'=>'programmes','other'=>'general'] as $text=>$topic) {
+            $action=$contact->handoff($text.' Sensitive example 12345');
+            assertSame(['type'=>'whatsapp','label'=>'Continue on WhatsApp','topic'=>$topic],$action,'Actions are topic identifiers, never raw URLs or question text');
+            assertTrue(!str_contains($contact->handoffUrl($topic),'12345'),'No transcript in approved message');
+        }
+        assertSame(null,$contact->handoffUrl('user defined text'),'Unknown topic fails closed');
+        $cache->setValue(null,$chosen+['module_campaigns'=>'0']);
+        assertSame(null,$contact->handoffUrl('programmes'),'Disabled topics cannot be opened');
+        $cache->setValue(null,$record+['support_whatsapp'=>'']);
+        assertSame(null,$contact->handoff('fees'),'No disabled handoff action');
+        assertSame(null,$contact->handoffUrl('fees'),'No disabled external navigation');
+        assertSame($record['clinic_whatsapp'],$contact->channels()['whatsapp'],'Header links remain available independently');
+    } finally { $cache->setValue(null,$before); }
+};
+
 $tests['owner navigation validates typed destinations and keeps revisions private'] = function (): void {
     $nav = App\Services\SiteNavigationService::class;
     $profile = ['short_name'=>'Cedar'];

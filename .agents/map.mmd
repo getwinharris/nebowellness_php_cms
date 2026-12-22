@@ -747,6 +747,7 @@ flowchart LR
   controller_admincontroller -. renders .-> view_admin_resource
   route_get_admin_settings --> controller_admincontroller
   controller_admincontroller --> service_settingsservice
+  controller_admincontroller --> service_cliniccontactservice
   controller_admincontroller --> service_consultationfeeservice
   controller_admincontroller --> service_authservice
   controller_admincontroller -. renders .-> view_admin_settings
@@ -982,6 +983,8 @@ flowchart LR
   controller_supportcontroller --> service_seoservice
   controller_supportcontroller -. renders .-> view_public_support
   route_post_support_ask --> controller_supportcontroller
+  controller_supportcontroller --> service_settingsservice
+  controller_supportcontroller --> service_ratelimiter
   controller_supportcontroller --> service_agentsessionservice
   controller_supportcontroller --> service_privateagentjournalstore
   controller_supportcontroller --> service_consultationfeeservice
@@ -1126,6 +1129,7 @@ flowchart LR
   controller_admincontroller -. previews .-> view_partials_campaign_overview
   view_admin_site_profile -. includes .-> view_admin_site_navigation
   view_layouts_app -. includes .-> view_partials_site_navigation
+  view_layouts_app -. support contact .-> service_cliniccontactservice
   view_layouts_app -. published .-> service_sitenavigationservice
   view_public_campaign -. includes .-> view_partials_campaign_overview
   view_partials_campaign_overview -. includes .-> view_partials_cms_text_section

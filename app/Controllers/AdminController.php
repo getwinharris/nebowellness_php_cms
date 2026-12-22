@@ -277,10 +277,10 @@ final class AdminController extends BaseController {
             catch (\Throwable) { $this->flash('Could not save the consultation catalogue.','error'); }
             $this->redirect('/admin/settings#consultation-catalogue');
         }
-        if (array_key_exists('clinic_phones', $_POST) || array_key_exists('clinic_whatsapp', $_POST)) {
+        if (array_key_exists('clinic_phones', $_POST) || array_key_exists('clinic_whatsapp', $_POST) || array_key_exists('support_whatsapp', $_POST)) {
             try {
-                $service->saveClinicChannels($_POST['clinic_phones']??null,$_POST['clinic_whatsapp']??null,is_string($_POST['contact_revision']??null)?$_POST['contact_revision']:'');
-                (new AuditLogService())->record('save','settings','public',['fields'=>['clinic_phones','clinic_whatsapp']]);
+                $service->saveClinicChannels($_POST['clinic_phones']??null,$_POST['clinic_whatsapp']??null,is_string($_POST['contact_revision']??null)?$_POST['contact_revision']:'',$_POST['support_whatsapp']??null);
+                (new AuditLogService())->record('save','settings','public',['fields'=>['clinic_phones','clinic_whatsapp','support_whatsapp']]);
                 $this->flash('Contact channels saved.','success');
             } catch (\InvalidArgumentException | \DomainException $error) { $this->flash($error->getMessage(),'error'); }
             catch (\Throwable) { $this->flash('Could not save contact channels.','error'); }

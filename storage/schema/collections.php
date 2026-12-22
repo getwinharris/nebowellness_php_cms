@@ -424,6 +424,7 @@
                 'admin_password' => ['type' => 'secret'],
                 'foundation_customers_min' => ['type' => 'number'],
                 'clinic_phones'=>['type'=>'array'], 'clinic_whatsapp'=>['type'=>'array'],
+                'support_whatsapp'=>['type'=>'string'],
                 'logo_url'=>['type'=>'string'], 'favicon_url'=>['type'=>'string'],
                 'site_profile'=>['type'=>'object'],
                 'site_navigation'=>['type'=>'object'],

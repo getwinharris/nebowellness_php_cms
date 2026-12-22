@@ -744,6 +744,7 @@
             "view": "admin/settings",
             "services": [
                 "SettingsService",
+                "ClinicContactService",
                 "ConsultationFeeService",
                 "AuthService"
             ]
@@ -1531,6 +1532,8 @@
             "controller": "SupportController@ask",
             "view": "public/support",
             "services": [
+                "SettingsService",
+                "RateLimiter",
                 "AgentSessionService",
                 "PrivateAgentJournalStore",
                 "ConsultationFeeService",
