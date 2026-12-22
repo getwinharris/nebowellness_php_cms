@@ -643,3 +643,15 @@ and preserves the search when returning to the list. Keep post-save feedback
 visible. On narrow screens let links wrap and keep their targets at least 44px
 high. Paginate long email and session lists after filtering the loaded records.
 Keep all rows available when scripts are off.
+
+## Customer and sign-in pages
+
+Keep sign-in, registration, recovery and reset feedback next to the page until
+navigation. Customers must be able to read their request and amount before
+entering a payment phone number. Label every control and provide a direct way
+back from checkout. Use descriptive page titles without personal or receipt data.
+
+Keep account navigation visible on phones. Stack receipt fields with their labels
+so invoice actions remain in view. Keep tax columns together in a named,
+keyboard-scrollable region and print the original supplier details. The account
+shows historical records without offering new retail purchases.

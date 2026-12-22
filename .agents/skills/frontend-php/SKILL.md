@@ -132,3 +132,12 @@ Test an independent profile with present, missing and restored local artwork.
 Check the header, drawer and icon and social tags. Verify primary action
 contrast with both white and dark swatches on the contact form. Use
 `tests/site-profile.test.cjs` and `tests/browser/appearance.cjs`.
+
+### Customer account verification
+
+Use `node tests/browser/cashfree-settings.cjs customer` for the isolated router.
+Test sign-in, registration, recovery, reset, customer requests, installation,
+empty and populated receipts, detail, invoice and another customer's denied
+record. Exercise keyboard scrolling and print media, JavaScript on and off.
+Compare the invoice supplier with the original purchase after a brand change.
+Keep live credentials, customer data and provider requests out of fixtures.

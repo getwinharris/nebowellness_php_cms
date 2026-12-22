@@ -5,13 +5,13 @@
     </div>
     <div class="auth-form-container">
         <div class="auth-card">
-            <h1>Sign In</h1>
+            <h1>Sign in</h1>
             <p>Use your <?= e($__profile['short_name']) ?> account.</p>
             <form method="post" action="/login" class="auth-form">
                 <?php $csrf = $_SESSION['csrf_token'] ??= bin2hex(random_bytes(16)); ?>
                 <input type="hidden" name="_csrf" value="<?= $csrf ?>">
                 <div class="form-group">
-                    <label for="login-identifier">Username or Email</label>
+                    <label for="login-identifier">Username or email</label>
                     <input type="text" id="login-identifier" name="identifier" value="<?= e($pendingGoogleEmail ?? '') ?>" required autocomplete="username" placeholder="Username or email">
                 </div>
                 <div class="form-group">
@@ -21,7 +21,7 @@
                 <?php if (!empty($pendingGoogleEmail)): ?>
                 <label class="checkbox-label"><input type="checkbox" name="link_google" value="1"> Link Google sign-in for <?= e($pendingGoogleEmail) ?></label>
                 <?php endif; ?>
-                <button class="btn btn-primary btn-block">Sign In</button>
+                <button class="btn btn-primary btn-block">Sign in</button>
             </form>
             <?php if (!empty($googleAuthEnabled) && empty($pendingGoogleEmail)): ?>
             <div class="auth-divider">or</div>
@@ -31,8 +31,8 @@
             </a>
             <?php endif; ?>
             <div class="auth-footer">
-                <p>New here? <a href="/register">Create an account</a></p>
-                <p><a href="/forgot-password">Forgot your password?</a></p>
+                <a href="/forgot-password">Forgot your password?</a>
+                <a href="/register">Create an account</a>
             </div>
         </div>
     </div>

@@ -5,8 +5,8 @@
     </div>
     <div class="auth-form-container">
         <div class="auth-card">
-            <h1>Reset Password</h1>
-            <p>Create a new secure password</p>
+            <h1>Reset password</h1>
+            <p>Use at least 6 characters and enter the same password in both fields.</p>
             <form method="post" action="/reset-password" class="auth-form">
                 <?php $csrf = $_SESSION['csrf_token'] ??= bin2hex(random_bytes(16)); ?>
                 <input type="hidden" name="_csrf" value="<?= $csrf ?>">
@@ -19,10 +19,11 @@
                     <label for="confirm-password">Confirm password</label>
                     <input id="confirm-password" autocomplete="new-password" type="password" name="password_confirm" required placeholder="••••••••" minlength="6">
                 </div>
-                <button class="btn btn-primary btn-block">Update Password</button>
+                <button class="btn btn-primary btn-block">Update password</button>
             </form>
             <div class="auth-footer">
-                <p>Still having trouble? <a href="/contact">Contact Support</a></p>
+                <a href="/forgot-password">Request a new reset link</a>
+                <a href="/contact">Contact support</a>
             </div>
         </div>
     </div>

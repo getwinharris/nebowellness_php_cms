@@ -1,10 +1,10 @@
-<div class="section account-layout">
+<div class="account-layout">
     <?php require __DIR__ . '/_nav.php'; ?>
     <section class="account-content">
         <h1>My therapy requests</h1>
         <?php if (!$requests): ?>
             <p>Requests submitted while signed in appear here. For a guest enquiry, contact our team for an update.</p>
-            <a href="/contact">Contact our team</a>
+            <a class="btn btn-outline" href="/contact">Contact our team</a>
         <?php endif; ?>
         <?php foreach ($requests as $r): ?>
         <article class="therapy-request">
@@ -33,10 +33,11 @@
                     <input type="hidden" name="_csrf" value="<?= e($_SESSION['csrf_token']) ?>">
                     <input type="hidden" name="shown_start" value="<?= (int)$r['starts_at'] ?>">
                     <?php if ($r['payment_status'] === 'offered' || ($r['payment_status'] === 'ordering' && ($r['payment_provider'] ?? '') === 'cashfree')): ?>
-                        <label>Indian mobile number for Cashfree
-                            <input type="tel" name="customer_phone" autocomplete="tel" placeholder="10-digit mobile number" maxlength="20" required>
-                        </label>
-                        <p>We share this number with Cashfree to process your payment.</p>
+                        <div class="form-group">
+                            <label for="payment-phone-<?= e($r['id']) ?>">Indian mobile number for Cashfree</label>
+                            <input id="payment-phone-<?= e($r['id']) ?>" type="tel" name="customer_phone" autocomplete="tel" placeholder="10-digit mobile number" maxlength="20" aria-describedby="payment-note-<?= e($r['id']) ?>" required>
+                            <small id="payment-note-<?= e($r['id']) ?>">We share this number with Cashfree to process your payment.</small>
+                        </div>
                     <?php endif; ?>
                     <button type="submit" class="btn btn-primary">Continue to payment</button>
                 </form>

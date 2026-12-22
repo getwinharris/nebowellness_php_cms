@@ -1,21 +1,21 @@
-<div class="auth-page">
+<div class="auth-page auth-register">
     <div class="auth-visual">
         <h2>Stay connected</h2>
         <p>Keep track of your requests and support conversations.</p>
     </div>
     <div class="auth-form-container">
         <div class="auth-card">
-            <h1>Create Account</h1>
-            <p>Create your <?= e($__profile['short_name']) ?> account.</p>
+            <h1>Create an account</h1>
+            <p>Keep track of your requests with <?= e($__profile['short_name']) ?>.</p>
             <form method="post" action="/register" class="auth-form">
                 <?php $csrf = $_SESSION['csrf_token'] ??= bin2hex(random_bytes(16)); ?>
                 <input type="hidden" name="_csrf" value="<?= $csrf ?>">
                 <div class="form-group">
-                    <label for="register-name">Full Name</label>
+                    <label for="register-name">Full name</label>
                     <input type="text" id="register-name" name="name" autocomplete="name" required placeholder="Your full name">
                 </div>
                 <div class="form-group">
-                    <label for="register-email">Email Address</label>
+                    <label for="register-email">Email address</label>
                     <input type="email" id="register-email" name="email" autocomplete="email" value="<?= e($pendingGoogleEmail ?? '') ?>" required placeholder="your@email.com">
                 </div>
                 <div class="form-group">
@@ -31,11 +31,11 @@
                     <div class="form-group"><label for="register-pincode">Postal code</label><input type="text" id="register-pincode" name="pincode" autocomplete="postal-code" required placeholder="Postal code"></div>
                 </div>
                 <div class="form-group">
-                    <label for="register-password">Password</label>
+                    <label for="register-password">Password <span class="auth-hint">(6+ characters)</span></label>
                     <input type="password" id="register-password" name="password" autocomplete="new-password" required placeholder="••••••••" minlength="6">
                 </div>
                 <div class="form-group">
-                    <label for="register-password_confirm">Confirm Password</label>
+                    <label for="register-password_confirm">Confirm password</label>
                     <input type="password" id="register-password_confirm" name="password_confirm" autocomplete="new-password" required placeholder="••••••••" minlength="6">
                 </div>
                 <div class="form-group form-check">
@@ -47,13 +47,13 @@
                 <?php if (!empty($pendingGoogleEmail)): ?>
                 <label class="checkbox-label"><input type="checkbox" name="link_google" value="1"> Enable Google sign-in for <?= e($pendingGoogleEmail) ?></label>
                 <?php endif; ?>
-                <button class="btn btn-primary btn-block">Create Account</button>
+                <button class="btn btn-primary btn-block">Create account</button>
             </form>
             <?php if (!empty($googleAuthEnabled) && empty($pendingGoogleEmail)): ?>
             <a href="/auth/google" class="btn-google">Continue with Google</a>
             <?php endif; ?>
             <div class="auth-footer">
-                <p>Already have an account? <a href="/login">Sign in here</a></p>
+                <a href="/login">Sign in to an existing account</a>
             </div>
         </div>
     </div>

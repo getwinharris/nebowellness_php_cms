@@ -1,5 +1,4 @@
-<div class="section account-install-section">
-    <div class="account-layout">
+<div class="account-layout">
         <?php require __DIR__ . '/_nav.php'; ?>
         <div class="account-content account-install">
             <header class="account-install__header">
@@ -9,14 +8,16 @@
             </header>
 
             <section class="account-install__status" aria-live="polite" data-pwa-state="checking" data-app-name="<?= e($__profile['name']) ?>">
-                <span class="account-install__status-icon" aria-hidden="true">↓</span>
+                <span class="account-install__status-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+                </span>
                 <div>
                     <strong id="pwa-status-title" tabindex="-1">Install from your browser</strong>
                     <p id="pwa-status-copy">Use the instructions below for your device.</p>
                 </div>
                 <div class="account-install__actions">
                     <button class="btn btn-primary" id="pwa-install-action" type="button" hidden>Install App</button>
-                    <span class="account-install__fallback-note" id="pwa-fallback-note" hidden>Use browser menu → Install app</span>
+                    <span class="account-install__fallback-note" id="pwa-fallback-note" hidden>Choose Install app in the browser menu</span>
                 </div>
             </section>
 
@@ -41,7 +42,6 @@
 
             <p class="account-install__note">Installation does not create another account. Sign in with the same details, and use Logout when you finish on a shared device.</p>
         </div>
-    </div>
 </div>
 
 <script src="/assets/account-install.js?v=<?= filemtime(app_path('assets/account-install.js')) ?>" defer></script>

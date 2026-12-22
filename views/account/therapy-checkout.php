@@ -3,12 +3,12 @@ $cashfree = ($request['payment_provider'] ?? '') === 'cashfree';
 $provider = $cashfree ? 'Cashfree' : 'Razorpay';
 $test = $request['payment_mode'] === 'test';
 ?>
-<div class="section account-layout">
+<div class="account-layout">
     <?php require __DIR__ . '/_nav.php'; ?>
-    <section class="account-content">
+    <section class="account-content account-checkout">
         <h1>Pay for your therapy session</h1>
         <p><?= e($request['campaign_title']) ?> · <?= e($request['fee_description']) ?></p>
-        <p>Total · INR <?= e(number_format($request['fee_paise']/100,2)) ?></p>
+        <p><strong>Total · INR <?= e(number_format($request['fee_paise']/100,2)) ?></strong></p>
         <?php if ($test): ?><p>Test checkout. Use <?= e($provider) ?> test payment details only.</p><?php endif; ?>
         <form data-therapy-checkout method="post" action="/account/therapy/<?= e(rawurlencode($request['id'])) ?>/verify"
             <?php if ($cashfree): ?>
@@ -24,7 +24,7 @@ $test = $request['payment_mode'] === 'test';
             <p role="status" data-status>Checkout requires JavaScript and access to <?= e($provider) ?>.</p>
             <?php if ($cashfree): ?><button type="submit" class="btn">Check payment status</button><?php endif; ?>
         </form>
-        <a href="/account/therapy">Return to my requests</a>
+        <a class="account-back" href="/account/therapy">Return to my requests</a>
         <?php if ($cashfree): ?>
             <script src="https://sdk.cashfree.com/js/v3/cashfree.js" defer></script>
         <?php else: ?>

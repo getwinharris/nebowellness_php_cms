@@ -37,3 +37,12 @@ checkout summary shows the last saved environment, even while editing. A
 connection check uses that pair without creating an order. It cannot prove
 webhook delivery or settlement. If storage fails, suppress the summary and
 all actions. Verify each state in `node tests/browser/cashfree-settings.cjs cash`.
+
+### Customer presentation for #233
+
+The customer request view reads the saved session fee and approval state.
+It labels the phone field, explains the Cashfree handoff and retains a return
+path to requests. Display changes create no payment and cannot signal success.
+The customer browser fixture rejects remote writes. It also exercises ownership
+of older receipts and invoices. Those historical documents do not establish
+a new service receipt or provider settlement.
