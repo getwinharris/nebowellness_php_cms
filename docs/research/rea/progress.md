@@ -181,6 +181,7 @@ Native retrieval, execution, sessions, observability and recovery.
 
 ## Scope reviews and updates
 
+- 2026-12-22 · `114-team-portraits` — Reviewed the homepage practitioner selector in views/public/home.php, assets/team-showcase.js and assets/css/band.css. tests/browser/team-showcase.cjs exercises mixed CMS photos and initials, profile links, responsive layout, keyboard navigation and script-free access. No capability score or schema change. Check the deployed photos separately under #114.
 - 2026-12-22 · `128-owner-reports` — Expose four fixed registry-backed numeric reads to authenticated owners through the existing admin agent POST. Align support counts with the inbox. Test actual routing and denial in owner-report-routes.cjs and the browser dialog in agent-workspace.cjs. No transport expansion, new model capability or provider reliability claim.
 - 2026-12-22 · `245-public-journeys` — Add a native public service list and catalogue facts from published campaigns, matched to programme details and the enquiry. Improve navigation, fee discovery and reading order. Validate published and disabled states in tests/browser/public-reading.cjs. No changes to payment or booking writes.
 - 2026-12-22 · `245-customer-access` — Shared profile-coloured account artwork and navigation, customer-only therapy access, password visibility and matching registration/reset validation. Browser checks in customer-pages.cjs and programme-auth.cjs cover synthetic sign-in, returns, account isolation and receipts. No change to payment execution or existing login credentials.

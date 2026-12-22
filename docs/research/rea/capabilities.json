@@ -3866,6 +3866,20 @@
         "a2ui-06"
       ],
       "summary": "Expose four fixed registry-backed numeric reads to authenticated owners through the existing admin agent POST. Align support counts with the inbox. Test actual routing and denial in owner-report-routes.cjs and the browser dialog in agent-workspace.cjs. No transport expansion, new model capability or provider reliability claim."
+    },
+    {
+      "id": "114-team-portraits",
+      "date": "2026-12-22",
+      "issues": [
+        114,
+        101,
+        245
+      ],
+      "components": [
+        "cms-07",
+        "cms-08"
+      ],
+      "summary": "Reviewed the homepage practitioner selector in views/public/home.php, assets/team-showcase.js and assets/css/band.css. tests/browser/team-showcase.cjs exercises mixed CMS photos and initials, profile links, responsive layout, keyboard navigation and script-free access. No capability score or schema change. Check the deployed photos separately under #114."
     }
   ]
 }

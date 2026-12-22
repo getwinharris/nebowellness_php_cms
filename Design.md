@@ -282,15 +282,21 @@ remain required. Enquiries retain campaign attribution in the existing inbox.
 
 ## Team selection composition
 
-The team module uses a clipped profile track on the left and a selected biography
-column on the right. Previews show practitioner names and their configured photographs.
-Use typographic initials for empty and default photo values. Render an optional owner-supplied professional registration number with the selected credentials and role; never manufacture a portrait or registration detail. Exactly one profile is
-large, with its description and consultation action in the detail column. Size that
-column for the longest current biography at each width so profile selection keeps
-the section height steady.
-Arrows cycle one practitioner at a time; portrait buttons and left/right keys also
-select profiles. On mobile the detail column follows the portraits. Without script
-enhancement, every profile renders with its own readable biography.
+Keep the clinic’s display order, names and credentials. Use the existing consultant
+media picker for supplied portraits, including explicitly requested studio edits of
+the same individual. Never invent a practitioner, likeness or registration detail.
+Retain initials for empty and default photos. Keep portraits in site media and out
+of the reusable source distribution.
+
+On desktop, align the two smaller previews to the bottom of the featured 4:5
+portrait. Show the selected name, speciality, credentials, optional registration,
+biography and consultation link alongside it. Reserve space for the longest bio.
+Below 1129px put the details beneath the images. Below 744px show the current
+portrait on the left and the next one on the right. Give every photo button a
+name and show preview names on desktop hover. Keep the navigation together.
+Arrows and horizontal swipes cycle through the published profiles. Support direct
+selection, arrow keys, Home and End. Without JavaScript keep all biographies
+and their consultation links readable.
 
 ## Editorial scroll and hero handoff
 
@@ -432,8 +438,7 @@ The homepage hero holds for a short handoff. The hold is shorter on phones and a
 reduced motion. The measured header reserves space for anchors. Later sections
 remain in document flow and the opaque header stays above the content.
 Team preview portraits align with the foot of the featured portrait. The biography
-starts at the top of the rail. Keep centered image crops and visible names. Details move below the portrait rail at
-tablet widths as well as mobile, so the preview names retain useful space.
+starts at the top of the rail. Preserve face framing and show the full selected name in the biography on every screen.
 
 Later sections size to their content, with separate vertical padding at each
 breakpoint. Desktop program artwork and portraits retain their own responsive

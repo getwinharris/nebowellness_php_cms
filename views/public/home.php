@@ -183,14 +183,14 @@ $consultationSteps = [
                 </button>
                 <div class="team-slide__body">
                     <h3><?= e($consultant['name'] ?? '') ?></h3>
+                    <p class="team-slide__role"><?= e($consultant['speciality'] ?? '') ?></p>
                     <?php if (!empty($consultant['credentials'])): ?>
                         <p class="team-slide__credentials"><?= e($consultant['credentials']) ?></p>
                     <?php endif; ?>
-                    <p class="team-slide__role"><?= e($consultant['speciality'] ?? '') ?></p>
                     <?php if (trim((string)($consultant['registration_number'] ?? '')) !== ''): ?>
                         <p class="team-slide__registration">Reg No: <?= e($consultant['registration_number']) ?></p>
                     <?php endif; ?>
-                    <?php if (!empty($consultant['description'])): ?><p><?= e($consultant['description']) ?></p><?php endif; ?>
+                    <?php if (!empty($consultant['description'])): ?><p class="team-slide__description"><?= e($consultant['description']) ?></p><?php endif; ?>
                     <a href="/contact?consultant=<?= rawurlencode((string)($consultant['name'] ?? '')) ?>#contact-form" class="program-slide__link">Request a consultation <span class="action-arrow" aria-hidden="true"></span></a>
                 </div>
             </article>
