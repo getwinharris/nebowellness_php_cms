@@ -7,10 +7,10 @@ flowchart LR
   classDef arch fill:#f1f5f9,stroke:#475569,color:#1e293b
   classDef nav fill:#fff7ed,stroke:#c2410c,color:#7c2d12
 
-  subgraph ARCH["Architecture Overview — 128 routes, 14 controllers, 78 services, 73 views, 0 data files, 22 tools"]
+  subgraph ARCH["Architecture Overview — 128 routes, 14 controllers, 79 services, 73 views, 0 data files, 22 tools"]
     arch_routes["> Routes: 128 (Public + Auth + Payment + Admin + Support)"]:::arch
     arch_ctrl["> Controllers: 14"]:::arch
-    arch_svc["> Services: 78"]:::arch
+    arch_svc["> Services: 79"]:::arch
     arch_views["> Views: 73"]:::arch
     arch_data["> Collections: 27 schema | 0 files"]:::arch
     arch_tools["> Tools: 22"]:::arch
@@ -234,6 +234,7 @@ flowchart LR
     service_knowledgegraphservice["KnowledgeGraphService"]:::code
     service_mailqueueservice["MailQueueService"]:::code
     service_mailstorageservice["MailStorageService"]:::code
+    service_managedmediastore["ManagedMediaStore"]:::code
     service_markdownrenderer["MarkdownRenderer"]:::code
     service_mcpgrantservice["McpGrantService"]:::code
     service_mcpreadservice["McpReadService"]:::code
@@ -436,6 +437,7 @@ flowchart LR
   end
 
   route_get --> controller_publiccontroller
+  controller_publiccontroller --> service_managedmediastore
   controller_publiccontroller --> service_siteprofileservice
   controller_publiccontroller --> service_consultationfeeservice
   controller_publiccontroller --> service_cliniccontactservice
@@ -472,9 +474,11 @@ flowchart LR
   route_get_temples_slug --> controller_publiccontroller
   controller_publiccontroller -. renders .-> view_public_about
   route_get_campaigns --> controller_publiccontroller
+  controller_publiccontroller --> service_managedmediastore
   controller_publiccontroller --> service_campaignpageservice
   controller_publiccontroller -. renders .-> view_public_campaigns
   route_get_campaigns_slug --> controller_publiccontroller
+  controller_publiccontroller --> service_managedmediastore
   controller_publiccontroller --> service_campaignpageservice
   controller_publiccontroller --> service_cmssectionregistry
   controller_publiccontroller --> service_markdownrenderer
@@ -738,6 +742,8 @@ flowchart LR
   controller_admincontroller --> service_authservice
   controller_admincontroller -. renders .-> view_admin_dashboard
   route_get_admin_consultants --> controller_admincontroller
+  controller_admincontroller --> service_mediaservice
+  controller_admincontroller --> service_managedmediastore
   controller_admincontroller --> service_consultantservice
   controller_admincontroller --> service_schemaservice
   controller_admincontroller --> service_authservice
@@ -751,6 +757,8 @@ flowchart LR
   controller_admincontroller --> service_authservice
   controller_admincontroller -. renders .-> view_admin_consultation_analytics
   route_get_admin_campaigns --> controller_admincontroller
+  controller_admincontroller --> service_mediaservice
+  controller_admincontroller --> service_managedmediastore
   controller_admincontroller --> service_resourceservice
   controller_admincontroller --> service_schemaservice
   controller_admincontroller --> service_authservice
@@ -943,11 +951,14 @@ flowchart LR
   controller_admincontroller --> service_authservice
   controller_admincontroller -. renders .-> view_admin_media
   route_post_admin_media_upload --> controller_admincontroller
+  controller_admincontroller --> service_managedmediastore
   controller_admincontroller --> service_mediaservice
   controller_admincontroller --> service_auditlogservice
   controller_admincontroller --> service_authservice
   controller_admincontroller -. renders .-> view_admin_media
   route_post_admin_consultants_save --> controller_admincontroller
+  controller_admincontroller --> service_mediaservice
+  controller_admincontroller --> service_managedmediastore
   controller_admincontroller --> service_resourceservice
   controller_admincontroller --> service_auditlogservice
   controller_admincontroller --> service_authservice
@@ -958,6 +969,7 @@ flowchart LR
   controller_admincontroller --> service_authservice
   controller_admincontroller -. renders .-> view_admin_consultant_form
   route_post_admin_campaign_pages_save --> controller_admincontroller
+  controller_admincontroller --> service_managedmediastore
   controller_admincontroller --> service_resourceservice
   controller_admincontroller --> service_campaignpageservice
   controller_admincontroller --> service_markdownrenderer

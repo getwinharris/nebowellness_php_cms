@@ -3880,6 +3880,20 @@
         "cms-08"
       ],
       "summary": "Reviewed the homepage practitioner selector in views/public/home.php, assets/team-showcase.js and assets/css/band.css. tests/browser/team-showcase.cjs exercises mixed CMS photos and initials, profile links, responsive layout, keyboard navigation and script-free access. No capability score or schema change. Check the deployed photos separately under #114."
+    },
+    {
+      "id": "260-durable-media",
+      "date": "2026-12-22",
+      "issues": [
+        260,
+        114,
+        245
+      ],
+      "components": [
+        "cms-07",
+        "cms-08"
+      ],
+      "summary": "ManagedMediaStore protects newly uploaded library rasters across replacement of the release directory. MediaService and the front controller resolve preserved bytes. tests/managed-media.test.cjs covers isolation, invalid files and checkout replacement. Legacy media backups and live hosting verification remain separate. No scope or coverage change."
     }
   ]
 }

@@ -102,3 +102,4 @@ Keep the customer session and capture checks server-side. A browser return
 or a paid label alone cannot authorize a receipt. Protect against duplicate
 capture, a changed amount, and exposure of clinical answers and provider IDs.
 Record merchant connectivity, live settlement and inbox delivery separately.
+- For managed image uploads verify both remoteDB inventory and file durability. Run `node --test tests/managed-media.test.cjs` and check the same public URL and authorized picker across a clean release. Never assume a media row proves the file still exists.

@@ -5,7 +5,7 @@
     "summary": {
         "routes": 128,
         "controllers": 14,
-        "services": 78,
+        "services": 79,
         "views": 73,
         "collections": 27
     },
@@ -17,6 +17,7 @@
             "controller": "PublicController@home",
             "view": "public/home",
             "services": [
+                "ManagedMediaStore",
                 "SiteProfileService",
                 "ConsultationFeeService",
                 "ClinicContactService",
@@ -446,6 +447,7 @@
             "controller": "AdminController@saveCampaign",
             "view": "admin/resource",
             "services": [
+                "ManagedMediaStore",
                 "ResourceService",
                 "CampaignPageService",
                 "MarkdownRenderer",
@@ -462,6 +464,8 @@
             "controller": "AdminController@campaigns",
             "view": "admin/resource",
             "services": [
+                "MediaService",
+                "ManagedMediaStore",
                 "ResourceService",
                 "SchemaService",
                 "AuthService"
@@ -474,6 +478,8 @@
             "controller": "AdminController@consultants",
             "view": "admin/consultant-form",
             "services": [
+                "MediaService",
+                "ManagedMediaStore",
                 "ConsultantService",
                 "SchemaService",
                 "AuthService"
@@ -498,6 +504,8 @@
             "controller": "AdminController@saveConsultant",
             "view": "admin/consultant-form",
             "services": [
+                "MediaService",
+                "ManagedMediaStore",
                 "ResourceService",
                 "AuditLogService",
                 "AuthService"
@@ -679,6 +687,7 @@
             "controller": "AdminController@uploadMedia",
             "view": "admin/media",
             "services": [
+                "ManagedMediaStore",
                 "MediaService",
                 "AuditLogService",
                 "AuthService"
@@ -1074,6 +1083,7 @@
             "controller": "PublicController@campaigns",
             "view": "public/campaigns",
             "services": [
+                "ManagedMediaStore",
                 "CampaignPageService"
             ]
         },
@@ -1084,6 +1094,7 @@
             "controller": "PublicController@campaign",
             "view": "public/campaign",
             "services": [
+                "ManagedMediaStore",
                 "CampaignPageService",
                 "CmsSectionRegistry",
                 "MarkdownRenderer",
@@ -1662,6 +1673,7 @@
         "KnowledgeGraphService",
         "MailQueueService",
         "MailStorageService",
+        "ManagedMediaStore",
         "MarkdownRenderer",
         "McpGrantService",
         "McpReadService",

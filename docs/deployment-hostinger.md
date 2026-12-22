@@ -251,3 +251,20 @@ to exercise discovery, list and a published read. Confirm that an owner tool
 is unavailable and that a revoked test grant receives HTTP 401. Keep tokens
 out of URLs, shell history, screenshots and tickets. Revoke only the test
 grant during rollback. Leave the collection and existing clients intact.
+
+## Uploaded images across releases
+
+Allow PHP to create and write the installation-specific sibling directory
+`.bapxcms-media-<site hash>` next to the checkout (0700, files 0600). Keep it
+outside the deployment, include it in backups and preserve it across releases.
+Only the final public raster image is copied. Owner records and inventory stay
+in remoteDB. An upload cannot succeed without its durable copy. If moving the
+installation, migrate this directory to the new path-derived name and confirm
+the public URLs before switching traffic.
+
+Before the first cutover back up any existing ignored uploads separately.
+This change does not recover missing bytes from metadata or automatically
+migrate legacy files. Restore older uploads at their original paths from backup
+or use the editor to replace missing images. Verify a known managed URL and
+picker after the next clean deployment. Keep brand assets and other storage
+backups separate.

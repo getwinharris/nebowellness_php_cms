@@ -237,7 +237,8 @@ final class AdminController extends BaseController {
         $data['status'] = ($_POST['status'] ?? '') === 'published' ? 'published' : 'draft';
         try { ClinicKnowledgeService::assertProgrammeProjection(array_replace($current ?? [], $data)); }
         catch (\InvalidArgumentException $error) { $this->campaignSaveError($error->getMessage()); }
-        $uploaded = $this->uploadedMedia('campaign_pages');
+        try { $uploaded = $this->uploadedMedia('campaign_pages'); }
+        catch (\InvalidArgumentException $error) { $this->campaignSaveError($error->getMessage()); }
         if ($uploaded && $data['image_url'] === '') $data['image_url'] = (string)$uploaded[0]['url'];
         try { $record = (new ResourceService('campaign_pages'))->save($data, $id !== '' ? (string)($_POST['revision'] ?? '') : null); }
         catch (\DomainException $error) { $this->campaignSaveError($error->getMessage(), status: 409); }
@@ -989,7 +990,12 @@ final class AdminController extends BaseController {
      * this admin so a crafted form cannot bounce anyone off-site.
      */
     public function uploadMedia(): void{
-        $uploaded=(new MediaService())->upload($_FILES['media_files'] ?? [], $_POST['context'] ?? 'shared', $_POST['description'] ?? null);
+        try {
+            $uploaded=(new MediaService())->upload($_FILES['media_files'] ?? [], $_POST['context'] ?? 'shared', $_POST['description'] ?? null);
+        } catch (\InvalidArgumentException $failure) {
+            $this->flash($failure->getMessage(), 'error');
+            $this->redirect('/admin/media');
+        }
         (new AuditLogService())->record('upload','media','',['count'=>count($uploaded),'context'=>$_POST['context'] ?? 'shared']);
         $names = array_filter(array_map(fn($f) => basename((string)($f['url'] ?? $f['path'] ?? '')), $uploaded));
         $this->flash(
@@ -1276,7 +1282,11 @@ final class AdminController extends BaseController {
         if(isset($data['working_days']))$data['working_days']=$this->splitList($data['working_days']);
         if(isset($data['modes']))$data['modes']=$this->splitList($data['modes']);
         if(isset($data['languages']))$data['languages']=$this->splitList($data['languages']);
-        $uploaded=$this->uploadedMedia($collection);
+        try { $uploaded=$this->uploadedMedia($collection); }
+        catch (\InvalidArgumentException $error) {
+            $this->flash($error->getMessage(), 'error');
+            $this->redirect('/admin/'.$collection);
+        }
         $record=(new ResourceService($collection))->save($data);
         $entityName = (string)($record['name'] ?? $record['slug'] ?? '');
         if ($uploaded) (new MediaService())->recordUsage($uploaded, $collection, (string)($record['id'] ?? ''), $entityName);
