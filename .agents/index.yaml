@@ -42,8 +42,8 @@ query_examples:
   - "rg -n -B4 -A12 'type: \"skill\"' .agents/index.yaml"
   - "rg -n '<term>' docs/project-index.json .agents/map.mmd .agents/index.yaml"
 summary:
-  concepts: 383
-  relationships: 351
+  concepts: 384
+  relationships: 353
   by_type:
     blog: 5
     controller: 14
@@ -51,7 +51,7 @@ summary:
     image: 40
     route: 128
     schema: 27
-    service: 78
+    service: 79
     skill: 32
 concepts:
   - id: "blog:gut-friendly-meals"
@@ -1266,6 +1266,7 @@ concepts:
     path: "/"
     controller: "PublicController@home"
     services:
+      - "ManagedMediaStore"
       - "SiteProfileService"
       - "ConsultationFeeService"
       - "ClinicContactService"
@@ -1579,6 +1580,8 @@ concepts:
     path: "/admin/campaigns"
     controller: "AdminController@campaigns"
     services:
+      - "MediaService"
+      - "ManagedMediaStore"
       - "ResourceService"
       - "SchemaService"
       - "AuthService"
@@ -1595,6 +1598,8 @@ concepts:
     path: "/admin/consultants"
     controller: "AdminController@consultants"
     services:
+      - "MediaService"
+      - "ManagedMediaStore"
       - "ConsultantService"
       - "SchemaService"
       - "AuthService"
@@ -2096,6 +2101,7 @@ concepts:
     path: "/campaigns"
     controller: "PublicController@campaigns"
     services:
+      - "ManagedMediaStore"
       - "CampaignPageService"
     view: "public/campaigns"
   - id: "route:get__campaigns__slug"
@@ -2110,6 +2116,7 @@ concepts:
     path: "/campaigns/{slug}"
     controller: "PublicController@campaign"
     services:
+      - "ManagedMediaStore"
       - "CampaignPageService"
       - "CmsSectionRegistry"
       - "MarkdownRenderer"
@@ -2812,6 +2819,7 @@ concepts:
     path: "/admin/campaign_pages/save"
     controller: "AdminController@saveCampaign"
     services:
+      - "ManagedMediaStore"
       - "ResourceService"
       - "CampaignPageService"
       - "MarkdownRenderer"
@@ -2848,6 +2856,8 @@ concepts:
     path: "/admin/consultants/save"
     controller: "AdminController@saveConsultant"
     services:
+      - "MediaService"
+      - "ManagedMediaStore"
       - "ResourceService"
       - "AuditLogService"
       - "AuthService"
@@ -2965,6 +2975,7 @@ concepts:
     path: "/admin/media/upload"
     controller: "AdminController@uploadMedia"
     services:
+      - "ManagedMediaStore"
       - "MediaService"
       - "AuditLogService"
       - "AuthService"
@@ -3985,6 +3996,14 @@ concepts:
     tags:
       - "code"
       - "service"
+  - id: "service:ManagedMediaStore"
+    type: "service"
+    title: "ManagedMediaStore"
+    description: "Service: ManagedMediaStore"
+    resource: "app/Services/ManagedMediaStore.php"
+    tags:
+      - "code"
+      - "service"
   - id: "service:MarkdownRenderer"
     type: "service"
     title: "MarkdownRenderer"
@@ -4587,6 +4606,9 @@ relationships:
     to: "service:MailStorageService"
     relation: "uses"
   - from: "controller:AdminController"
+    to: "service:ManagedMediaStore"
+    relation: "uses"
+  - from: "controller:AdminController"
     to: "service:MarkdownRenderer"
     relation: "uses"
   - from: "controller:AdminController"
@@ -4744,6 +4766,9 @@ relationships:
     relation: "uses"
   - from: "controller:PublicController"
     to: "service:MailQueueService"
+    relation: "uses"
+  - from: "controller:PublicController"
+    to: "service:ManagedMediaStore"
     relation: "uses"
   - from: "controller:PublicController"
     to: "service:MarkdownRenderer"

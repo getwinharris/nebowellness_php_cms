@@ -82,3 +82,19 @@ Run the remote collection contract with a disposable application tree to
 verify root, editorial, legacy and icon inventory, linked file rejection,
 repeated archive, restoration and original bytes. Run both browser media
 suites for keyboard, preview, filters, mobile layouts and protected choices.
+
+### Durable library uploads (#260)
+
+The native media flow retains the existing public URL and remoteDB metadata
+contract. MediaService validates and copies the final raster into an
+installation-scoped sibling before registering the upload. A failed copy
+rejects the upload. Only the managed URL pattern maps to this store, using
+an exact path digest. Directories, links, wrong image types and replacement
+writes are rejected. The front controller serves missing public copies on
+GET and HEAD without starting a session. Library selection and site profile
+validation also resolve those copies. Archive remains a reversible inventory
+operation. This does not migrate legacy files or change brand uploads.
+
+Run tests/managed-media.test.cjs with Node and the remote collection suite.
+Verify public image decoding and picker availability across an actual
+deployment independently of the isolated directory replacement.

@@ -110,7 +110,8 @@ final class CampaignPageService {
         $configured = trim((string)($campaign['image_url'] ?? ''));
         $assetPath = parse_url($configured, PHP_URL_PATH) ?: '';
         $missingBundledAsset = str_starts_with($configured, '/assets/images/')
-            && !is_file(app_path(rawurldecode($assetPath)));
+            && !is_file(app_path(rawurldecode($assetPath)))
+            && (new ManagedMediaStore(app_path()))->resolve($assetPath) === null;
         if (!$missingBundledAsset && !in_array($configured, ['', $default, '/assets/images/nebo-programs.png'], true)) {
             return $configured;
         }

@@ -24,6 +24,22 @@ if (PHP_SAPI === 'cli-server' && is_file($file)) {
     return false;
 }
 
+// A clean release may lack the static copy of a published media upload.
+if (is_string($uri) && str_starts_with($uri, '/assets/images/media/uploads/')
+    && in_array($_SERVER['REQUEST_METHOD'] ?? '', ['GET', 'HEAD'], true)) {
+    require_once __DIR__.'/app/Services/ManagedMediaStore.php';
+    $image = (new App\Services\ManagedMediaStore(__DIR__))->resolve($uri);
+    if ($image !== null) {
+        $ext = pathinfo($uri, PATHINFO_EXTENSION);
+        header('Content-Type: image/'.($ext === 'jpg' ? 'jpeg' : $ext));
+        header('X-Content-Type-Options: nosniff');
+        header('Cache-Control: public, max-age=31536000, immutable');
+        header('Content-Length: '.filesize($image));
+        if ($_SERVER['REQUEST_METHOD'] === 'GET') readfile($image);
+        exit;
+    }
+}
+
 // Fallback static file serving for local dev when php -S is started from a different cwd.
 if (PHP_SAPI === 'cli-server' && preg_match('#^/(assets|storage)/#', $uri) === 1) {
     $asset = realpath(__DIR__ . $uri);

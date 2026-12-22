@@ -129,6 +129,7 @@ final class SiteProfileService
             '/assets/images/nebo-official-logo.jpg','/assets/images/nebo-symbol.png',
         ],true)) return '';
 
+        if (ManagedMediaStore::accepts($value) && (new ManagedMediaStore(app_path()))->resolve($value)) return $value;
         $root=realpath(app_path('assets/images'));
         if ($root===false) return '';
         $file=$root.'/'.$match[1];

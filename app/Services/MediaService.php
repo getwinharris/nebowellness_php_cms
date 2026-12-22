@@ -60,11 +60,13 @@ final class MediaService {
 
     /** All authoring screens share one inventory. Only offer supported local image formats. */
     public function pickerFiles(): array {
-        return array_values(array_filter($this->all(), static function(array $item): bool {
+        $uploads = new ManagedMediaStore(app_path());
+        return array_values(array_filter($this->all(), static function(array $item) use ($uploads): bool {
             $url = $item['url'] ?? '';
             if (!is_string($url) || !CmsSectionRegistry::imagePath($url)) return false;
             $path = app_path($url);
-            return realpath($path) === $path && is_file($path) && is_readable($path);
+            return (realpath($path) === $path && is_file($path) && is_readable($path))
+                || $uploads->resolve($url) !== null;
         }));
     }
 
@@ -160,6 +162,16 @@ final class MediaService {
                     'created_at' => date('c'),
                 ];
             }
+            $path = app_path($url);
+            try {
+                (new ManagedMediaStore(app_path()))->save($url, $path);
+            } catch (\RuntimeException $failure) {
+                @unlink($path);
+                throw new \InvalidArgumentException('Cannot save this image across releases. Check media storage permissions.', 0, $failure);
+            } catch (\InvalidArgumentException $failure) {
+                @unlink($path);
+                throw $failure;
+            }
             $record['source'] = 'upload';
             $this->store->upsert('media_files', $record);
             $uploaded[] = $record;
@@ -170,7 +182,7 @@ final class MediaService {
     /** Only uploads created by this service may be archived. Legacy catalogues can include bundled files. */
     public static function isManagedUpload(array $record): bool {
         return ($record['source'] ?? '') === 'upload' && is_string($record['url'] ?? null)
-            && (BrandAssetService::isManagedUrl($record['url']) || preg_match('~^/assets/images/media/uploads/[0-9]{4}/(?:0[1-9]|1[0-2])/[a-z0-9-]+-[0-9a-f]{8}\.(?:png|webp|jpg|jpeg|gif)$~D', $record['url'] ?? '') === 1);
+            && (BrandAssetService::isManagedUrl($record['url']) || ManagedMediaStore::accepts($record['url'] ?? ''));
     }
 
     public function library(bool $archived): array {

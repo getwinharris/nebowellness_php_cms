@@ -165,6 +165,10 @@ $consultationSteps = [
                 $name = trim((string)($consultant['name'] ?? ''));
                 $portrait = trim((string)($consultant['photo_url'] ?? ''));
                 $placeholder = $portrait === '' || in_array(basename($portrait), ['default-female.webp', 'default-male.webp'], true);
+                if (!$placeholder && \App\Services\ManagedMediaStore::accepts($portrait)) {
+                    $placeholder = !is_file(app_path($portrait))
+                        && (new \App\Services\ManagedMediaStore(app_path()))->resolve($portrait) === null;
+                }
                 $initials = '';
                 if ($placeholder) {
                     $nameWithoutTitle = preg_replace('/^dr\.?\s+/iu', '', $name) ?? $name;
