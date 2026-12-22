@@ -117,3 +117,14 @@ its turn for retry. A typed or edited draft cannot be replaced by a suggestion.
 Exercise `tests/browser/support-directory.cjs` with isolated fixtures,
 including invalid destinations, disabled campaigns, stale responses and
 failure recovery. Test provider retrieval and the directory independently.
+
+### Restored Support links
+
+The server renders current Blog and Campaigns availability on the Support
+panel. For fresh and restored replies, support-chat.js validates source
+links and navigation actions against the supported first-party destinations
+and these flags. An explicit open action must also match a validated link.
+A custom menu can omit an enabled destination. Preserve prior answer text.
+The destination route checks publication and access when opened. The
+browser fixture tests/browser/support-sources.cjs covers hidden modules,
+custom menus and rejected destinations.

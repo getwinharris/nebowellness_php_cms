@@ -181,6 +181,7 @@ test('retrieved text survives without a renderer, source paths are unique and st
             reply: 'Retrieved answer', response_mode: 'model_with_retrieval',
             sources: ['/blog/guide', '/blog/guide', '//outside.invalid'], archive_status: status,
         })})});
+        chat.panel.dataset.blog = '1';
         chat.message.value = 'Fixture lookup';
         await chat.submit();
         const rows = chat.log.children[0].children;
@@ -188,6 +189,21 @@ test('retrieved text survives without a renderer, source paths are unique and st
         assert.deepEqual(rows.find(row => row.className === 'support-actions').children.map(link => link.href), ['/blog/guide']);
         const receipt = rows.find(row => row.className === 'support-archive-receipt');
         assert.equal(receipt.dataset.saved, String(status === 'saved'));
+    }
+});
+
+test('disabled and absent module flags suppress optional sources without losing the answer', async () => {
+    for (const flag of [undefined, '0']) {
+        const chat = boot({fetch: async () => ({...response(''), json: async () => ({
+            reply: 'Published response', response_mode: 'model_with_retrieval',
+            sources: ['/blog/guide', '/campaigns/sample', '/contact'],
+        })})});
+        if (flag !== undefined) Object.assign(chat.panel.dataset, {blog:flag, programmes:flag});
+        chat.message.value = 'Fixture lookup';
+        await chat.submit();
+        const rows = chat.log.children[0].children;
+        assert.match(JSON.stringify(rows), /Published response/);
+        assert.deepEqual(rows.find(row => row.className === 'support-actions').children.map(link => link.href), ['/contact']);
     }
 });
 
