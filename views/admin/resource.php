@@ -121,7 +121,7 @@
                             <td style="max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
                                 <?php if($collection === 'campaign_pages' && $field === 'online_payment'): ?>
                                     <?php $fee = \App\Services\CampaignPageService::paymentFee($item); ?>
-                                    <?= $fee ? e(\App\Services\ConsultationFeeService::price(['amount_minor' => $fee, 'currency' => 'INR'])) : 'Off' ?>
+                                    <?= $fee ? e(\App\Services\ConsultationFeeService::price(['amount_minor' => $fee, 'currency' => 'INR'], currencyCode: true)) : 'Off' ?>
                                 <?php elseif($field === 'image_urls' && !empty($item[$field])): ?>
                                     <?php $imageCount = is_array($item[$field]) ? count($item[$field]) : count(array_filter(preg_split('/[\r\n,]+/', (string)$item[$field]) ?: [])); ?>
                                     <span class="badge badge--info"><?= e((string)$imageCount) ?> image<?= $imageCount === 1 ? '' : 's' ?></span>

@@ -238,3 +238,9 @@ a child control named `id` can shadow the property. Run
 `node tests/browser/admin-secondary.cjs` for queue return links, UTF-8 email
 previews and paging across filtered rows. Run `node tests/browser/blog-editorial.cjs`
 for editor mode selection and draft preservation. Never use customer data for fixtures.
+
+When checking prices, compare the owner summary, public card, selected fee
+and authored page with the same record. Use the currency-code option of
+ConsultationFeeService::price for HTML. Preserve the public API display field.
+Run the campaign browser fixture with a fractional amount and a second currency.
+Check that turning off payment removes the stored price and public prompt.

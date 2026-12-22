@@ -65,7 +65,7 @@ if ($feeId!==''&&!array_key_exists('message',$contactValues)) {
             <div class="consultation-fees__grid">
                 <?php foreach ($consultationCatalogue['fees'] as $fee): ?>
                 <article class="consultation-fee">
-                    <div class="consultation-fee__header"><h3><?= e($fee['title']) ?></h3><strong class="consultation-fee__price"><?= e($fee['display_price']) ?></strong></div>
+                    <div class="consultation-fee__header"><h3><?= e($fee['title']) ?></h3><strong class="consultation-fee__price"><?= e(\App\Services\ConsultationFeeService::price($fee, currencyCode: true)) ?></strong></div>
                     <p class="consultation-fee__duration"><?= e($fee['duration']) ?></p>
                     <?php if ($fee['description']!==''): ?><p><?= e($fee['description']) ?></p><?php endif; ?>
                     <?php if ($fee['inclusions']): ?><ul><?php foreach ($fee['inclusions'] as $line): ?><li><?= e($line) ?></li><?php endforeach; ?></ul><?php endif; ?>
@@ -83,7 +83,7 @@ if ($feeId!==''&&!array_key_exists('message',$contactValues)) {
                 <?php if ($__referenceSite): ?><p class="contact-form-card__lede contact-form-card__lede--corporate">To plan a team session, tell us your organisation, approximate team size, preferred location and dates, and which session interests you.</p><?php endif; ?>
                 <?php if ($selectedFee !== null): ?>
                     <div class="consultation-selection">
-                        <p><strong><?= e($selectedFee['title']) ?></strong> · <?= e($selectedFee['duration']) ?> · <?= e($selectedFee['display_price']) ?></p>
+                        <p><strong><?= e($selectedFee['title']) ?></strong> · <?= e($selectedFee['duration']) ?> · <span class="consultation-selection__price"><?= e(\App\Services\ConsultationFeeService::price($selectedFee, currencyCode: true)) ?></span></p>
                         <a href="#consultation-fees">Change consultation</a>
                     </div>
                 <?php endif; ?>

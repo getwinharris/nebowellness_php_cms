@@ -10,7 +10,7 @@
         amount.required = enabled.checked;
         preview.hidden = !enabled.checked;
         preview.textContent = amount.validity.valid && enabled.checked
-            ? 'Programme fee ₹' + amount.value + '. Payment is available after approval.'
+            ? 'Programme fee INR ' + amount.value + '. Payment is available after approval.'
             : 'Enter a valid programme price to preview the fee.';
     }
 

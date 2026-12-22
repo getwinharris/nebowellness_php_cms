@@ -77,7 +77,7 @@ catch (\Throwable) { $feeCatalogue=null; }
             $key=$fee['id']?:'new';
     ?>
         <details class="fee-editor"<?= $key==='new'?'':' open' ?>>
-            <summary><?= e($key==='new'?'Add consultation fee':$fee['title'].' · '.\App\Services\ConsultationFeeService::price($fee).' · '.ucfirst($fee['status'])) ?></summary>
+            <summary><?= e($key==='new'?'Add consultation fee':$fee['title'].' · '.\App\Services\ConsultationFeeService::price($fee, currencyCode: true).' · '.ucfirst($fee['status'])) ?></summary>
             <form class="admin-form" method="post" action="/admin/settings/save">
                 <input type="hidden" name="_csrf" value="<?= e($csrf) ?>"><input type="hidden" name="fee_action" value="save">
                 <input type="hidden" name="fee_revision" value="<?= e($feeRevision) ?>"><input type="hidden" name="fee_id" value="<?= e($fee['id']) ?>">

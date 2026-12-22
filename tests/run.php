@@ -951,6 +951,44 @@ $tests['Google OIDC validates the code exchange and identity claims'] = function
     }
 };
 
+$tests['both chat surfaces require the published currency and amount for the right consultation'] = function (): void {
+    $evidence=['published_consultation_fees'=>['fees'=>[
+        ['title'=>'Initial consultation','currency'=>'INR','amount_minor'=>50000],
+        ['title'=>'Follow-up','currency'=>'INR','amount_minor'=>30000],
+        ['title'=>'Extended consultation','currency'=>'EUR','amount_minor'=>123405],
+        ['title'=>'Intro call','currency'=>'USD','amount_minor'=>0],
+    ]]];
+    $check=static fn(string $question,string $answer):bool=>App\Services\SupportBotService::matchesRetrievedFacts($question,$answer,$evidence);
+    $question='What is the initial consultation fee?';
+    foreach (['It costs USD 500.', 'It costs 500 minutes.', 'It costs INR 500.01.', '₹500.009',
+        'INR 5000', '₹500 and USD 500', 'It costs INR 300. The follow-up costs INR 500.',
+        'Initial consultation INR 300, follow-up INR 500.', 'The follow-up costs INR 500.',
+        'USD 500. Initial consultation INR 500. Follow-up INR 300.'] as $answer) {
+        assertTrue(!$check($question, $answer), 'Reject a misleading price: '.$answer);
+    }
+    foreach (['INR 500.00', '500 rupees', '₹500', 'Rs. 500', '500 INR', 'INR 500 for the initial consultation',
+        'The initial consultation costs **INR 500** for 60 minutes. Follow-up costs ₹300.'] as $answer) {
+        assertTrue($check($question, $answer), 'Accept the matching published fee: '.$answer);
+    }
+    assertTrue(!$check('What are the followup charges?', 'INR 500.'), 'Joined label');
+    assertTrue(!$check('How much are initial consultations?', 'INR 300.'), 'Plural title');
+    assertTrue($check('Intro call fee?', 'The intro call is free.'), 'Published zero fee');
+    assertTrue(!$check($question, 'The initial consultation is free.'), 'No invented free visit');
+    assertTrue(!$check('How much is a follow up?', 'It is INR 500.'), 'Recognise spaced title');
+    assertTrue(!$check('What are the consultation fees?', 'They cost INR 999.'), 'Unknown anonymous amount');
+    assertTrue(!$check('Initial consultation duration?', '60 minutes and USD 500.'), 'Unsolicited wrong fee');
+    assertTrue(!$check($question, 'INR 500–900'), 'No invented ranges');
+    assertTrue(!$check($question, 'INR 500 or $900'), 'No extra currency');
+    assertTrue($check($question, 'INR 500 for the initial consultation. INR 300 for the follow-up.'), 'Amount first');
+    assertTrue($check($question, 'Initial consultation INR 500. The follow-up is optional.'), 'Related label without a price');
+    assertTrue($check('How much is an extended consultation?', 'It costs €1,234.05.'), 'Exact fractional fee');
+    assertTrue(!$check('How much is an extended consultation?', 'EUR 1,234.50'), 'No fractional rounding');
+    assertTrue($check('Intro call fee?', 'USD 0'), 'Zero price is valid');
+    assertTrue($check('Initial consultation duration?', '60 minutes'), 'Duration is not a fee question');
+    assertTrue($check('Initial consultation and follow-up prices?', 'Initial consultation INR 500. Follow-up INR 300.'), 'Each title matches');
+    assertTrue(!$check('Initial consultation and follow-up prices?', 'Initial consultation INR 500.'), 'Missing requested fee');
+};
+
 $tests['Google callback state is required, expires and can only be consumed once'] = function (): void {
     $state = ['state'=>'valid', 'nonce'=>'nonce', 'redirect_uri'=>'https://example.test/auth/google/callback', 'issued_at'=>100];
     $session = ['google_oauth'=>$state];
@@ -2872,6 +2910,22 @@ $tests['programme preview and public markup share safe ordered content without p
     $campaign['detail_sections'][1]['visible'] = 'false';
     $unavailable = $render($campaign);
     assertTrue(str_contains($unavailable, $legacy) && str_contains($unavailable,'temporarily unavailable') && !str_contains($unavailable,'Private'), 'Corrupt records preserve legacy guidance and fail closed');
+};
+
+$tests['CMS fee tables use exact currency codes without changing the public price field'] = function (): void {
+    $service = \App\Services\ConsultationFeeService::class;
+    $section = ['type'=>'fee_table'];
+    $itemTag = 'h3';
+    foreach ($service::CURRENCIES as $code=>$symbol) {
+        $entry = ['title'=>'Consultation','currency'=>$code,'amount_minor'=>123405,'duration'=>'30 minutes','inclusions'=>[],'description'=>''];
+        $entry['display_price'] = $service::price($entry);
+        assertSame($symbol.'1,234.05', $entry['display_price'], 'Preserve the API display price');
+        $dynamic = ['state'=>'ready','rows'=>[$entry],'total'=>1,'scope'=>'','source'=>$service::SOURCE,'inclusions'=>[]];
+        ob_start();
+        require app_path('views/partials/cms-dynamic-section.php');
+        $html = ob_get_clean();
+        assertTrue(str_contains($html, '<p class="cms-live-price">'.$code.' 1,234.05</p>'), 'Show exact ISO currency and fractional price');
+    }
 };
 
 $tests['programme payment requires explicit opt-in, a valid INR price and the original quoted programme'] = function (): void {

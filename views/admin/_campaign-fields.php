@@ -10,7 +10,7 @@
         <label>Programme price (INR)
             <input type="text" name="payment_fee" id="campaign-payment-fee" inputmode="decimal" maxlength="9" pattern="[1-9][0-9]{0,5}([.][0-9]{1,2})?" aria-describedby="campaign-payment-range" disabled>
         </label>
-        <small id="campaign-payment-range">Enter ₹1 to ₹999,999.99 without commas. Use up to two decimal places.</small>
+        <small id="campaign-payment-range">Enter INR 1 to INR 999999.99 without commas. Use up to two decimal places.</small>
     </div>
 </fieldset>
 <script src="/assets/campaign-payments.js?v=<?= filemtime(app_path('assets/campaign-payments.js')) ?>" defer></script>

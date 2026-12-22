@@ -6360,6 +6360,7 @@ html { scroll-padding-top: calc(var(--site-header-height) + 16px); }
     overflow-wrap: anywhere;
 }
 .consultation-selection p { margin: 0; }
+.consultation-selection__price { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .consultation-selection a { display: inline-flex; align-items: center; min-height: 44px; color: var(--brand-action); text-decoration: underline; text-underline-offset: .18em; }
 .contact-form-card:has(#contact-subject option[value="corporate"]:checked) .contact-form-card__lede--general { display: none; }
 .contact-form-card:has(#contact-subject option[value="corporate"]:checked) .contact-form-card__lede--corporate { display: block; }

@@ -57,3 +57,17 @@ customer success, retaining ordinary landings on failure. No new record,
 approval, price or payment authority is derived from this link. The native
 rea-blueprint fixture uses the existing router and a disposable customer
 store to verify password, registration, cancellation and role boundaries.
+
+### Price display and named fee checks (#239 and #128)
+
+Use the native rea-blueprint and rea-abilities-api-implement checks. An owner
+publishes an amount in minor units and a supported currency. Contact and the
+CMS fee section render that record using its currency code. The public
+catalogue keeps its existing display_price field. Both agent surfaces use
+SupportBotService::matchesRetrievedFacts. For named fee questions the answer
+must associate each requested title with the published amount and currency.
+A wrong unit, a duration alone or swapped amounts fail the reply check.
+This is a conservative check on known titles, not general language validation.
+Run tests/run.php and tests/browser/cashfree-settings.cjs campaign for the
+retrieved facts, native selection and owner price controls. No gateway call,
+credential, record migration or settlement is required for these checks.

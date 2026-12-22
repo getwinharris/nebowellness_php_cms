@@ -307,6 +307,8 @@ test('existing remoteDB client reads and patches canonical collections without a
         assert.equal(publicResults.published_programme_detail.body,'Published coaching detail');
         assert.deepEqual(publicResults.published_practitioners.practitioners.map(row=>row.name),['Alex Example']);
         assert.deepEqual(publicResults.published_consultation_fees.fees.map(row=>row.amount_minor),[50000]);
+        assert.equal(publicResults.published_consultation_fees.fees[0].currency,'INR');
+        assert.equal(publicResults.published_consultation_fees.fees[0].display_price,'₹500');
         const form=publicResults.published_programme_form;
         assert.equal(form.email_verification_required,true);
         assert.equal(form.programme_fee_paise,2150);
