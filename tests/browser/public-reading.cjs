@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '../..');
 const origin = 'https://reading.test';
+const independent = fs.existsSync(path.join(root,'config/independent-site'));
 const longPages = ['/terms', '/privacy', '/blog/example', '/ai-assistants'];
 const forms = ['/contact', '/campaigns/first-coaching', '/pages/fixture'];
 const recovery = ['/blog/missing', '/blog/disabled', '/pages/unavailable'];
@@ -67,7 +68,11 @@ async function run(browser, width, js) {
                 '.consultation-invitation__contact a, .not-found-actions a, .cms-markdown a, .blog-article__breadcrumbs a, ' +
                 '.support-privacy-link, .campaign-index__intro a, .consultation-fees .btn-outline');
             assert.deepEqual(await text.evaluateAll(lowContrast), [], context);
-            if (longPages.includes(url)) {
+            if (independent && ['/privacy','/terms'].includes(url)) {
+                const count = await page.locator('.document-page h2').count();
+                assert.equal(await page.locator('.reading-outline').count(), js && count >= 3 ? 1 : 0, context);
+                assert.ok(await page.locator('.document-page__content').innerText(), context);
+            } else if (longPages.includes(url)) {
                 const outline = page.locator('.reading-outline');
                 assert.equal(await outline.count(), js ? 1 : 0, context);
                 if (js) {
@@ -98,8 +103,14 @@ async function run(browser, width, js) {
                     assert.ok(page.url().endsWith('#contact-details-title'));
                 }
             }
-            if (url === '/blog/example') assert.equal(await page.locator('.blog-article__breadcrumbs a').last().innerText(), 'Wellness Insights');
-            if (url === '/' || url === '/about') {
+            if (url === '/blog/example') assert.equal(await page.locator('.blog-article__breadcrumbs a').last().innerText(), independent ? 'Journal' : 'Wellness Insights');
+            if (independent && (url === '/' || url === '/about')) {
+                const intro = page.locator('main .site-introduction');
+                assert.equal(await intro.locator('h1').innerText(), 'Service website');
+                assert.equal(await intro.locator('.btn-primary').getAttribute('href'), '/contact#contact-form');
+                assert.equal(await intro.locator('.btn-outline').getAttribute('href'), '/campaigns');
+                assert.doesNotMatch(await page.locator('main').innerText(), /Nebo|Kanyakumari/i);
+            } else if (url === '/' || url === '/about') {
                 const actions = page.locator('main .nebo-home-hero .btn-primary, main .nebo-about-page .btn-primary');
                 assert.equal(await actions.count(), url === '/' ? 1 : 2);
                 assert.ok(await actions.evaluateAll(nodes => nodes.every(a => a.textContent.trim() === 'Request a consultation' &&
@@ -114,9 +125,10 @@ async function run(browser, width, js) {
                 assert.equal(await page.locator('.campaign-index__intro a').getAttribute('href'), '/contact#contact-form');
                 const cards = page.locator('.campaign-index .therapy-grid a');
                 assert.equal(await cards.count(), 2);
-                assert.ok(await cards.evaluateAll(nodes => nodes.every(a => a.querySelector('img') && a.querySelector('h2') &&
+                assert.equal(await cards.locator('img').count(), independent ? 0 : 2);
+                assert.ok(await cards.evaluateAll(nodes => nodes.every(a => a.querySelector('h2') &&
                     a.querySelector('.therapy-product__link') && !a.querySelector('a, button'))));
-                if (width < 744) await cards.first().locator('img').tap();
+                if (width < 744) await cards.first().locator(independent ? 'h2' : 'img').tap();
                 else {
                     await cards.first().focus();
                     await page.keyboard.press('Tab');

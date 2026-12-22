@@ -80,7 +80,46 @@ node --test tests/remote-collection-contract.cjs
 The CLI uses test mode for `test`, `smoke`, `check` and `ci`. The separate
 remoteDB contract suite uses its own temporary loopback endpoint. For
 browser verification, use the approved browser in the project environment.
-The synthetic settings and chat scenarios live under `tests/browser/`.
+The browser CI job runs synthetic release checks on pull requests and
+eligible pushes. To include every group, open **Actions → Validate application
+→ Run workflow** and select **Run all browser groups in addition to release smoke**.
+
+#### Repeat the browser checks
+
+Use an approved Linux environment with Google Chrome installed, Node 22,
+Bash and the PHP extensions above. The runner tests the **committed HEAD**
+of the current repository. For an independent installation, make the initial
+local commit first. The runner rejects installation files in the archive,
+uses a temporary profile and does not inherit site credentials. Install the
+test driver outside the application.
+
+```bash
+tools=$(mktemp -d)
+npm install --prefix "$tools" --ignore-scripts --no-audit --no-fund --no-package-lock --no-save playwright@1.66.1
+export NODE_PATH="$tools/node_modules"
+bash tests/browser/verify.sh smoke
+# Run the remaining groups sequentially when broader coverage is needed.
+(set -e
+for group in public owner content accounts settings; do
+    bash tests/browser/verify.sh "$group"
+done
+)
+```
+
+| Group | Roles and journeys exercised |
+| --- | --- |
+| `smoke` | Owner navigation, disabled modules and no-script menus. Guest, customer and owner chat tools, keyboard controls and failure recovery. Media search, protected selection, confirmation, archive and restore. Simulated checkout, reconciliation and private receipt access. |
+| `public` | Public pages, legal documents, enquiries, Support directory, handoff and sources, and read-only result cards on both chat surfaces. |
+| `owner` | Owner tables, submit and Back behavior, appearance, profile, AI diagnostics and PageSpeed reports. |
+| `content` | Native page editing, form embeds, image selection, programme details and article suggestions and revisions. |
+| `accounts` | Customer pages, sign-in and programme return, write-only payment settings and programme pricing. |
+| `settings` | Owner navigation editing, publication and restoration, contact settings and the Support handoff. |
+
+The tests use intercepted responses or temporary PHP and remoteDB fixtures
+on loopback. They exercise selected transitions, not every control on every
+page. They do not establish production permissions, data persistence, inbox
+delivery, provider availability or real settlement. Verify the affected live
+journeys separately after release.
 
 ### Configure the new site
 

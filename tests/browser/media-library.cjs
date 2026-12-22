@@ -6,6 +6,7 @@ const {existsSync} = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname,'../..');
 const origin = 'https://media.test';
+const art = require('../fixtures/browser-art.cjs');
 const items = [
     ...['png','webp'].map(ext => ({
         id:'art-' + ext, bundled:true, selectable:true, in_use:ext === 'png',
@@ -65,8 +66,9 @@ async function run(browser,width,javaScriptEnabled) {
             return route.abort();
         }
         if (url.pathname === '/admin/media') return route.fulfill({contentType:'text/html',body:render(false,items)});
-        if (url.pathname.startsWith('/assets/images/media/2026/06/shared-art.')) {
-            return route.fulfill({path:path.join(root,'assets/images',url.pathname.endsWith('.webp') ? 'nebo-garden.webp' : 'logo-192.png')});
+        if (items.some(item => item.url === url.pathname)) {
+            const format = url.pathname.endsWith('.webp') ? 'webp' : 'png';
+            return route.fulfill({contentType:'image/' + format, body:art[format]});
         }
         const file = path.join(root,url.pathname);
         return url.pathname.startsWith('/assets/') && existsSync(file) ? route.fulfill({path:file}) : route.abort();
@@ -93,7 +95,7 @@ async function run(browser,width,javaScriptEnabled) {
         const geometry = await first.evaluate(el=>({top:el.getBoundingClientRect().top,width:el.getBoundingClientRect().width}));
         assert.ok(geometry.top < 800 && geometry.width >= 220, JSON.stringify(geometry));
         await page.getByText('Upload images',{exact:true}).click();
-        await page.locator('input[type=file]').setInputFiles(path.join(root,'assets/images/logo-192.png'));
+        await page.locator('input[type=file]').setInputFiles({name:'fixture.png',mimeType:'image/png',buffer:art.png});
         await noOverflow();
         await page.getByText('Upload images',{exact:true}).click();
         await search.fill('workshop');
