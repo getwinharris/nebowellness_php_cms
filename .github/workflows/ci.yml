@@ -37,7 +37,16 @@ jobs:
       # Discard legacy host files only in this disposable Actions checkout.
       - name: Isolate validation from installation config
         run: |
-          rm -f -- .env .env.mysql .env.test-user
+          git archive --format=tar HEAD | tar -tf - > "$RUNNER_TEMP/source-files.txt"
+          grep -Fxq .env.example "$RUNNER_TEMP/source-files.txt"
+          if grep -Ev '^\.env\.example$' "$RUNNER_TEMP/source-files.txt" | grep -E '^(\.env($|\.)|storage/(runtime-key\.php|cache/|logs/|backups/)|content/blog/cache/|assets/images/media/uploads/)' > /dev/null; then
+            echo "Private installation files found in the source export."
+            exit 1
+          fi
+          rm -f -- .env .env.mysql .env.test-user storage/runtime-key.php
+          rm -rf -- storage/cache
+          test ! -e storage/runtime-key.php
+          test ! -e storage/cache
           test -f .env.example
           test ! -e .env
           test ! -e .env.mysql

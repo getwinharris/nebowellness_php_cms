@@ -362,6 +362,9 @@ Check computed styles rather than trusting a screenshot: an author rule like
 - Customer-facing UI follows `Design.md`.
 - Admin mutations are auditable via `AuditLogService`, which must never break the
   operation it records.
+- Use the source export in README.md for independent installations. Validate
+  the actual archive inventory before handing it off. Never distribute a
+  checkout with its historical environment, runtime keys or private caches.
 - Secrets are never committed and never placed in `.env`.
 - Before pushing to `main`: run `./bapXcms ci` and confirm it is green. `main` deploys
   to production, so a red build can still ship.

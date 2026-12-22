@@ -35,7 +35,10 @@ test('source archives keep the example and exclude private installation files ev
     const cwd = isolatedSource(t);
     const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8' });
     git('init', '--quiet');
-    const privateFiles = ['.env', '.env.mysql', '.env.test-user', '.env.production'];
+    const privateFiles = ['.env', '.env.mysql', '.env.test-user', '.env.production',
+        'storage/runtime-key.php', 'storage/cache/session.txt', 'storage/logs/http.log',
+        'storage/backups/snapshot.json', 'content/blog/cache/draft.json', 'assets/images/media/uploads/private.jpg'];
+    for (const name of privateFiles) mkdirSync(path.dirname(path.join(cwd, name)), { recursive: true });
     for (const name of privateFiles) writeFileSync(path.join(cwd, name), 'FIXTURE=synthetic\n');
     assert.deepEqual(git('check-ignore', '--', ...privateFiles).trim().split('\n'), privateFiles);
     git('add', '--', '.gitignore', '.gitattributes', '.env.example', 'cli/bapXcms');
