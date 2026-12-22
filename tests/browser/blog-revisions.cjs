@@ -12,7 +12,7 @@ const root=path.resolve(__dirname,'../..');
   const p='/admin/blog?history=fixture&version='+seed[0];
   const html=JSON.parse(execFileSync('php',['tests/fixtures/blog-revision-route.php',dir,posts],{cwd:root,env,input:JSON.stringify({path:p,method:'GET',role:'admin'}),encoding:'utf8'})).body;
   browser=await chromium.launch({channel:'chrome',headless:true});
-  for(const width of [1440,375,390]){
+  for(const width of [1440,721,720,375,390]){
    const page=await browser.newPage({viewport:{width,height:900},serviceWorkers:'block',reducedMotion:'reduce'});
    const errors=[];page.on('pageerror',e=>errors.push(e.message));
    await page.route('**/*',route=>{
@@ -34,6 +34,14 @@ const root=path.resolve(__dirname,'../..');
    assert.equal(await page.locator('#edit-revision').inputValue(),seed[1]);
    assert.equal(await page.locator('#edit-published').inputValue(),'false');
    assert.equal(await page.locator('#edit-slug-display').evaluate(e=>e.readOnly),true);
+   assert.equal(await panel.locator('.blog-revision-compare').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),width>720?2:1);
+   await page.getByRole('button',{name:'Cancel',exact:true}).click();
+   await page.getByRole('button',{name:'+ New Post',exact:true}).click();
+   assert.equal(await page.locator('#edit-revision').inputValue(),'new');
+   assert.equal(await page.locator('#edit-slug').inputValue(),'');
+   assert.equal(await page.locator('#edit-type').inputValue(),'blog');
+   assert.equal(await page.locator('#edit-slug-display').evaluate(e=>e.readOnly),false);
+   assert.equal(await page.locator('#edit-title').inputValue(),'');
    const dim=await page.evaluate(()=>({client:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
    assert.ok(dim.scroll<=dim.client+2,JSON.stringify({width,...dim}));
    assert.deepEqual(errors,[]);

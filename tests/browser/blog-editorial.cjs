@@ -15,7 +15,7 @@ const html=execFileSync('php',[path.join(root,'tests/fixtures/editorial-view.php
     const url=new URL(route.request().url());
     if(url.pathname==='/admin/blog')return route.fulfill({contentType:'text/html',body:html});
     if(url.pathname==='/assets/css/band.css')return route.fulfill({contentType:'text/css',body:fs.readFileSync(root+url.pathname,'utf8')});
-    if(url.pathname==='/assets/blog-editorial.js')return route.fulfill({contentType:'application/javascript',body:fs.readFileSync(root+url.pathname,'utf8')});
+    if(['/assets/blog-editorial.js','/assets/blog-editor.js'].includes(url.pathname))return route.fulfill({contentType:'application/javascript',body:fs.readFileSync(root+url.pathname,'utf8')});
     if(url.pathname.startsWith('/admin/blog/')){
      calls++;
      if(delay)await new Promise(r=>setTimeout(r,600));

@@ -111,3 +111,8 @@ Update when an admin route, sidebar group, or CRUD form contract changes. The si
   controls. Native CLI and agent draft forms use the same save contract;
   agent drafts are hidden until separately published. See
   docs/research/rea/contracts/markdown-revisions.md.
+
+- Exercise Edit → Cancel → New Post and confirm the new article sends
+  `revision=new`, a blank editable slug and the blog type. Reset hidden
+  values explicitly. Run the revision and editorial browser fixtures with
+  both editor assets loaded, including 720px and 721px for comparisons.

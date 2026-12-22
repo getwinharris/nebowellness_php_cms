@@ -86,3 +86,76 @@ test('actual owner blog routes enforce authorization, CSRF, stale revisions and 
   assert.equal(request('/admin/blog/restore',{...fields,confirm:'1'}).flash.type,'error');
  }finally{await rm(dir,{recursive:true,force:true});}
 });
+
+test('CLI history ignores an empty document root and staged writes protect conflicting files',async()=>{
+ const dir=await mkdtemp(path.join(os.tmpdir(),'bapxcms-blog-stage-'));
+ try{
+  const result=php(String.raw`
+    chdir($argv[1]);
+    $_SERVER['DOCUMENT_ROOT']='';
+    $store=new App\Services\BlogRevisionStore($argv[1]);
+    $_SERVER['DOCUMENT_ROOT']=$argv[1];
+    $denied=false;
+    try{new App\Services\BlogRevisionStore($argv[1]);}catch(RuntimeException){$denied=true;}
+    $path=$argv[1].'/fixture.md';
+    file_put_contents($path,'original');
+    $staged=false;
+    try {
+      $store::atomicWrite($path,'editor',0644,function()use($path,&$staged){
+        $files=glob(dirname($path).'/.article-*');
+        $staged=count($files)===1&&file_get_contents($files[0])==='editor';
+        file_put_contents($path,'changed externally');
+        throw new DomainException('stale');
+      });
+    }catch(DomainException){}
+    $collision=false;
+    try{$store::atomicWrite($path,'new',0644,createOnly:true);}catch(RuntimeException){$collision=true;}
+    echo json_encode([$denied,$staged,$collision,file_get_contents($path),glob($argv[1].'/.article-*')]);
+  `,[dir]);
+  assert.deepEqual(result,[true,true,true,'changed externally',[]]);
+ }finally{await rm(dir,{recursive:true,force:true});}
+});
+
+test('blog:image hashes the encoded crop and never overwrites an existing historical image',async t=>{
+ if(!php('echo json_encode(function_exists("imagewebp"));'))return t.skip('GD WebP support unavailable');
+ const {copyFile,symlink,readdir}=require('node:fs/promises');
+ const dir=await mkdtemp(path.join(os.tmpdir(),'bapxcms-blog-crop-'));
+ try{
+  const app=path.join(dir,'site'),posts=path.join(app,'content/blog/posts'),source=path.join(dir,'source.png');
+  await mkdir(posts,{recursive:true});
+  await mkdir(path.join(app,'app'));
+  await copyFile(path.join(root,'app/bootstrap.php'),path.join(app,'app/bootstrap.php'));
+  await symlink(path.join(root,'app/Services'),path.join(app,'app/Services'),'dir');
+  await writeFile(path.join(posts,'fixture.md'),'---\nslug: fixture\ntitle: Fixture\npublished: false\n---\n\nFixture article');
+  php('echo json_encode(imagepng(imagecreatetruecolor(40,30),$argv[1]));',[source]);
+  const crop=(...args)=>execFileSync('php',[path.join(root,'cli/blog-image.php'),app,'fixture',source,...args],{cwd:dir,env,encoding:'utf8',stdio:'pipe'});
+  const preview=crop('--dry-run');
+  assert.match(preview,/DRY RUN/);
+  assert.deepEqual((await readdir(app)).sort(),['app','content']);
+  const relative=preview.match(/Target: (\/assets\/images\/blog\/fixture-[a-f0-9]{64}\.webp)/)[1];
+  const target=path.join(app,relative);
+  assert.ok(crop().includes(relative));
+  const bytes=await readFile(target),identity=await stat(target);
+  assert.ok(relative.endsWith(crypto.createHash('sha256').update(bytes).digest('hex')+'.webp'));
+  const article=await readFile(path.join(posts,'fixture.md'),'utf8');
+  assert.ok(article.includes('og_image: '+relative));
+  assert.match(article,/published: false/);
+  crop();
+  assert.equal((await stat(target)).ino,identity.ino);
+  await writeFile(target,'preserve existing media');
+  assert.throws(()=>crop('--alt','Not saved'),/without replacing an existing file/);
+  assert.equal(await readFile(target,'utf8'),'preserve existing media');
+  assert.equal(await readFile(path.join(posts,'fixture.md'),'utf8'),article);
+  assert.deepEqual(await readdir(path.dirname(target)),[path.basename(target)]);
+ }finally{await rm(dir,{recursive:true,force:true});}
+});
+
+test('owner saves enforce the corresponding module independently', async () => {
+ const controller = await readFile(path.join(root,'app/Controllers/AdminController.php'),'utf8');
+ for(const [action,expected] of [['saveCampaign','campaigns'],['saveBlog','blog']]){
+  const start=controller.indexOf('public function '+action+'(');
+  assert.ok(start>=0);
+  const method=controller.slice(start,controller.indexOf('public function ',start+1));
+  assert.deepEqual([...method.matchAll(/requireModule\('([^']+)'\)/g)].map(m=>m[1]),[expected]);
+ }
+});

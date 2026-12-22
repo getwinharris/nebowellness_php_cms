@@ -2,6 +2,7 @@
 <?php
 
 declare(strict_types=1);
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit(1); }
 
 $root = $argv[1] ?? dirname(__DIR__);
 $slug = trim((string)($argv[2] ?? ''));
@@ -60,10 +61,27 @@ if ($post === null) {
     fwrite(STDERR, "Blog post not found.\n");
     exit(1);
 }
-// New image names are content-addressed, so an older revision's image
-// bytes are not overwritten by a subsequent crop.
-$suffix=substr(hash('sha256',$bytes),0,20);
-$relative = "/assets/images/blog/{$slug}-{$suffix}.webp";
+// Address the actual encoded crop so a changed encoder or crop policy
+// cannot replace an image that an older Markdown revision still references.
+$canvas = imagecreatetruecolor($targetWidth, $targetHeight);
+if (!$canvas || !imagecopyresampled($canvas, $image, 0, 0, $sourceX, $sourceY, $targetWidth, $targetHeight, $cropWidth, $cropHeight)) {
+    fwrite(STDERR, "Unable to crop the image.\n");
+    exit(1);
+}
+ob_start();
+try {
+    $encoded = imagewebp($canvas, null, 88);
+    $webp = ob_get_contents();
+} finally {
+    ob_end_clean();
+}
+$info = $encoded && is_string($webp) ? @getimagesizefromstring($webp) : false;
+if (!$info || $info[2] !== IMAGETYPE_WEBP || $info[0] !== $targetWidth || $info[1] !== $targetHeight || !@imagecreatefromstring($webp)) {
+    fwrite(STDERR, "Unable to encode a valid WebP image.\n");
+    exit(1);
+}
+$hash = hash('sha256', $webp);
+$relative = "/assets/images/blog/{$slug}-{$hash}.webp";
 $target = $root . $relative;
 printf("Source: %dx%d\nCrop: %dx%d at %d,%d\nTarget: %s\n", $sourceWidth, $sourceHeight, $cropWidth, $cropHeight, $sourceX, $sourceY, $relative);
 if ($dryRun) {
@@ -71,11 +89,31 @@ if ($dryRun) {
     exit(0);
 }
 
-if (!is_dir(dirname($target))) mkdir(dirname($target), 0775, true);
-$canvas = imagecreatetruecolor($targetWidth, $targetHeight);
-imagecopyresampled($canvas, $image, 0, 0, $sourceX, $sourceY, $targetWidth, $targetHeight, $cropWidth, $cropHeight);
-if (!imagewebp($canvas, $target, 88)) {
-    fwrite(STDERR, "Unable to write cropped WebP image.\n");
+$directory = dirname($target);
+try {
+    if (!is_dir($directory) && !@mkdir($directory, 0775, true) && !is_dir($directory)) {
+        throw new RuntimeException('Unable to create the image directory.');
+    }
+    if (is_link($directory)) throw new RuntimeException('Unsafe image directory.');
+    $tmp = tempnam($directory, '.crop-');
+    if ($tmp === false) throw new RuntimeException('Unable to stage the image.');
+    try {
+        if (dirname($tmp) !== realpath($directory) || file_put_contents($tmp, $webp) !== strlen($webp) || !chmod($tmp, 0644)) {
+            throw new RuntimeException('Unable to stage the image.');
+        }
+        // Reuse identical bytes on repeat imports. Never truncate, rename
+        // over or follow a destination left by another writer.
+        if (!@link($tmp, $target)) {
+            clearstatcache(true, $target);
+            if (is_link($target) || !is_file($target) || hash_file('sha256', $target) !== $hash) {
+                throw new RuntimeException('Unable to publish the image without replacing an existing file.');
+            }
+        }
+    } finally {
+        @unlink($tmp);
+    }
+} catch (Throwable $error) {
+    fwrite(STDERR, "Image not saved: ".$error->getMessage()."\n");
     exit(1);
 }
 $post['og_image'] = $relative;

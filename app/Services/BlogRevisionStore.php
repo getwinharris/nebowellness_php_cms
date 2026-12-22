@@ -12,7 +12,13 @@ final class BlogRevisionStore {
         $app=realpath(app_path());
         $posts=realpath($postsDir);
         if ($app===false||$posts===false||is_link($postsDir)) throw new \RuntimeException('Article storage unavailable.');
-        $documentRoot=realpath((string)($_SERVER['DOCUMENT_ROOT']??''));
+        // CLI sets DOCUMENT_ROOT to an empty string. realpath('') is the
+        // current directory, which can be the installation's parent.
+        $documentRoot = (string)($_SERVER['DOCUMENT_ROOT'] ?? '');
+        if ($documentRoot !== '') {
+            $documentRoot = realpath($documentRoot);
+            if ($documentRoot === false) throw new \RuntimeException('Unable to verify the web root.');
+        }
         $canonical=realpath(app_path('content/blog/posts'));
         // Fixture-specific roots must also be outside the served installation.
         $this->root=$posts===$canonical
@@ -59,7 +65,7 @@ final class BlogRevisionStore {
         if(!is_string($bytes)||$bytes===''||strlen($bytes)>self::MAX_BYTES)throw new \RuntimeException('Article source unavailable or too large.');
         return $bytes;
     }
-    public static function atomicWrite(string $path,string $bytes,int $mode): void {
+    public static function atomicWrite(string $path,string $bytes,int $mode,?\Closure $beforeCommit=null,bool $createOnly=false): void {
         if($bytes===''||strlen($bytes)>self::MAX_BYTES||is_link($path))throw new \RuntimeException('Article write unavailable or too large.');
         $parent=dirname($path);$tmp=tempnam($parent,'.article-');
         if($tmp===false)throw new \RuntimeException('Article staging unavailable.');
@@ -68,7 +74,12 @@ final class BlogRevisionStore {
             $h=fopen($tmp,'wb');
             if($h===false)throw new \RuntimeException('Article staging unavailable.');
             try{if(fwrite($h,$bytes)!==strlen($bytes)||!fflush($h)||(function_exists('fsync')&&!fsync($h)))throw new \RuntimeException('Article save failed.');}finally{fclose($h);}
-            if(!rename($tmp,$path))throw new \RuntimeException('Article commit failed.');
+            if ($beforeCommit !== null) $beforeCommit();
+            // A hard link publishes the staged file only if no destination
+            // exists, even when another writer ignores the editorial lock.
+            if ($createOnly) {
+                if (!@link($tmp,$path)) throw new \RuntimeException('Article creation failed. Reload before retrying.');
+            } elseif (!rename($tmp,$path)) throw new \RuntimeException('Article commit failed.');
         }finally{if(is_file($tmp))@unlink($tmp);}
     }
     /** Internal: caller holds the edit lock. Snapshots are content addressed. */
@@ -80,7 +91,7 @@ final class BlogRevisionStore {
             return $hash;
         }
         if(count($this->inventory($slug))>=self::MAX_REVISIONS)throw new \DomainException('Article revision limit reached. Review and back up history before further edits.');
-        self::atomicWrite($path,$bytes,0600);return $hash;
+        self::atomicWrite($path,$bytes,0600,createOnly:true);return $hash;
     }
     /** Internal: only metadata, no historical content in the list. */
     public function inventory(string $slug): array {

@@ -159,8 +159,11 @@ final class BlogService {
             if($before!==null)$history->snapshot($slug,$before);
             // Recheck the actual bytes immediately before replacing. Manual
             // file editors/deployment are not participants in this lock.
-            $this->checkedSource($slug,$expectedRevision);
-            BlogRevisionStore::atomicWrite($destination,$md,0644);
+            BlogRevisionStore::atomicWrite(
+                $destination,$md,0644,
+                fn() => $this->checkedSource($slug,$expectedRevision),
+                createOnly: $before === null
+            );
         }
         $data['content']=$content;
         unset($data['html']);

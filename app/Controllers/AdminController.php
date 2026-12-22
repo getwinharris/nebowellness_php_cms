@@ -149,7 +149,6 @@ final class AdminController extends BaseController {
     public function saveCampaign(): void{
         $this->requireModule('campaigns');
         $title = trim((string)($_POST['title'] ?? ''));
-        $this->requireModule('blog');
         $slug = is_string($_POST['slug']??null)?trim($_POST['slug']):'';
         if ($slug === '') $slug = strtolower(trim(preg_replace('/[^a-z0-9]+/i', '-', $title) ?? '', '-'));
         if ($title === '' || !preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug)) {
@@ -853,8 +852,9 @@ final class AdminController extends BaseController {
     }
 
     public function saveBlog(): void{
+        $this->requireModule('blog');
         $blog = ($this->blogFixture??new \App\Services\BlogService());
-        $slug = trim((string)($_POST['slug'] ?? ''));
+        $slug = is_string($_POST['slug'] ?? null) ? trim($_POST['slug']) : '';
         // Only a post that did not exist before triggers the newsletter, so editing an
         // article never re-mails everyone who already received it.
         $revision=$_POST['revision']??null;

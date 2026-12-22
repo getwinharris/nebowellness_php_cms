@@ -3050,6 +3050,19 @@
         "cms-04"
       ],
       "summary": "Verified pinned WordPress revision and post editor members; native Markdown exact-byte history in private directory, cooperative lock, revision-checked create/edit/toggle/delete, explicit content comparison and restore retaining current visibility/date/category/type. Guard native CLI writers and agent hidden create-only drafts. Isolated concurrent and actual route tests plus three responsive view fixtures passed. No database engine or production content changes; autosave, deleted-content recovery, full CMS page history and hosted acceptance remain separate."
+    },
+    {
+      "id": "195-editor-reset-and-private-writes",
+      "date": "2026-12-22",
+      "issues": [
+        195,
+        140
+      ],
+      "components": [
+        "cms-03",
+        "cms-04"
+      ],
+      "summary": "Review fixes in AdminController, BlogRevisionStore, blog-image and assets/blog-editor.js. Isolate campaign and blog module guards, publish new files without replacing existing bytes, and reset create-only fields. tests/blog-revision.test.cjs and tests/browser/blog-revisions.cjs cover collisions and edit cancellation. No coverage promotion or hosted write claim."
     }
   ]
 }

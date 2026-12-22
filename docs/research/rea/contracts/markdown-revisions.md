@@ -57,3 +57,10 @@ overflow or page errors. No database server, customer data or production
 article modification. Hosted private directory permissions and production
 acceptance remain separate; full page revision history, deletion recovery,
 autosave and edit leases remain partial or missing.
+
+Native guidance used here includes `rea-wp-block-development` and
+`rea-wp-interactivity-api`. PHP checks the module and revision. The deferred
+editor restores create-only fields when opening a new article after an edit.
+History and new files require same-directory hard links. Verify that the
+hosting account allows PHP `link()` and the private sibling directory before
+relying on writes. An unsupported operation must leave existing bytes intact.
