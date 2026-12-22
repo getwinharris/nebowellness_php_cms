@@ -306,6 +306,13 @@ php -S 127.0.0.1:8811 index.php    # local server
 Check computed styles rather than trusting a screenshot: an author rule like
 `display:flex` silently overrides `[hidden]` and breaks JS filters with no error.
 
+## Hostinger automatic production deployment
+
+- The production branch is `main`. Hostinger hPanel Advanced Git auto-deployment pulls that branch automatically after a PR merge; merging is the production release trigger, not a staging step. Do not add a separate deployment workflow merely because CI only validates code.
+- Before merging, complete local tests, exact-head PR CI and review. After merging, read the new main commit SHA (not the PR head SHA), allow approximately 60 seconds for Hostinger synchronization, then query the live `/is-sha-valid` endpoint without cache and compare against the full main SHA. Retry within a bounded window if deployment is still propagating.
+- Once the live SHA matches, immediately verify affected live behavior in the Browser. SHA equality proves revision identity, not functional acceptance. If SHA remains stale, investigate hPanel Git repository, branch, target directory and deployment logs under #194; do not assume a missing webhook is the cause or force-reset production.
+- If live behavior regresses, open or update the relevant issue, fix via a reviewed branch/PR (or reviewed revert), merge to main and repeat automatic deployment, SHA verification and live checks. Keep unresolved production acceptance open. Do not treat post-merge checks as a separate pre-release approval or claim deployment succeeded from CI alone.
+
 ## Pull request review and merge
 
 - **The implementing agent owns the entire delivery: development, code and security

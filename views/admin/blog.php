@@ -1,11 +1,12 @@
 <div class="admin-bar" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:var(--space-sm);margin-bottom:var(--space-lg)">
     <h2 style="margin:0"><?= e($title ?? 'Blog') ?></h2>
-    <button class="btn btn-primary" type="button" onclick="toggleForm()">+ New Post</button>
+    <button class="btn btn-primary" type="button" id="blog-new" aria-controls="blog-form" aria-expanded="false">+ New Post</button>
 </div>
 
 <form method="post" action="/admin/blog/save" id="blog-form" class="admin-blog-editor" hidden>
     <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
     <input type="hidden" id="edit-slug" value="">
+    <input type="hidden" name="revision" id="edit-revision" value="new">
     <input type="hidden" name="type" id="edit-type" value="blog">
     <div class="admin-blog-editor__grid">
         <label>Title <button type="button" class="btn btn-sm btn-outline be-enhance-inline" id="enhance-title">Enhance</button> <input type="text" name="title" id="edit-title" required style="width:100%"></label>
@@ -118,13 +119,43 @@
         </label>
         <div style="display:flex;gap:var(--space-sm);flex-wrap:wrap">
             <button class="btn btn-primary" type="submit">Save</button>
-            <button class="btn btn-outline" type="button" onclick="toggleForm()">Cancel</button>
+            <button class="btn btn-outline" type="button" id="blog-cancel">Cancel</button>
         </div>
     </div>
 </form>
 
 <?php if (isset($publicationReport)): ?>
 <p class="be-hint" role="status">Editorial publication eligibility (<?= e($publicationReport['timezone']) ?>): <?= (int)$publicationReport['counts']['visible'] ?> visible · <?= (int)$publicationReport['counts']['scheduled'] ?> scheduled · <?= (int)$publicationReport['counts']['hidden'] ?> hidden · <?= (int)$publicationReport['counts']['invalid'] ?> invalid. <?= $publicationReport['next_date'] ? 'Next due: '.e($publicationReport['next_date']) : 'No scheduled posts.' ?></p>
+<?php endif; ?>
+<?php if (!empty($historySlug)): ?>
+<section class="admin-card" aria-label="Article revision history">
+    <h2>Revision history: <?= e($historySlug) ?></h2>
+    <p>Previous Markdown versions are private. Restore changes article content, not its publication date, visibility, category or type. No subscriber email is sent.</p>
+    <?php if (!empty($historyError)): ?><p role="alert"><?= e($historyError) ?></p><?php elseif (!$history): ?><p>No previous revisions recorded.</p><?php else:
+    $current=null;foreach ($posts as $candidate) if($candidate['slug']===$historySlug){$current=$candidate;break;}
+    foreach($history as $revision): ?>
+    <div class="blog-revision-row">
+        <div><strong><?= e($revision['saved_at']) ?></strong><br><small><?= e(substr($revision['revision'],0,12)) ?> · <?= (int)$revision['bytes'] ?> bytes</small></div>
+        <a class="btn btn-outline" href="/admin/blog?history=<?= e(rawurlencode($historySlug)) ?>&amp;version=<?= e($revision['revision']) ?>">Compare version</a>
+    </div>
+    <?php endforeach; endif; ?>
+    <?php if (!empty($historyPreview)&&!empty($current)): ?>
+        <h3>Review selected revision</h3>
+        <div class="blog-revision-compare">
+            <section><h4>Current: <?= e((string)($current['title']??'')) ?></h4><pre><?= e(mb_substr((string)$current['content'],0,12000)) ?></pre></section>
+            <section><h4>Previous: <?= e($historyPreview['title']) ?></h4><pre><?= e(mb_substr($historyPreview['content'],0,12000)) ?></pre></section>
+        </div>
+        <?php if(mb_strlen((string)$current['content'])>12000||mb_strlen($historyPreview['content'])>12000): ?><p>Preview truncated to 12,000 characters per version. Restore uses the complete saved version.</p><?php endif; ?>
+        <form method="post" action="/admin/blog/restore" class="cms-editor-form">
+            <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
+            <input type="hidden" name="slug" value="<?= e($historySlug) ?>">
+            <input type="hidden" name="revision" value="<?= e($current['_revision']) ?>">
+            <input type="hidden" name="restore_revision" value="<?= e($historyPreview['revision']) ?>">
+            <label><input type="checkbox" name="confirm" value="1" required> Restore this version while keeping current publication settings</label>
+            <button class="btn btn-outline" type="submit">Restore content</button>
+        </form>
+    <?php endif; ?>
+</section>
 <?php endif; ?>
 <div class="table-wrap" style="background:var(--color-white);border-radius:var(--radius-md);border:1px solid var(--color-border)">
 <table>
@@ -137,11 +168,13 @@
         <td><?= e(ucfirst(\App\Services\BlogService::publicationState($post))) ?></td>
         <td><?= e($post['published_at'] ?? '') ?></td>
         <td>
-            <button class="btn btn-sm btn-ghost" onclick="editPost(<?= e(json_encode($post)) ?>)">Edit</button>
+            <a class="btn btn-sm btn-ghost" href="/admin/blog?history=<?= e(rawurlencode($post['slug'])) ?>">Revisions</a>
+            <button class="btn btn-sm btn-ghost" type="button" data-edit-post="<?= e(json_encode($post, JSON_INVALID_UTF8_SUBSTITUTE)) ?>">Edit</button>
             <?php $__live = !empty($post['published']); ?>
             <form method="post" action="/admin/blog/toggle" style="display:inline">
                 <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
                 <input type="hidden" name="slug" value="<?= e($post['slug'] ?? '') ?>">
+                <input type="hidden" name="revision" value="<?= e($post['_revision'] ?? '') ?>">
                 <button class="btn btn-sm btn-ghost" title="<?= $__live ? 'Hide from the site' : 'Publish to the site' ?>"
                         aria-label="<?= $__live ? 'Hide post' : 'Publish post' ?>">
                     <?php if ($__live): ?>
@@ -151,9 +184,10 @@
                     <?php endif; ?>
                 </button>
             </form>
-            <form method="post" action="/admin/blog/delete" style="display:inline" onsubmit="return confirm('Delete this post?')">
+            <form method="post" action="/admin/blog/delete" style="display:inline" data-confirm-delete>
                 <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
                 <input type="hidden" name="slug" value="<?= e($post['slug'] ?? '') ?>">
+                <input type="hidden" name="revision" value="<?= e($post['_revision'] ?? '') ?>">
                 <button class="btn btn-sm btn-ghost" style="color:var(--color-error)">Delete</button>
             </form>
         </td>
@@ -163,279 +197,5 @@
 </table>
 </div>
 
-<script>
-function toggleForm(){var f=document.getElementById('blog-form');f.hidden=!f.hidden;if(f.hidden){f.reset();document.getElementById('edit-slug-display').readOnly=false;if(window.beLoadMarkdown)window.beLoadMarkdown('');}}
-function editPost(post){document.getElementById('edit-slug').value=post.slug||'';document.getElementById('edit-slug-display').value=post.slug||'';document.getElementById('edit-slug-display').readOnly=true;document.getElementById('edit-type').value=post.type||'blog';document.getElementById('edit-title').value=post.title||'';document.getElementById('edit-category').value=post.category||'';document.getElementById('edit-template').value=post.template||'editorial';document.getElementById('edit-image').value=post.og_image||post.image||'';document.getElementById('edit-image-alt').value=post.image_alt||'';document.getElementById('edit-source-url').value=post.source_url||'';document.getElementById('edit-summary').value=post.summary||post.excerpt||'';document.getElementById('edit-order').value=post.order||'';document.getElementById('edit-excerpt').value=post.excerpt||'';document.getElementById('edit-date').value=post.published_at||'';document.getElementById('edit-published').value=post.published===true?'true':'false';document.getElementById('edit-author').value=post.author||'Admin';document.getElementById('edit-content').value=post.content||'';if(window.beLoadMarkdown)window.beLoadMarkdown(post.content||'');document.getElementById('blog-form').hidden=false;document.getElementById('blog-form').scrollIntoView({behavior:'smooth',block:'start'});document.getElementById('edit-title').focus();}
-document.getElementById('edit-title').addEventListener('input',function(){if(document.getElementById('edit-slug').value&&document.getElementById('edit-slug-display').readOnly)return;var slug=this.value.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');document.getElementById('edit-slug').value=slug;document.getElementById('edit-slug-display').value=slug;});
-function previewArticle(){var f=document.getElementById('blog-form');var fd=new FormData(f);fetch('/admin/blog/preview',{method:'POST',body:fd}).then(function(r){return r.text();}).then(function(html){var w=window.open('','_blank');w.document.write(html);w.document.close();});}
-
-</script>
-
-<style>
-.be-settings{margin:0 0 14px;border:1px solid var(--color-border);border-radius:8px;background:var(--color-white)}
-.be-settings>summary{padding:10px 14px;cursor:pointer;font-weight:600;font-size:.88rem;list-style:none;display:flex;align-items:center;gap:8px}
-.be-settings>summary::-webkit-details-marker{display:none}
-.be-settings>summary::before{content:'▸';color:var(--color-text-muted);transition:transform .15s}
-.be-settings[open]>summary::before{transform:rotate(90deg)}
-.be-settings>summary{flex-wrap:wrap}
-.be-settings>summary span{font-weight:400;font-size:.78rem;color:var(--color-text-muted)}
-.be-settings .admin-blog-editor__grid{padding:0 14px 14px}
-.be-tabs{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
-.be-tab{padding:7px 14px;border:1px solid var(--color-border);background:var(--color-white);border-radius:999px;font-size:.82rem;cursor:pointer;font-family:inherit;color:var(--color-text-muted)}
-.be-tab.is-active{background:var(--color-maroon);color:var(--color-gold);border-color:var(--color-gold)}
-.be-enhance{margin-left:auto}
-.be-enhance-inline{float:right;margin-bottom:4px}
-.be-toolbar{display:flex;gap:4px;align-items:center;flex-wrap:wrap;padding:6px;border:1px solid var(--color-border);border-bottom:0;border-radius:8px 8px 0 0;background:var(--color-bg-alt)}
-.be-toolbar button{padding:5px 9px;border:1px solid transparent;background:transparent;border-radius:6px;cursor:pointer;font-size:.8rem;font-family:inherit;color:var(--color-ink)}
-.be-toolbar button:hover{background:var(--color-white);border-color:var(--color-border)}
-.be-toolbar select{padding:5px 8px;border:1px solid var(--color-border);border-radius:6px;font-size:.8rem;font-family:inherit;background:var(--color-white)}
-.be-sep{width:1px;height:20px;background:var(--color-border);margin:0 4px}
-.be-surface{width:100%;min-height:340px;padding:16px 18px;border:1px solid var(--color-border);border-radius:0 0 8px 8px;background:var(--color-white);font-size:.94rem;line-height:1.7;overflow-y:auto;box-sizing:border-box}
-.be-surface:focus{outline:2px solid var(--color-gold);outline-offset:-2px}
-.be-code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.85rem;white-space:pre;resize:vertical}
-.be-preview{background:var(--color-bg-alt)}
-#be-document h1,#be-preview h1{font-size:1.6rem;margin:.6em 0 .3em}
-#be-document h2,#be-preview h2{font-size:1.3rem;margin:.6em 0 .3em}
-#be-document h3,#be-preview h3{font-size:1.1rem;margin:.6em 0 .3em}
-#be-document blockquote,#be-preview blockquote{border-left:3px solid var(--color-gold);margin:.6em 0;padding-left:14px;color:var(--color-text-muted)}
-#be-document pre,#be-preview pre{background:var(--color-bg-alt);padding:10px 12px;border-radius:6px;overflow-x:auto;font-size:.85rem}
-#be-document table,#be-preview table{border-collapse:collapse;margin:.6em 0}
-#be-document th,#be-document td,#be-preview th,#be-preview td{border:1px solid var(--color-border);padding:6px 10px}
-#be-document img,#be-preview img{max-width:100%;height:auto;border-radius:6px}
-.be-hint{font-size:.75rem;color:var(--color-text-muted);margin:6px 0 0}
-.be-media{margin-top:14px;padding:12px;border:1px solid var(--color-border);border-radius:8px;background:var(--color-white)}
-.be-media__row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
-.be-media__row input[type="file"]{min-width:0;max-width:100%}
-.be-media__grid[hidden]{display:none}
-.be-media__grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin-top:10px;max-height:230px;overflow-y:auto}
-.be-media__item{padding:0;border:2px solid transparent;border-radius:6px;background:none;cursor:pointer;overflow:hidden}
-.be-media__item img{width:100%;height:78px;object-fit:cover;display:block}
-.be-media__item:hover{border-color:var(--color-gold)}
-</style>
-<script>
-(function () {
-    var doc = document.getElementById('be-document');
-    var md = document.getElementById('edit-content');
-    var pv = document.getElementById('be-preview');
-    var toolbar = document.getElementById('be-toolbar');
-    if (!doc || !md) return;
-    var mode = 'document';
-    var editorialEpoch=0;
-
-    // ---- Markdown <-> HTML -------------------------------------------------
-    // Markdown is the source of truth: it is what gets saved. Document mode is a
-    // view over it, so every switch converts rather than keeping a second copy.
-    function esc(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
-    function safeUrl(url,image){
-        if(!url || url.length>2048 || /[\x00-\x20\x7f\\<>"']/.test(url)||url.startsWith('//'))return false;
-        if(/^https?:\/\//i.test(url)){try{var u=new URL(url);return !!u.hostname&&!u.username&&!u.password;}catch(e){return false;}}
-        if(!image && /^(?:mailto:[^@\s?]+@[^@\s?]+|tel:\+?[0-9]{3,15})$/i.test(url))return true;
-        return !url.includes(':')&&!(image&&url.startsWith('#'));
-    }
-
-    function mdToHtml(src) {
-        var lines = String(src).replace(/\r\n/g,'\n').split('\n');
-        var out = [], i = 0;
-        function inline(t){
-            return esc(t)
-                 .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g,function(_,alt,url){return safeUrl(url,true)?'<img src="'+url+'" alt="'+alt+'">':alt;})
-                .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g,function(_,label,url){return safeUrl(url,false)?'<a href="'+url+'">'+label+'</a>':label;})
-                .replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>')
-                .replace(/(^|[^*])\*([^*\n]+)\*/g,'$1<em>$2</em>')
-                .replace(/`([^`]+)`/g,'<code>$1</code>');
-        }
-        while (i < lines.length) {
-            var l = lines[i];
-            if (/^```/.test(l)) { var buf=[]; i++; while(i<lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]); i++; out.push('<pre>'+esc(buf.join('\n'))+'</pre>'); continue; }
-            var h = l.match(/^(#{1,3})\s+(.*)$/);
-            if (h) { var n=h[1].length; out.push('<h'+n+'>'+inline(h[2])+'</h'+n+'>'); i++; continue; }
-            if (/^>\s?/.test(l)) { var q=[]; while(i<lines.length && /^>\s?/.test(lines[i])) q.push(lines[i++].replace(/^>\s?/,'')); out.push('<blockquote>'+inline(q.join(' '))+'</blockquote>'); continue; }
-            if (/^\s*[-*]\s+/.test(l)) { var ul=[]; while(i<lines.length && /^\s*[-*]\s+/.test(lines[i])) ul.push('<li>'+inline(lines[i++].replace(/^\s*[-*]\s+/,''))+'</li>'); out.push('<ul>'+ul.join('')+'</ul>'); continue; }
-            if (/^\s*\d+\.\s+/.test(l)) { var ol=[]; while(i<lines.length && /^\s*\d+\.\s+/.test(lines[i])) ol.push('<li>'+inline(lines[i++].replace(/^\s*\d+\.\s+/,''))+'</li>'); out.push('<ol>'+ol.join('')+'</ol>'); continue; }
-            if (l.indexOf('|')>-1 && i+1<lines.length && /^\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?$/.test(lines[i+1].trim())) {
-                var cells=function(r){return r.trim().replace(/^\||\|$/g,'').split('|').map(function(c){return c.trim();});};
-                var head=cells(l); i+=2; var rows=[];
-                while(i<lines.length && lines[i].trim()!=='' && lines[i].indexOf('|')>-1) rows.push(cells(lines[i++]));
-                var t='<table><thead><tr>'+head.map(function(c){return '<th>'+inline(c)+'</th>';}).join('')+'</tr></thead><tbody>';
-                rows.forEach(function(r){ t+='<tr>'+head.map(function(_,x){return '<td>'+inline(r[x]||'')+'</td>';}).join('')+'</tr>'; });
-                out.push(t+'</tbody></table>'); continue;
-            }
-            if (l.trim()==='') { i++; continue; }
-            var para=[]; while(i<lines.length && lines[i].trim()!=='' && !/^(#{1,3}\s|>|\s*[-*]\s|\s*\d+\.\s|```)/.test(lines[i])) para.push(lines[i++]);
-            out.push('<p>'+inline(para.join(' '))+'</p>');
-        }
-        return out.join('\n');
-    }
-
-    function htmlToMd(root) {
-        function inline(node) {
-            var s='';
-            node.childNodes.forEach(function(c){
-                if (c.nodeType===3) { s+=c.nodeValue; return; }
-                var tag=c.nodeName.toLowerCase();
-                if (tag==='strong'||tag==='b') s+='**'+inline(c)+'**';
-                else if (tag==='em'||tag==='i') s+='*'+inline(c)+'*';
-                else if (tag==='code') s+='`'+c.textContent+'`';
-                else if (tag==='a') s+='['+inline(c)+']('+(c.getAttribute('href')||'')+')';
-                else if (tag==='img') s+='!['+(c.getAttribute('alt')||'')+']('+(c.getAttribute('src')||'')+')';
-                else if (tag==='br') s+='\n';
-                else s+=inline(c);
-            });
-            return s;
-        }
-        // Renders one node, rather than its children. inline() walks childNodes, so a
-        // node that carries everything in its attributes and has no children — an <img>
-        // is the case that bit us — converted to an empty string and vanished on the
-        // next mode switch. That is why an image picked from the media library
-        // disappeared as soon as Preview was opened.
-        function one(node) {
-            if (node.nodeType===3) return node.nodeValue;
-            var t = node.nodeName.toLowerCase();
-            if (t==='img') return '!['+(node.getAttribute('alt')||'')+']('+(node.getAttribute('src')||'')+')';
-            if (t==='br') return '\n';
-            var wrap = document.createElement('div');
-            wrap.appendChild(node.cloneNode(true));
-            return inline(wrap);
-        }
-        var VOIDISH = /^(img|br|hr|input)$/;
-
-        var out=[];
-        root.childNodes.forEach(function(n){
-            if (n.nodeType===3) { var t=n.nodeValue.trim(); if(t) out.push(t); return; }
-            var tag=n.nodeName.toLowerCase();
-            if (VOIDISH.test(tag)) { var v=one(n).trim(); if(v){out.push(v);out.push('');} return; }
-            if (/^h[1-3]$/.test(tag)) out.push('#'.repeat(+tag[1])+' '+inline(n).trim());
-            else if (tag==='blockquote') out.push('> '+inline(n).trim());
-            else if (tag==='pre') out.push('```\n'+n.textContent.replace(/\n$/,'')+'\n```');
-            else if (tag==='ul') n.querySelectorAll(':scope > li').forEach(function(li){ out.push('- '+inline(li).trim()); });
-            else if (tag==='ol') n.querySelectorAll(':scope > li').forEach(function(li,x){ out.push((x+1)+'. '+inline(li).trim()); });
-            else if (tag==='table') {
-                var hs=[].map.call(n.querySelectorAll('thead th'), function(th){return inline(th).trim();});
-                if (!hs.length) hs=[].map.call(n.querySelectorAll('tr:first-child td,tr:first-child th'), function(td){return inline(td).trim();});
-                if (hs.length) {
-                    out.push('| '+hs.join(' | ')+' |');
-                    out.push('|'+hs.map(function(){return '---';}).join('|')+'|');
-                    n.querySelectorAll('tbody tr').forEach(function(tr){
-                        out.push('| '+[].map.call(tr.children,function(td){return inline(td).trim();}).join(' | ')+' |');
-                    });
-                }
-            }
-            else if (tag==='hr') out.push('---');
-            else { var t2=inline(n).trim(); if(t2) out.push(t2); }
-            out.push('');
-        });
-        return out.join('\n').replace(/\n{3,}/g,'\n\n').trim();
-    }
-
-    // ---- mode switching ----------------------------------------------------
-    function sync(from) {
-        if (from === 'document') {
-            var converted = htmlToMd(doc);
-            // Never let an empty document surface blank out Markdown that already has
-            // content. If the two disagree this way it means the document view was not
-            // seeded, and Markdown is the source of truth.
-            if (converted.trim() === '' && md.value.trim() !== '') { doc.innerHTML = mdToHtml(md.value); return; }
-            md.value = converted;
-        } else if (from === 'markdown') {
-            doc.innerHTML = mdToHtml(md.value);
-        }
-    }
-    function setMode(next) {
-        if (next === mode) return;
-        sync(mode);                       // never lose content on switch
-        mode = next;
-        doc.hidden = next !== 'document';
-        md.hidden  = next !== 'markdown';
-        pv.hidden  = next !== 'preview';
-        toolbar.style.display = next === 'document' ? '' : 'none';
-        if (next === 'document') doc.innerHTML = mdToHtml(md.value);
-        if (next === 'preview') pv.innerHTML = mdToHtml(md.value);
-        document.querySelectorAll('.be-tab').forEach(function(t){ t.classList.toggle('is-active', t.dataset.mode===next); });
-    }
-    document.querySelectorAll('.be-tab').forEach(function(t){ t.addEventListener('click', function(){ setMode(t.dataset.mode); }); });
-
-    // Markdown is what gets posted, so convert before the form submits.
-    document.getElementById('blog-form').addEventListener('submit', function(){ sync(mode); });
-
-    // ---- toolbar -----------------------------------------------------------
-    toolbar.addEventListener('click', function(e){
-        var b = e.target.closest('button[data-cmd]');
-        if (!b) return;
-        e.preventDefault(); doc.focus();
-        document.execCommand(b.dataset.cmd, false, b.dataset.arg || null);
-    });
-    document.getElementById('be-block').addEventListener('change', function(){
-        doc.focus(); document.execCommand('formatBlock', false, this.value);
-    });
-    document.getElementById('be-link').addEventListener('click', function(){
-        var u = prompt('Link URL'); if (safeUrl(u,false)) { doc.focus(); document.execCommand('createLink', false, u); }
-    });
-    document.getElementById('be-table').addEventListener('click', function(){
-        doc.focus();
-        document.execCommand('insertHTML', false,
-          '<table><thead><tr><th>Heading</th><th>Heading</th></tr></thead><tbody><tr><td>Cell</td><td>Cell</td></tr></tbody></table><p><br></p>');
-    });
-    function insertImage(path) {
-        if(!safeUrl(path,true))return;
-        if (mode === 'markdown') { md.value += '\n\n![](' + path + ')\n'; }
-        else { setMode('document'); doc.focus(); document.execCommand('insertHTML', false, '<img src="'+esc(path)+'" alt="">'); }
-        var f = document.getElementById('edit-image');
-        if (f && !f.value) f.value = path;
-    }
-    document.getElementById('be-image').addEventListener('click', function(){
-        var lib = document.getElementById('be-library'); if (lib) lib.hidden = false;
-        var u = prompt('Image path or URL (or pick one from the library below)');
-        if (u) insertImage(u);
-    });
-    document.getElementById('be-pick').addEventListener('click', function(){
-        var lib = document.getElementById('be-library'); lib.hidden = !lib.hidden;
-    });
-    document.querySelectorAll('.be-media__item').forEach(function(b){
-        b.addEventListener('click', function(){ insertImage(b.dataset.path); });
-    });
-    document.getElementById('be-upload').addEventListener('change', async function(){
-        var file = this.files && this.files[0]; if (!file) return;
-        var fd = new FormData();
-        fd.append('media_files[]', file);
-        fd.append('context', 'blog');
-        fd.append('_csrf', document.querySelector('input[name="_csrf"]').value);
-        try {
-            var r = await fetch('/admin/media/upload', {method:'POST', body:fd, credentials:'same-origin'});
-            var d = await r.json().catch(function(){return {};});
-            var path = (d.files && d.files[0] && (d.files[0].url || d.files[0].path)) || d.url || '';
-            if (path) { insertImage(path); showToast && showToast('Image uploaded.','success'); }
-            else showToast && showToast('Upload finished but no path was returned.','error');
-        } catch (err) { showToast && showToast('Upload failed.','error'); }
-    });
-
-    window.beEditorial={
-        snapshot:function(){
-            if(document.getElementById('blog-form').hidden)return null;
-            sync(mode);
-            return {epoch:editorialEpoch,slug:document.getElementById('edit-slug').value,
-                title:document.getElementById('edit-title').value,content:md.value,
-                template:document.getElementById('edit-template').value,sourceUrl:document.getElementById('edit-source-url').value};
-        },
-        apply:function(field,value){
-            if(field==='title')document.getElementById('edit-title').value=value;
-            else {
-                md.value=value;
-                doc.innerHTML=mdToHtml(value);
-                if(mode==='preview')pv.innerHTML=mdToHtml(value);
-            }
-        }
-    };
-
-    // Seed document mode when an existing post is loaded into the form.
-    window.beLoadMarkdown = function (markdown) {
-        editorialEpoch++;
-        if(window.beEditorial.onReset)window.beEditorial.onReset();
-        md.value = markdown || '';
-        doc.innerHTML = mdToHtml(md.value);
-        if (mode === 'preview') pv.innerHTML = doc.innerHTML;
-    };
-    doc.innerHTML = mdToHtml(md.value);
-})();
-</script>
-
+<script src="/assets/blog-editor.js?v=<?= filemtime(app_path('assets/blog-editor.js')) ?>" defer></script>
 <script src="/assets/blog-editorial.js?v=<?= filemtime(app_path('assets/blog-editorial.js')) ?>" defer></script>
