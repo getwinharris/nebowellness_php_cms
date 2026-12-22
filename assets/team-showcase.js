@@ -14,15 +14,18 @@
     const status = showcase.querySelector('[data-team-status]');
     const dots = Array.from(controls.querySelectorAll('[data-team-index]'));
     const positionLabel = controls.querySelector('[data-team-position]');
+    const phone = window.matchMedia('(max-width: 743px)');
     let selected = 0;
 
     function select(index) {
-        selected = Math.max(0, Math.min(index, cards.length - 1));
+        selected = (index + cards.length) % cards.length;
         cards.forEach((card, position) => {
             const active = selected === position;
             card.classList.toggle('is-rail-current', active);
-            // The reversed rail starts at the featured tile's edge at every width.
-            card.style.order = String(active ? 0 : (selected - position + cards.length) % cards.length);
+            // Keep the next practitioner beside the active one, plus the previous on desktop.
+            const offset = (position - selected + cards.length) % cards.length;
+            card.hidden = offset > 1 && (phone.matches || offset !== cards.length - 1);
+            card.style.order = String(offset);
             portraits[position].setAttribute('aria-pressed', String(active));
             portraits[position].tabIndex = active ? 0 : -1;
             biographies[position].classList.toggle('is-team-current', active);
@@ -30,12 +33,6 @@
         dots.forEach((dot, position) => dot.setAttribute('aria-pressed', String(selected === position)));
         if (positionLabel) positionLabel.textContent = String(selected + 1).padStart(2, '0') + ' / ' + String(cards.length).padStart(2, '0');
         status.textContent = portraits[selected].querySelector('.team-preview-name').textContent;
-        rail.scrollLeft = 0;
-        const focused = document.activeElement;
-        previous.disabled = selected === 0;
-        next.disabled = selected === cards.length - 1;
-        if (focused === previous && previous.disabled) next.focus({ preventScroll: true });
-        if (focused === next && next.disabled) previous.focus({ preventScroll: true });
     }
 
     portraits.forEach((button, index) => {
@@ -53,6 +50,22 @@
         select(target);
         portraits[selected].focus({ preventScroll: true });
     });
+
+    phone.addEventListener('change', () => select(selected));
+    let start = null;
+    rail.addEventListener('touchstart', event => {
+        start = event.touches.length === 1 ? event.touches[0] : null;
+    }, { passive: true });
+    rail.addEventListener('touchcancel', () => { start = null; });
+    rail.addEventListener('touchend', event => {
+        if (!start) return;
+        const end = event.changedTouches[0];
+        const dx = end.clientX - start.clientX;
+        const dy = end.clientY - start.clientY;
+        start = null;
+        if (Math.abs(dx) < 42 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+        select(selected + (dx < 0 ? 1 : -1));
+    }, { passive: true });
 
     detail.append(...biographies);
     showcase.dataset.teamCount = String(Math.min(cards.length, 3));
