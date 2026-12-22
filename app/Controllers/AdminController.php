@@ -294,7 +294,13 @@ final class AdminController extends BaseController {
         $service = new SecretService();
         $outcome = 'unavailable';
         try {
-            if ($action === 'save') {
+            if ($action === 'storage') {
+                $settings = $service->all();
+                if (!empty($settings['cashfree_unavailable'])) throw new \RuntimeException('Payment settings unavailable.');
+                \App\Services\CashfreeSettings::seal(['test'=>'storage']);
+                $outcome = 'storage_ready';
+                $this->flash('Cashfree private storage passed the encryption and read-back check. No credentials or payment settings were changed.', 'success');
+            } elseif ($action === 'save') {
                 $service->saveCashfree($_POST);
                 $outcome = 'saved';
                 $this->flash('Cashfree settings saved. Check the saved connection before enabling payments.', 'success');
@@ -317,8 +323,19 @@ final class AdminController extends BaseController {
             }
         } catch (\InvalidArgumentException $error) {
             $this->flash($error->getMessage(), 'error');
-        } catch (\Throwable) {
-            $this->flash('Cashfree settings unavailable. Reload and check the private storage configuration.', 'error');
+        } catch (\Throwable $error) {
+            // Never render an exception, filesystem path, database detail or gateway response.
+            $reason = match ($error->getMessage()) {
+                'Private payment key directory unavailable.', 'Payment keys require private storage.' => 'The host needs a private, writable payment directory outside the website.',
+                'Private payment key unavailable.', 'Private key write failed.' => 'Check the private payment key and its file permissions. Do not replace an existing key.',
+                'Payment encryption unavailable.' => 'Enable PHP OpenSSL with AES-256-GCM on the host.',
+                'Legacy payment encryption unavailable.' => 'Enable PHP Sodium to read the saved pair.',
+                'Payment settings write failed.' => 'The database could not save the settings. Check database access and retry.',
+                'Payment settings readback failed.' => 'The database save could not be confirmed. Reload to check its status before retrying.',
+                'Payment settings unavailable.' => 'The existing settings could not be opened. Check the database and private key backup.',
+                default => 'Run the private storage check and confirm access to the integrations database.',
+            };
+            $this->flash('Cashfree settings unavailable. '.$reason, 'error');
         }
         (new AuditLogService())->record($action==='save'?'save':'test','integrations','cashfree',['result'=>$outcome]);
         $this->redirect('/admin/integrations#cashfree');

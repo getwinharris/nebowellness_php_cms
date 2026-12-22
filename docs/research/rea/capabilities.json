@@ -3267,6 +3267,18 @@
         "mcp-02"
       ],
       "summary": "Add canonical robots and public assistant guidance from published site projections. Reuse directory and sitemap sources, document existing read limits, check strict module results and unavailable sources with loopback fixtures. No new grants, booking writes or crawler ranking claim."
+    },
+    {
+      "id": "199-hosted-key-preflight",
+      "date": "2026-12-22",
+      "issues": [
+        199
+      ],
+      "components": [
+        "service-06",
+        "service-07"
+      ],
+      "summary": "Version new protected payment envelopes with OpenSSL authenticated encryption, read prior Sodium envelopes unchanged, preflight private storage without credentials, verify persisted revisions and report bounded failures. Browser and extension-isolation checks precede live owner acceptance."
     }
   ]
 }

@@ -89,7 +89,7 @@ async function start() {
  dbServer=http.createServer(store);dbServer.listen(0,'127.0.0.1');await once(dbServer,'listening');
  const tmpPort=net.createServer();tmpPort.listen(0,'127.0.0.1');await once(tmpPort,'listening');const port=tmpPort.address().port;await new Promise(resolve=>tmpPort.close(resolve));
  base='http://127.0.0.1:'+port;
- php=spawn('php',['-d','disable_functions=curl_exec,mail,fsockopen,pfsockopen,stream_socket_client','-d','allow_url_fopen=0','-d','display_errors=0','-S','127.0.0.1:'+port,'fixture.php'],{cwd:web,env:{PATH:process.env.PATH,QA_OWNER_TOKEN:owner,APP_URL:'https://test-site.example.test',BAPX_DB_MODE:'remote',BAPX_REMOTE_DB_URL:'http://localhost:'+dbServer.address().port+'/remotedb',BAPX_MYSQL_PASS:fixtureAuth,SECRET_STORAGE_KEY:key,ALL_PROXY:'http://127.0.0.1:1',NO_PROXY:'localhost,127.0.0.1'}});
+ php=spawn('php',['-d','disable_functions=sodium_crypto_secretbox,sodium_crypto_secretbox_open,curl_exec,mail,fsockopen,pfsockopen,stream_socket_client','-d','allow_url_fopen=0','-d','display_errors=0','-S','127.0.0.1:'+port,'fixture.php'],{cwd:web,env:{PATH:process.env.PATH,QA_OWNER_TOKEN:owner,APP_URL:'https://test-site.example.test',BAPX_DB_MODE:'remote',BAPX_REMOTE_DB_URL:'http://localhost:'+dbServer.address().port+'/remotedb',BAPX_MYSQL_PASS:fixtureAuth,SECRET_STORAGE_KEY:key,ALL_PROXY:'http://127.0.0.1:1',NO_PROXY:'localhost,127.0.0.1'}});
  php.stderr.on('data',v=>logs+=v);php.stdout.on('data',v=>logs+=v);
  browser=await chromium.launch({channel:'chrome',headless:true});
 }
@@ -123,6 +123,10 @@ async function viewport(width){
  if(mode!=='campaign'){
  stage=width+' Cashfree default';await go(p,ints);await cashInputs(p);await dim(p);assert.equal(await revision(p),'new');assert.equal(await modeSelect.inputValue(),'test');
  assert.equal(await p.locator('#cashfree .cashfree-check button').count(),0);
+ stage=width+' private storage preflight';
+ await Promise.all([p.waitForEvent('load'),p.getByRole('button',{name:'Check private storage'}).click()]);
+ assert.match(await toast(p),/passed the encryption and read-back check/);
+ assert.equal(await revision(p),'new');assert.ok(!db.secrets);
  stage=width+' partial pair rejected';await p.fill('[name=cashfree_test_app_id]',material.test[0]);assert.match(await cashSave(p),/both|pair/i);assert.ok(!db.secrets);
  stage=width+' invalid sandbox origin';await pair('test');await p.fill('[name=cashfree_test_origin]','https://example.test/settings');assert.match(await cashSave(p),/origin/i);assert.ok(!db.secrets);
  stage=width+' first write';await go(other,ints);await pair('test');await p.fill('[name=cashfree_test_origin]','https://staging.example.test');assert.match(await cashSave(p),/settings saved/i);await p.reload();await cashInputs(p);

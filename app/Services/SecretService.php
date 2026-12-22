@@ -73,10 +73,14 @@ final class SecretService {
     }
 
     public function saveCashfree(array $input): void {
-        $this->mergeAndSave([], $input);
+        $revision = $this->mergeAndSave([], $input);
+        $after = $this->all();
+        if (($after['cashfree_revision'] ?? null) !== $revision) {
+            throw new \RuntimeException('Payment settings readback failed.');
+        }
     }
 
-    private function mergeAndSave(array $values, ?array $payment): void {
+    private function mergeAndSave(array $values, ?array $payment): ?string {
         $current = null;
         $db = $this->store ?? new DatabaseService();
         unset($values['_csrf']);
@@ -123,7 +127,14 @@ final class SecretService {
             'iv' => base64_encode($iv),
             'ciphertext' => base64_encode($cipher),
         ];
-        $db->upsertIfRevision('secrets', $record, $current === null ? 'absent' : ResourceService::revision($current));
+        try {
+            $db->upsertIfRevision('secrets', $record, $current === null ? 'absent' : ResourceService::revision($current));
+        } catch (\DomainException) {
+            throw new \InvalidArgumentException('Integration settings changed. Reload before saving.');
+        } catch (\Throwable) {
+            throw new \RuntimeException('Payment settings write failed.');
+        }
+        return $payment === null ? null : hash('sha256', $values[CashfreeSettings::FIELD]);
     }
     public function saveSecret(string $key, string $value): void {
         $this->save([$key => $value]);
@@ -155,16 +166,25 @@ final class SecretService {
         return compact('provider', 'model', 'endpoint', 'apiKey') + ['configured' => $apiKey !== ''];
     }
     private function decodeRecord(array $record): array {
-        $iv = base64_decode((string)($record['iv'] ?? ''), true);
-        $cipher = base64_decode((string)($record['ciphertext'] ?? ''), true);
-        if ($iv !== false && $cipher !== false && $iv !== '' && $cipher !== '') {
+        if (array_key_exists('iv', $record) || array_key_exists('ciphertext', $record)) {
+            $iv = is_string($record['iv'] ?? null) ? base64_decode($record['iv'], true) : false;
+            $cipher = is_string($record['ciphertext'] ?? null) ? base64_decode($record['ciphertext'], true) : false;
+            if ($iv === false || strlen($iv) !== 16 || $cipher === false || $cipher === '' || strlen($cipher) % 16 !== 0) {
+                throw new \RuntimeException('Invalid encrypted integration record.');
+            }
             $plain = openssl_decrypt($cipher, 'aes-256-cbc', $this->key(), OPENSSL_RAW_DATA, $iv);
             if ($plain === false) throw new \RuntimeException('Unable to decrypt integration settings.');
-            $decoded = json_decode($plain, true, 512, JSON_THROW_ON_ERROR);
-            return is_array($decoded) ? $decoded : [];
+            $record = json_decode($plain, true, 512, JSON_THROW_ON_ERROR);
+            if (!is_array($record)) throw new \RuntimeException('Invalid integration record.');
+        } else {
+            unset($record['id']);
+            $record = array_filter($record, fn($value) => $value !== '');
         }
-        unset($record['id'], $record['iv'], $record['ciphertext']);
-        return array_filter($record, fn($value) => $value !== '');
+        if (array_key_exists(CashfreeSettings::FIELD, $record) &&
+            (!is_string($record[CashfreeSettings::FIELD]) || $record[CashfreeSettings::FIELD] === '')) {
+            throw new \RuntimeException('Invalid payment settings record.');
+        }
+        return $record;
     }
     private function key(): string {
         $configured = trim((string)(getenv('SECRET_STORAGE_KEY') ?: ''));
