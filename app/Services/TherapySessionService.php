@@ -60,9 +60,37 @@ final class TherapySessionService {
         usort($records, static fn($a, $b) => strcmp($b['created_at'], $a['created_at']));
         if ($owner !== null) {
             $columns = array_flip(['id','campaign_title','status','starts_at','ends_at','timezone','fee_paise','fee_description','payment_status','payment_provider','eligible_fee']);
-            $records = array_map(static fn($r) => array_intersect_key($r, $columns), $records);
+            $records = array_map(static fn($r) => array_intersect_key($r, $columns) + [
+                'receipt_available'=>self::paymentReceipt($r) !== null,
+                'test_payment'=>($r['payment_mode'] ?? '') === 'test',
+            ], $records);
         }
         return $records;
+    }
+
+    /** Read only the stored result of capture. Never infer a payment from a return URL or booking status. */
+    public static function paymentReceipt(array $row): ?array {
+        $fee = $row['fee_paise'] ?? null;
+        $mode = $row['payment_mode'] ?? null;
+        $provider = $row['payment_provider'] ?? 'razorpay';
+        $payment = $row['payment_id'] ?? null;
+        $order = $row['order_id'] ?? null;
+        if (($row['payment_status'] ?? '') !== 'paid' || !is_int($fee) || $fee < 100 || $fee > 99999999
+            || !is_string($row['id'] ?? null) || $row['id'] === '' || !is_string($row['user_id'] ?? null) || $row['user_id'] === ''
+            || !in_array($mode, ['test','live'], true) || !is_string($payment) || !is_string($order)) return null;
+        $valid = match ($provider) {
+            'cashfree' => $order === CashfreeClient::orderId($row) && preg_match('/^[1-9][0-9]{0,31}$/D', $payment),
+            'razorpay' => preg_match('/^order_[A-Za-z0-9]+$/D', $order) && preg_match('/^pay_[A-Za-z0-9]+$/D', $payment),
+            default => false,
+        };
+        if (!$valid) return null;
+        // Keep the service name, clinical answers, contact details and complete gateway IDs out of the document.
+        $number = $provider === 'cashfree' ? $payment : substr($payment, 4);
+        return [
+            'provider'=>$provider === 'cashfree' ? 'Cashfree' : 'Razorpay',
+            'test'=>$mode === 'test', 'fee_paise'=>$fee,
+            'reference_suffix'=>strlen($number) > 4 ? substr($number, -4) : '',
+        ];
     }
 
     public function change(string $id, string $action, array $values): array {

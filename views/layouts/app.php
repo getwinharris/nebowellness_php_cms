@@ -7,7 +7,7 @@ $__favicon=$__profile['favicon_url'];
 $__faviconMime=\App\Services\SiteProfileService::faviconMime($__favicon);
 $__authPage=in_array($view ?? '', ['public/login','public/register','public/forgot-password','public/reset-password'],true);
 $__accountTitle=[
-    'account/therapy'=>'Therapy requests','account/therapy-checkout'=>'Session payment',
+    'account/therapy'=>'Therapy requests','account/therapy-checkout'=>'Session payment','account/therapy-receipt'=>'Service payment receipt',
     'account/orders'=>'Past receipts','account/order'=>'Order details',
     'account/invoice'=>'Tax invoice','account/install'=>'Install app',
 ][$view ?? ''] ?? '';

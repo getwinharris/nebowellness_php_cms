@@ -667,6 +667,13 @@ navigation. Customers must be able to read their request and amount before
 entering a payment phone number. Label every control and provide a direct way
 back from checkout. Use descriptive page titles without personal or receipt data.
 
+Offer a printable payment receipt only to the customer whose recorded capture
+matches the order. Distinguish test payments and outstanding scheduling from
+a confirmed appointment. Show the amount in INR with paise, the provider, and
+at most the last four reference digits. Omit clinical details and full gateway
+identifiers from the screen and printout. Pending customers can check status
+or resume the same order without starting a second payment.
+
 Keep account navigation visible on phones. Stack receipt fields with their labels
 so invoice actions remain in view. Keep tax columns together in a named,
 keyboard-scrollable region and print the original supplier details. The account

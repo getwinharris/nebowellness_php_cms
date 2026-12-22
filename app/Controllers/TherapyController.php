@@ -56,6 +56,16 @@ final class TherapyController extends BaseController {
         $this->render('account/therapy', ['requests'=>$this->sessions->requests($userId)]);
     }
 
+    public function receipt(string $id): void {
+        $customer = $this->customerId();
+        $request = $this->store->find('therapy_sessions', $id);
+        if (($request['user_id'] ?? '') !== $customer || ($request['id'] ?? '') !== $id) $this->renderNotFound();
+        $receipt = TherapySessionService::paymentReceipt($request);
+        if ($receipt === null) $this->renderNotFound();
+        $this->seoKey = 'account';
+        $this->render('account/therapy-receipt', ['receipt'=>$receipt]);
+    }
+
     public function checkout(string $id): void {
         $userId = $this->customerId();
         $this->validateCsrf();

@@ -21,6 +21,9 @@
             <input type="hidden" name="revision" value="<?= (int)$r['revision'] ?>">
             <p>Payment · <?= e($paid && $status === 'approved' ? 'Received, choose an available time to confirm' : ucfirst($r['payment_status'])) ?>
                 <?php if (empty($r['user_id'])): ?> · Guest enquiry. Contact this customer directly.<?php endif; ?></p>
+            <?php if ($receipt = TherapySessionService::paymentReceipt($r)): ?>
+                <p><?= $receipt['test'] ? 'Test payment' : 'Payment' ?> via <?= e($receipt['provider']) ?> · INR <?= e(number_format($receipt['fee_paise']/100, 2)) ?><?php if ($receipt['reference_suffix'] !== ''): ?> · Reference ending in <?= e($receipt['reference_suffix']) ?><?php endif; ?></p>
+            <?php endif; ?>
             <?php if ($status === 'approved' && $r['payment_status'] === 'offered' && ($r['eligible_fee'] ?? 0) !== $fee): ?>
                 <p>Online checkout is unavailable. The original fee still applies. Contact the customer before changing the arrangement.</p>
             <?php endif; ?>
