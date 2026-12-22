@@ -6921,12 +6921,7 @@ main:has(> :is(.campaign-index, .campaign-page)) { padding-block-start: 0; paddi
     .nebo-editorial-action:hover > span { translate: 3px -2px; }
 }
 @media (max-width: 743px) {
-    #program-rail .program-slide__cover:only-child {
-    inset: 0; width: auto; height: auto; border-radius: inherit;
-    background: var(--color-primary); color: var(--color-white);
-}
-#program-rail .program-slide__cover:only-child .nebo-care-icon { width: 64px; height: 64px; }
-.team-enhanced .team-rail { --team-preview-gap: 10px; }
+    .team-enhanced .team-rail { --team-preview-gap: 10px; }
     .team-enhanced .team-slide { flex-basis: calc((100% - 2 * var(--team-preview-gap)) * .22); }
     .team-enhanced .team-slide.is-rail-current { flex-basis: calc((100% - 2 * var(--team-preview-gap)) * .56); }
     .team-pagination__arrows { gap: 2px; }
