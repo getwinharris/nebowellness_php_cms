@@ -348,7 +348,10 @@
 
         const thinking = addRow('bot', '', retryRow);
         if (retryRow) retryRow.remove();
-        const progress = window.AgentRequestStatus.start(thinking);
+        // The composer already announces status if the optional timer asset fails to load.
+        const progress = typeof window.AgentRequestStatus?.start === 'function'
+            ? window.AgentRequestStatus.start(thinking)
+            : null;
         const response = document.createElement('div');
         thinking.appendChild(response);
         let failed = false, retry = false, mode, traceId;
@@ -398,7 +401,7 @@
                 : 'Could not reach the server. Check your connection and try again.';
         } finally {
             clearTimeout(timeout);
-            progress.finish(failed, mode);
+            if (progress) progress.finish(failed, mode);
         }
         appendTrace(response, traceId);
         if (retry) {

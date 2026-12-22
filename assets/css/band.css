@@ -4692,6 +4692,15 @@ body { overflow-x: clip; }
     cursor: pointer;
     color: #263036;
 }
+.header-contact-details summary::after {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border: solid currentColor;
+    border-width: 0 1px 1px 0;
+    transform: translateY(-2px) rotate(45deg);
+}
+.header-contact-details[open] summary::after { transform: translateY(2px) rotate(225deg); }
 .header-contact-details summary::-webkit-details-marker { display: none; }
 .header-contact-details[open] summary { background: var(--brand-blue-paper); }
 .header-contact-details__links {

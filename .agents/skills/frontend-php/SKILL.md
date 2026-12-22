@@ -86,5 +86,7 @@ and disabled campaigns. Simulate rejected and malformed structured replies,
 duplicate sources, archive failure, an unconfirmed ticket and retry with
 the same request ID. Verify that an error restores the draft, closing the
 panel never steals focus on completion, and a new chat clears consent.
+Close the panel during a long reply. Reopening should show the first line
+of the unread answer and preserve the reading position on later visits.
 Use isolated responses for delivery tests. Keep live inference, ticket
 acceptance and archive persistence separate from browser fixture evidence.

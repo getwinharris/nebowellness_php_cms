@@ -6,6 +6,7 @@ description: Use when editing owner/admin pages, CRUD forms, media library, envi
 
 - Follow the UI workflow in `AGENTS.md` and the responsive contract in `Design.md`. Record the issue, baseline, and acceptance checks before editing.
 - Render records, initial form values, and native submissions in PHP templates. Use JavaScript for interactive controls, media selection, previews, and asynchronous feedback through existing routes. Load browser behavior from focused deferred scripts under `assets/`.
+- For native admin POST forms, keep the selected submit button enabled until the browser has serialized the request. Use the shared form lock in `assets/admin-submit.js` for duplicate submissions. Check the actual POST body for each named action, including keyboard submission, and confirm Back restores the form. Run `tests/browser/admin-submit.cjs` in the approved browser fixture.
 - Keep mutations, authorization, CSRF, validation, and audit logging in controllers and services. Local interaction state stays in the browser and persisted state comes from the server response.
 - Put new and migrated styles in `assets/css/band.css`. Preserve the cascade when migrating existing template CSS and remove the corresponding duplicate rules.
 - Use schema-driven resource fields and the media library for campaign, blog, and consultant media.
@@ -30,7 +31,9 @@ run the CLI or deploy changes.
    `assets/a2ui-readonly.js` validates literal snapshots before rendering.
 4. Exercise long results, keyboard focus, source links, disabled modules, retry,
    New chat and history. Verify that malformed cards preserve the ordinary
-   answer. Run `tests/browser/a2ui-readonly.cjs` in an approved browser fixture.
+   answer. Block the progress timer script and confirm that Send still returns
+   a response and New chat remains usable. Run `tests/browser/a2ui-readonly.cjs`
+   in an approved browser fixture.
 
 ### Agent Permissions
 

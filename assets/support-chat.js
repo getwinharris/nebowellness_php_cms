@@ -20,6 +20,7 @@
     let returnFocus = launcher;
     let loading = null;
     let retry = null;
+    let unreadReply = null;
     const ticketKey = panel.dataset.supportKey + ':pending-ticket';
     let pendingTicket = readStorage(ticketKey);
 
@@ -103,6 +104,16 @@
         panel.style.setProperty('--support-keyboard-inset', Math.max(0, inset) + 'px');
     }
 
+    function revealReply(line) {
+        // A hidden panel has no layout. Position a newly arrived answer on the next open.
+        unreadReply = panel.hidden ? line : null;
+        if (panel.hidden) return;
+        log.scrollTop = log.scrollHeight;
+        if (!line) return;
+        const offset = line.getBoundingClientRect().top - log.getBoundingClientRect().top;
+        if (offset < 0) log.scrollTop += offset - 8;
+    }
+
     function toggle(open, source = launcher) {
         if (open) returnFocus = source;
         panel.hidden = !open;
@@ -112,7 +123,7 @@
         if (open) {
             restore().catch(historyError);
             fitViewport();
-            log.scrollTop = log.scrollHeight;
+            if (unreadReply) revealReply(unreadReply);
         }
     }
 
@@ -137,21 +148,22 @@
         if (loading) return loading;
         loading = chat.request('history').then(turns => {
             intro.textContent = introduction;
+            let latestReply;
             for (const entry of turns) {
                 const turn = document.createElement('div');
                 turn.className = 'support-turn';
                 appendMessage(turn, 'You', entry.question);
-                appendMessage(turn, entry.response.response_mode === 'application_action' ? 'Support action' : 'Support AI', entry.response.reply);
+                latestReply = appendMessage(turn, entry.response.response_mode === 'application_action' ? 'Support action' : 'Support AI', entry.response.reply);
                 appendActions(turn, validActions(entry.response.actions));
                 if (entry.response.response_mode === 'model_with_retrieval') appendSources(turn, entry.response.sources);
                 appendArchiveStatus(turn, entry.response.archive_status);
 
                 log.append(turn);
             }
-            log.scrollTop = log.scrollHeight;
             chat.hasTurns = false;
             clear.hidden = turns.length === 0;
             prompts.open = turns.length === 0;
+            if (latestReply) revealReply(latestReply);
         }).finally(() => { loading = null; });
         return loading;
     }
@@ -171,6 +183,7 @@
             clear.hidden = true;
             prompts.open = true;
             retry = null;
+            unreadReply = null;
             if (form.elements.archive_session) form.elements.archive_session.checked = false;
             message.value = '';
             message.focus();
@@ -322,12 +335,7 @@
                 if (!panel.hidden && document.activeElement === log) message.focus({ preventScroll: true });
             }
             retry = failed ? { question, id, isTicket, turn } : null;
-            log.scrollTop = log.scrollHeight;
-            // Keep the first line readable even when the records exceed the viewport.
-            if (!panel.hidden && responseLine) {
-                const offset = responseLine.getBoundingClientRect().top - log.getBoundingClientRect().top;
-                if (offset < 0) log.scrollTop += offset - 8;
-            }
+            revealReply(responseLine);
             if (openPath) location.assign(openPath);
         }
     });
