@@ -22,7 +22,10 @@ flowchart TD
  J --> F
  G -->|Final output| K[Guard: completed inference and relevant evidence for current facts]
  K -->|Accept| L[Answer and observed source links]
- K -->|Reject| M[Explicit failure and human handoff]
+ K -->|Reject| P{Third failure and alternate attempt available?}
+ P -->|Yes| Q[Start a new model exchange with cleared evidence]
+ Q --> F
+ P -->|No| M[Explicit failure and human handoff]
  H --> N[Trace metadata]
  F --> N
  N --> O[Private bounded session journal]
@@ -36,6 +39,33 @@ flowchart TD
 - Output acceptance requires a completed usable model response; current business facts require relevant model-selected evidence. Greetings, clarification, general explanations and creative tasks may return a direct model response without a tool. Native-tool diagnostics retain a strict tool requirement. Initial requests carry minimal role/module/session metadata, not an eager owner aggregate or public catalogue dump. Model-selected bounded results are kept only for the current exchange and checked before accepting facts. The response modes model_direct and model_with_retrieval distinguish direct inference from actual retrieved evidence. A model switch clears the prior exchange evidence but retains operational attempt metadata. Known named practitioner qualification/registration and programme duration checks reject missing facts; the reported persona echo is rejected. These checks do not prove every possible claim. Actual source links are derived from tool results. Old conversation-state versions are invalidated.
 - Trace correlation records provider attempts, model vs harness tool origin, hashed call reference, duration, status and provider-reported token counts. It excludes raw tool payloads, prompts, credentials and hidden reasoning. Private JSON session journals contain redacted visible conversation plus traces, subject to consent, permissions and size limits. Operational traces and private transcripts are distinct.
 - Evaluation: deterministic loopback provider fixtures test actual call/result protocols, unauthorized tools, malformed arguments, duplicate identifiers, looping calls, provider outage, direct conversational completion, rejected ungrounded fee/count, persona echoes, session boundaries, source checks and replay. HTTP 200 alone is not an acceptable inference.
+
+## Chat routing and evidence
+
+Support and Enterprise keep separate routing records. For the configured
+Google primary, a failed model exchange counts once after bounded transport
+retries. The third consecutive failure switches that surface to the alternate
+model and allows one fresh attempt within the remaining request budget.
+Three failures on the alternate switch back. An accepted response clears
+the active model's failure count.
+
+Both surfaces pass the same final-answer check to `AiClient::completeWithTools`.
+It cleans the visible text, checks the question against this exchange's
+model-selected tools and verifies applicable retrieved facts before the
+router records success. Enterprise also rejects an unexplained bare number
+unless the owner asked for just the figure. A retry starts with fresh tool
+results and sources. It must pass all the same checks. Compatible Chat
+Completions uses the same answer checks without changing Google routing.
+
+A public 503 or an owner 502 can mean a failed transport, incomplete
+generation or a rejected answer. Inspect the trace for that request.
+The audit records upstream status and timing separately from an unusable
+HTTP 200. Fixed rejection categories identify evidence and fact checks,
+answer quality, output limits and unsuccessful or exhausted tools.
+Never include the upstream body or rejected text in audit events.
+Run `node --test tests/agent-failover.test.cjs tests/provider-trace.test.cjs`
+for isolated route and transport checks. Verify live recovery separately
+with actual trace IDs on both surfaces.
 
 ## Sources
 

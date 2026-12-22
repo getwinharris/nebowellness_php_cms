@@ -49,14 +49,11 @@ final class SupportBotService {
                 return $result;
             }
         }
-        $answer=$this->modelReply($message,$context,$previous,$tools);
-        $cleaner=new AiReplyCleaner();
-        $candidate=$answer===null?'':$cleaner->clean($answer,'');
-        $evidence=$tools->modelResults();
-        if ($answer===null || !$cleaner->usableAnswer($candidate,$message) || !$tools->acceptsEvidence($message,$candidate,$this->trace) || !self::matchesRetrievedFacts($message,$candidate,$evidence)) {
-            if ($answer!==null) $this->trace->markProviderResponseUnusable();
+        $candidate=$this->modelReply($message,$context,$previous,$tools);
+        if ($candidate===null || $candidate==='') {
             return $this->unavailable($message,$startedAt,'The AI could not produce a verified response right now. Please retry or contact our team.');
         }
+        $evidence=$tools->modelResults();
         $result=$this->finishReply($candidate,'model',$startedAt,$evidence['clinic_context']??$context);
         $result['response_mode']=$this->trace->hasNativeToolAnswer()?'model_with_retrieval':'model_direct';
         $result['sources']=$this->trace->hasNativeToolAnswer()?$this->trace->sources():[];
@@ -64,6 +61,21 @@ final class SupportBotService {
 
         if ($this->isPrivateAccountQuestion($message)||preg_match('/\b(?:cart|checkout)\b/i',$message)) $result['memory']='none';
         return $result;
+    }
+
+    /** Shared by both chat surfaces. Never publish or count a rejected model answer. */
+    public static function verifiedReply(string $question, string $answer, AgentToolRegistry $tools, AgentRunTrace $trace): ?string {
+        $cleaner = new AiReplyCleaner();
+        $candidate = $cleaner->clean($answer, '');
+        $reason = match (true) {
+            AiClient::isError($candidate) || !$cleaner->usableAnswer($candidate, $question) => 'unusable_answer',
+            !$tools->acceptsEvidence($question, $candidate, $trace) => 'evidence_rejected',
+            !self::matchesRetrievedFacts($question, $candidate, $tools->modelResults()) => 'fact_mismatch',
+            default => null,
+        };
+        if ($reason === null) return $candidate;
+        $trace->markProviderResponseUnusable($reason);
+        return null;
     }
 
     public static function matchesRetrievedFacts(string $question,string $answer,array $evidence): bool {
@@ -176,7 +188,10 @@ final class SupportBotService {
             .'Retail commerce is retired. Help with service requests, published information and contact support.'
             ."\nCustomer context JSON: ".json_encode(['signed_in'=>$context['signed_in']??false,'campaigns'=>module_on('campaigns'),'blog'=>module_on('blog')],JSON_THROW_ON_ERROR)
             .$previous."\nCustomer question: ".AgentSessionService::redact($message);
-        $reply=(new AiClient($this->secrets, routingScope: 'support', trace: $this->trace))->completeWithTools($prompt,$tools,700,0.2,4,requireTool:false);
+        $reply=(new AiClient($this->secrets, routingScope: 'support', trace: $this->trace))->completeWithTools(
+            $prompt, $tools, 700, 0.2, 4, requireTool:false,
+            verifyAnswer:fn(string $answer): ?string => self::verifiedReply($message, $answer, $tools, $this->trace)
+        );
         return AiClient::isError($reply)?null:$reply;
     }
 

@@ -55,8 +55,12 @@ final class AgentToolRegistry implements ModelToolSet
         if (self::identityQuestion($question)) $groups[]=['published_site_identity'];
         if (ConsultationFeeService::isFeeQuestion($question)) $groups[]=['published_consultation_fees'];
         if (preg_match('/\b(registration|qualifications?|credentials?|specialit\w*)\b/i',$question)) $groups[]=['published_practitioners','search_clinic_knowledge'];
-        if (preg_match('/\b(programmes?|programs?|fertility|gut|metabolic|maternal|lifestyle)\b/i',$question)
-            && preg_match('/\b(available|published|which|duration|how long|current|offered)\b/i',$question)) $groups[]=['published_programmes','published_programme_detail','search_clinic_knowledge','clinic_context'];
+        $programmeList = preg_match('/\bprogram(?:me)?s?\b/i',$question)
+            && preg_match('/\b(?:list|titles?|names?|explore|do you offer|can i join|show me)\b/i',$question);
+        if ($programmeList || (preg_match('/\b(programmes?|programs?|fertility|gut|metabolic|maternal|lifestyle)\b/i',$question)
+            && preg_match('/\b(available|published|which|duration|how long|current|offered)\b/i',$question))) {
+            $groups[]=['published_programmes','published_programme_detail','search_clinic_knowledge','clinic_context'];
+        }
         if ($this->scope==='admin') {
             $metric=preg_match('/\b(how many|count|open|status|summary|summari[sz]e|total|current|recent|best|sold|last|this week|this month)\b/i',$question);
             $therapy=preg_match('/\b(therapy|sessions?)\b/i',$question);

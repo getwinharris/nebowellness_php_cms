@@ -21,11 +21,12 @@ namespace App\Services {
             file_put_contents($GLOBALS['fixtureOutput'], $prompt);
             return null;
         }
-        public function completeWithTools(string $prompt, AgentToolRegistry $tools, bool $requireTool = true): string {
+        public function completeWithTools(string $prompt, AgentToolRegistry $tools, bool $requireTool = true, ?callable $verifyAnswer = null): string {
             file_put_contents($GLOBALS['fixtureOutput'], $prompt);
             if (str_contains($prompt, 'fixture empty response')) return '';
             $this->trace?->provider('openai','fixture',200,0,microtime(true),true);
-            return 'The fixture has no further information.';
+            $answer = 'The fixture has no further information.';
+            return $verifyAnswer === null ? $answer : ($verifyAnswer($answer) ?? '');
         }
     }
 }

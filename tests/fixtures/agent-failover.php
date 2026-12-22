@@ -1,0 +1,73 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Services {
+    /** A request-local collection fixture for the real router, controllers and provider transport. */
+    final class DatabaseService {
+        public static array $states = [];
+        public static array $events = [];
+
+        public function read(string $table): array {
+            return match ($table) {
+                'settings' => [['id'=>'app_settings','module_blog'=>'0','module_campaigns'=>'1']],
+                'campaign_pages' => [['id'=>'example','slug'=>'coaching','title'=>'Team coaching',
+                    'status'=>'published','homepage_program'=>true,'program_area'=>'consultations',
+                    'program_area_label'=>'Consultations','program_duration'=>'8 weeks','summary'=>'Group sessions']],
+                'secrets' => [],
+                default => throw new \LogicException('Unexpected read'),
+            };
+        }
+
+        public function find(string $table, string $id): ?array {
+            if ($table !== 'ai_model_state') throw new \LogicException('Unexpected lookup');
+            return self::$states[$id] ?? null;
+        }
+
+        public function upsert(string $table, array $row, string $key = 'id'): array {
+            if ($table === 'audit_events') self::$events[] = $row;
+            elseif ($table === 'ai_model_state') self::$states[$row['id']] = $row;
+            else throw new \LogicException('Unexpected mutation');
+            return $row;
+        }
+
+        public function upsertIfRevision(string $table, array $row, string $revision): array {
+            if ($table !== 'ai_model_state' || ResourceService::revision(self::$states[$row['id']]) !== $revision) {
+                throw new \LogicException('Unexpected routing revision');
+            }
+            return $this->upsert($table, $row);
+        }
+    }
+}
+
+namespace {
+    use App\Services\{AiModelRouter, AuditLogService, DatabaseService, SecretService};
+    if (PHP_SAPI !== 'cli' || getenv('BAPX_TEST_MODE') !== '1') exit(2);
+    [$script, $scope, $question, $active, $failures] = $argv;
+    if (!in_array($scope, ['admin','support'], true) || !in_array($active, ['primary','fallback'], true)) exit(2);
+    $_SERVER['REQUEST_METHOD'] = 'POST';
+    $_SERVER['REQUEST_URI'] = $scope === 'admin' ? '/admin/agent/ask' : '/support/ask';
+    $_SERVER['REMOTE_ADDR'] = 'fixture-'.bin2hex(random_bytes(12));
+    require __DIR__.'/../../app/bootstrap.php';
+    $config = (new SecretService())->getModelConfig();
+    if (!preg_match('~^http://127\.0\.0\.1:[0-9]+/(googleapis/models|compatible)$~D', $config['endpoint'])
+        || $config['apiKey'] !== 'synthetic-only' || $config['model'] !== AiModelRouter::PRIMARY) exit(3);
+    $fingerprint = hash('sha256', $config['endpoint']."\0".$config['apiKey']);
+    $id = 'google-gemma-'.$scope;
+    $state = AiModelRouter::initialState($id, $fingerprint);
+    $state['active_model'] = $active === 'primary' ? AiModelRouter::PRIMARY : AiModelRouter::FALLBACK;
+    $state[$active.'_failures'] = (int)$failures;
+    DatabaseService::$states[$id] = $state;
+    $_SESSION['csrf_token'] = 'fixture-token';
+    if ($scope === 'admin') $_SESSION['user'] = ['role'=>'admin','email'=>'fixture@example.test'];
+    $_POST = ['_csrf'=>'fixture-token', 'message'=>$question];
+    ob_start(static function(string $body) use ($id): string {
+        $states = DatabaseService::$states;
+        if (array_keys($states) !== [$id] || count(DatabaseService::$events) !== 1) throw new \LogicException('Unexpected scope or run count');
+        $state = $states[$id];
+        $report = AuditLogService::agentDashboard(DatabaseService::$events, 7);
+        return json_encode(['status'=>http_response_code(), 'body'=>json_decode($body,true,flags:JSON_THROW_ON_ERROR),
+            'active'=>$state['active_model'], 'failures'=>[$state['primary_failures'],$state['fallback_failures']],
+            'audit'=>DatabaseService::$events[0]['meta'], 'providers'=>$report['provider_details']], JSON_THROW_ON_ERROR);
+    });
+    (new App\Router(require app_path('app/routes.php')))->dispatch('POST', $_SERVER['REQUEST_URI']);
+}
