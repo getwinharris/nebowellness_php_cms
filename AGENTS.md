@@ -323,6 +323,13 @@ node --test tests/*.test.cjs        # JS and isolated route tests
 node --test tests/remote-collection-contract.cjs
 ```
 
+The GitHub Browser (smoke) job tests a disposable archive of the reviewed
+commit with synthetic sessions and no production access. Register changes to
+browser entry points in tests/browser/verify.sh and README.md. Use the manual
+full_browser workflow for wider release checks. These fixture runs complement
+the built-in browser review and live acceptance. Inspect the results of both
+application and browser jobs on the PR revision before merging.
+
 Check computed styles rather than trusting a screenshot: an author rule like
 `display:flex` silently overrides `[hidden]` and breaks JS filters with no error.
 

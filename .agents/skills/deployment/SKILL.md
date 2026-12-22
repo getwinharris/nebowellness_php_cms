@@ -38,6 +38,23 @@ These steps apply to the Nebo reference installation.
 
 Confirm `./bapXcms ci` is green **before** merging to `main`. `main` is the Hostinger deployment source, so a red build can still reach production — check CI status explicitly rather than assuming.
 
+### Browser validation
+
+Check **Browser (smoke)** on the same revision as the application checks.
+Use the manual **full_browser** input for a wider release review. Follow
+[Repeat the browser checks](../../../README.md#repeat-the-browser-checks)
+to run one group from a committed revision in an approved Chrome fixture.
+`tests/browser/verify.sh` archives HEAD and runs each group serially. Never
+copy private environment files or grant browser jobs production secrets.
+Keep the Playwright package pin aligned in the script, workflow and README.
+
+Register new browser entry points in the relevant group. The customer,
+checkout, programme authentication, menu and contact modules export helper
+functions. Execute them through `cashfree-settings.cjs` with the matching
+mode, since running a helper file directly performs no checks. Keep fixtures
+usable without reference media. Check the independent package after its
+first commit. A passing fixture does not replace post-release verification.
+
 ## Keeping this skill current
 
 Update when the host, deployment trigger, or required PHP version changes.

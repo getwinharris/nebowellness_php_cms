@@ -1,5 +1,7 @@
 /* From the repository root:
  * node tests/browser/cashfree-settings.cjs
+ * node tests/browser/cashfree-settings.cjs cash  (credential editing only)
+ * node tests/browser/cashfree-settings.cjs campaign  (programme settings only)
  * node tests/browser/cashfree-settings.cjs navigation  (isolated menu tests only)
  * node tests/browser/cashfree-settings.cjs handoff  (Support contact settings only)
  * node tests/browser/cashfree-settings.cjs customer  (read-only account and auth UI)
@@ -12,14 +14,15 @@
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const {spawn,execFileSync}=require('node:child_process');
-const fs=require('node:fs'),http=require('node:http'),net=require('node:net');
+const fs=require('node:fs'),http=require('node:http');
 const {randomBytes}=require('node:crypto'),path=require('node:path');
 const {once}=require('node:events');
 const repo=process.cwd(),random=()=>randomBytes(16).toString('hex');
 const schema=new Set(JSON.parse(execFileSync('php',['-r',"echo json_encode(array_keys((require 'storage/schema/collections.php')['collections']));"],{encoding:'utf8',env:{PATH:process.env.PATH}})));
 const phpRevision=row=>execFileSync('php',['-r',"require 'app/Services/ResourceService.php';echo App\\Services\\ResourceService::revision(json_decode(stream_get_contents(STDIN),true,flags:JSON_THROW_ON_ERROR));"],{input:JSON.stringify(row),encoding:'utf8',env:{PATH:process.env.PATH}});
-const tmp=fs.mkdtempSync('/tmp/payment-editor-'),web=path.join(tmp,'web'),owner=random(),key=random();
 const fixtureAuth=random(), customer=random(), mode=process.argv[2]||'all';
+assert.ok(['all','cash','campaign','checkout','navigation','customer','programme-auth','handoff'].includes(mode),'Unknown browser mode');
+const tmp=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'payment-editor-')),web=path.join(tmp,'web'),owner=random(),key=random();
 const material={test:['sandbox_'+random(),'pair_test_'+random()],live:['example_'+random(),'pair_prod_'+random()]};
 const samples=Object.values(material).flat();
 const safe=value=>{for(const literal of samples)assert.ok(!String(value).includes(literal),'write-only credential was exposed')};
@@ -147,10 +150,19 @@ function curl_exec($ch) {
 `);
  fs.writeFileSync(path.join(web,'fixture.php'),script,{mode:0o600});
  dbServer=http.createServer(store);dbServer.listen(0,'127.0.0.1');await once(dbServer,'listening');
- const tmpPort=net.createServer();tmpPort.listen(0,'127.0.0.1');await once(tmpPort,'listening');const port=tmpPort.address().port;await new Promise(resolve=>tmpPort.close(resolve));
- base='http://127.0.0.1:'+port;
- php=spawn('php',['-d','disable_functions=sodium_crypto_secretbox,sodium_crypto_secretbox_open,curl_exec,mail,fsockopen,pfsockopen,stream_socket_client','-d','allow_url_fopen=0','-d','display_errors=0','-S','127.0.0.1:'+port,'fixture.php'],{cwd:web,env:{PATH:process.env.PATH,QA_OWNER_TOKEN:owner,QA_CHECKOUT:mode==='checkout'?'1':'0',QA_CUSTOMER_TOKEN:['customer','checkout'].includes(mode)?customer:'',APP_URL:'https://test-site.example.test',BAPX_DB_MODE:'remote',BAPX_REMOTE_DB_URL:'http://localhost:'+dbServer.address().port+'/remotedb',BAPX_MYSQL_PASS:fixtureAuth,SECRET_STORAGE_KEY:key,ALL_PROXY:'http://127.0.0.1:1',NO_PROXY:'localhost,127.0.0.1'}});
+ php=spawn('php',['-d','disable_functions=sodium_crypto_secretbox,sodium_crypto_secretbox_open,curl_exec,mail,fsockopen,pfsockopen,stream_socket_client','-d','allow_url_fopen=0','-d','display_errors=0','-S','127.0.0.1:0','fixture.php'],{cwd:web,env:{PATH:process.env.PATH,QA_OWNER_TOKEN:owner,QA_CHECKOUT:mode==='checkout'?'1':'0',QA_CUSTOMER_TOKEN:['customer','checkout'].includes(mode)?customer:'',APP_URL:'https://test-site.example.test',BAPX_DB_MODE:'remote',BAPX_REMOTE_DB_URL:'http://localhost:'+dbServer.address().port+'/remotedb',BAPX_MYSQL_PASS:fixtureAuth,SECRET_STORAGE_KEY:key,ALL_PROXY:'http://127.0.0.1:1',NO_PROXY:'localhost,127.0.0.1'}});
  php.stderr.on('data',v=>logs+=v);php.stdout.on('data',v=>logs+=v);
+ // PHP binds its own ephemeral port. Wait for its actual listening address before opening Chrome.
+ await new Promise((resolve,reject)=>{
+  const timer=setTimeout(()=>fail(),10000);
+  const finish=()=>{clearTimeout(timer);php.stderr.off('data',ready);php.off('exit',fail);php.off('error',fail);};
+  const fail=()=>{finish();reject(new Error('PHP fixture failed to start'));};
+  function ready() {
+   const address=logs.match(/http:\/\/127\.0\.0\.1:\d+/)?.[0];
+   if(address){base=address;finish();resolve();}
+  }
+  php.stderr.on('data',ready);php.once('exit',fail);php.once('error',fail);
+ });
  browser=await chromium.launch({channel:'chrome',headless:true});
 }
 async function viewport(width){

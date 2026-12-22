@@ -2,6 +2,12 @@ name: Validate application
 
 on:
   workflow_dispatch:
+    inputs:
+      full_browser:
+        description: Run all browser groups in addition to release smoke
+        required: false
+        type: boolean
+        default: false
   pull_request:
   push:
     branches: [main, 'feat/**', 'fix/**', 'codex/**', 'bapX/**']
@@ -84,3 +90,34 @@ jobs:
           echo "Default CI uses PHP/JS, private file fixtures and the remoteDB wire contract."
           echo "Historical direct-engine integration suites are retained but not run."
           echo "No production database mutation or engine-specific acceptance is claimed."
+
+  browser:
+    name: Browser (${{ matrix.group }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        group: ${{ fromJSON(inputs.full_browser && '["smoke","public","owner","content","accounts","settings"]' || '["smoke"]') }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: curl, json, mbstring, dom, libxml, gd, fileinfo
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Prepare isolated browser tools
+        run: |
+          google-chrome --version
+          npm install --prefix "$RUNNER_TEMP/browser-tools" --ignore-scripts --no-audit --no-fund --no-package-lock --no-save playwright@1.66.1
+      - name: Exercise synthetic journeys from committed source
+        env:
+          NODE_PATH: ${{ runner.temp }}/browser-tools/node_modules
+          BROWSER_GROUP: ${{ matrix.group }}
+        run: bash tests/browser/verify.sh "$BROWSER_GROUP"

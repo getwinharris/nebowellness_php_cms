@@ -3791,6 +3791,21 @@
         "harness-02"
       ],
       "summary": "Both PHP chat surfaces now have a shared directory for explicit published tool reads. The client omits credentials, keeps drafts, validates public handoffs and reveals delayed replies on return. Tests cover guest, customer and owner as well as unsupported scripts, modules, invalid links and outages. No new private scope or write access. Model availability remains independently tracked."
+    },
+    {
+      "id": "245-release-browser",
+      "date": "2026-12-22",
+      "issues": [
+        245,
+        248,
+        121
+      ],
+      "components": [
+        "cms-14",
+        "mcp-05",
+        "service-06"
+      ],
+      "summary": "Six isolated release browser scenarios cover navigation, both chats, protected and archived media, and checkout. Extended groups keep 22 standalone scripts and seven router modes runnable from committed source. Repeated 768/769 transitions test retained navigation and outside focus. Isolated response doubles do not certify a live provider."
     }
   ]
 }

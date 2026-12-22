@@ -150,13 +150,22 @@ async function check(browser,width,javaScriptEnabled=true) {
     assert.equal(await page.locator('.page-finder__results a[href$="/blog"],.page-finder__results a[href$="/campaigns"]').count(),0);
     await page.keyboard.press('Escape');
     if(width===768) {
-        await open();
-        await page.setViewportSize({width:769,height:844});
-        await page.waitForFunction(()=>!document.querySelector('#main-content').inert);
-        assert.ok(await current.isVisible());
-        await page.setViewportSize({width:768,height:844});
-        await page.waitForFunction(()=>document.querySelector('#admin-sidebar').inert);
-        assert.ok(await toggle.evaluate(focus));
+        for (let cycle=0;cycle<4;cycle++) {
+            if (cycle%2===0) await open();
+            await page.setViewportSize({width:769,height:844});
+            await page.waitForFunction(()=>!document.querySelector('#admin-sidebar').inert && !document.querySelector('#main-content').inert);
+            assert.ok(await current.isVisible());
+            assert.ok(await current.evaluate(focus));
+            await page.setViewportSize({width:768,height:844});
+            await page.waitForFunction(()=>document.querySelector('#admin-sidebar').inert);
+            assert.ok(await toggle.evaluate(focus));
+        }
+        await finder.focus();
+        for (const width of [769,768]) {
+            await page.setViewportSize({width,height:844});
+            await page.waitForFunction(mobile=>document.querySelector('#admin-sidebar').inert===mobile, width===768);
+            assert.ok(await finder.evaluate(focus));
+        }
     }
     assert.deepEqual(errors,[]);
     await page.close();

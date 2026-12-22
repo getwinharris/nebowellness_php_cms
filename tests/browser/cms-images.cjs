@@ -16,7 +16,10 @@ async function check(browser,width,mode,javaScriptEnabled=true){
         if(r.request().method()!=='GET'){writes++;return r.abort()}
         if(u.origin!==origin)return r.abort();
         if(u.pathname==='/admin/pages')return r.fulfill({contentType:'text/html',body:html});
-        const f=path.join(root,u.pathname.replace(/test-\d+\.webp$/,'gut-health-food.webp'));
+        if (/^\/assets\/images\/blog\/(?:test-\d+|fixture-cover)\.webp$/.test(u.pathname)) {
+            return r.fulfill({contentType:'image/webp',body:require('../fixtures/browser-art.cjs').webp});
+        }
+        const f=path.join(root,u.pathname);
         if(f.startsWith(root+'/assets/')&&fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({path:f});
         return r.fulfill({status:404,body:''});
     });
@@ -25,7 +28,7 @@ async function check(browser,width,mode,javaScriptEnabled=true){
         const activate=locator=>width<=480?locator.tap():locator.press('Enter');
         const fields=page.locator('[data-page-image]'),choose=page.locator('[data-image-choose]');
         assert.equal(await fields.count(),2);
-        const source='/assets/images/blog/gut-health-food.webp';
+        const source='/assets/images/blog/fixture-cover.webp';
         await page.locator('.cms-create summary').click();
         await page.locator('.cms-new [name=title]').fill('Visit the café');
         const slug=page.locator('.cms-new [name=slug]');
@@ -44,7 +47,7 @@ async function check(browser,width,mode,javaScriptEnabled=true){
             assert.ok(await tiles.count()>12);
             assert.ok(await modal.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
             await search.fill('no matches here');assert.equal(await tiles.count(),0);
-            await search.fill('gut-health-food');assert.equal(await tiles.count(),1);
+            await search.fill('fixture-cover');assert.equal(await tiles.count(),1);
             await tiles.first().locator('img').evaluate(e=>e.decode());
             if(process.env.CMS_CAPTURE)await page.screenshot({path:path.join(process.env.CMS_CAPTURE,'picker-'+width+'.png')});
             await activate(tiles.first());await modal.waitFor({state:'hidden'});

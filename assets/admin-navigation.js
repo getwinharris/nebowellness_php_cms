@@ -12,6 +12,12 @@
     const groups = Array.from(sidebar.querySelectorAll('.admin-nav-group'));
     const close = sidebar.querySelector('[data-admin-menu-close]');
     const main = document.getElementById('main-content');
+    // A breakpoint can hide the focused link before the media query event runs.
+    // Remember keyboard ownership, but release it on a click or focus outside.
+    let navigationFocus = false;
+    document.addEventListener('focusin', event => {
+        navigationFocus = sidebar.contains(event.target) || event.target === toggle;
+    });
     function revealCurrent() {
         const group = sidebar.querySelector('[aria-current="page"]')?.closest('details');
         if (group) group.open = true;
@@ -48,6 +54,7 @@
         setOpen(false);
     });
     document.addEventListener('pointerdown', (event) => {
+        if (!sidebar.contains(event.target) && !toggle.contains(event.target)) navigationFocus = false;
         if (mobile.matches && sidebar.classList.contains('open') && !sidebar.contains(event.target)) setOpen(false);
     });
     document.addEventListener('keydown', (event) => {
@@ -68,10 +75,15 @@
         }
     });
     mobile.addEventListener('change', () => {
-        const toggleFocused = document.activeElement === toggle;
+        const restore = navigationFocus && (document.activeElement === document.body ||
+            document.activeElement === toggle || sidebar.contains(document.activeElement));
         setOpen(false);
         revealCurrent();
-        if (!mobile.matches && toggleFocused) (sidebar.querySelector('[aria-current="page"]') || sidebar.querySelector('a.admin-nav-top')).focus();
+        if (!restore) return;
+        if (mobile.matches) toggle.focus();
+        else if (!sidebar.contains(document.activeElement)) {
+            (sidebar.querySelector('[aria-current="page"]') || sidebar.querySelector('a.admin-nav-top')).focus();
+        }
     });
     sidebar.inert = mobile.matches;
     if (!mobile.matches) {

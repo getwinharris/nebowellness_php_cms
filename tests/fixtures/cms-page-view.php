@@ -62,6 +62,7 @@ if($path==='/admin/pages'){
         if ($argv[2]==='offline') $pageImages=null;
         if ($argv[2]==='empty') $pageImages=[];
         if ($argv[2]==='gallery') {
+            $pageImages['/assets/images/blog/fixture-cover.webp']='fixture-cover.webp';
             for ($i=0;$i<16;$i++) $pageImages['/assets/images/blog/test-'.$i.'.webp']=str_repeat('Landscape',6).'-'.$i.'.webp';
         }
     }

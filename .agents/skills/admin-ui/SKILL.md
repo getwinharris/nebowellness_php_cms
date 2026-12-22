@@ -10,6 +10,7 @@ description: Use when editing owner/admin pages, CRUD forms, media library, envi
 - Keep mutations, authorization, CSRF, validation, and audit logging in controllers and services. Local interaction state stays in the browser and persisted state comes from the server response.
 - Put new and migrated styles in `assets/css/band.css`. Preserve the cascade when migrating existing template CSS and remove the corresponding duplicate rules.
 - Use schema-driven resource fields and the media library for campaign, blog, and consultant media.
+- At 768 and 769 px, repeatedly resize with the open sidebar, the collapsed toggle, and a non-navigation control focused. Keep focus on the visible equivalent. Chrome can clear the focused element before a media-query listener runs.
 - Keep Dashboard and Enterprise Agent as direct links. Group the remaining links into Agent activity, Enquiries, Communications, Services, Analytics, Content, Appearance and Settings. Use `SettingsService::modules()` to hide optional Blog and Campaign pages in the menu and finder. Preserve existing service and CRM records.
 - Campaign landing forms are schema-driven: restrict custom definitions to the supported field allowlist, validate select values against configured options, retain safe values after errors, and keep existing campaigns compatible when no custom fields are defined.
 - In Campaign Pages, use visual field rows and the enquiry preview. Keep saved field keys stable through label and order changes, and report invalid definitions by row while keeping the form open for correction.
