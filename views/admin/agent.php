@@ -110,7 +110,7 @@ $ownerChat = new \App\Services\AgentConversation('admin');
         <?php endif; ?>
     </section>
     <section class="admin-card agent-workspace__panel" aria-labelledby="agent-traces-title" data-agent-traces>
-        <h3 id="agent-traces-title">Recent agent runs</h3>
+        <h3 id="agent-traces-title" tabindex="-1">Recent agent runs</h3>
         <p>Inspect the latest 12 traced runs. A failed provider attempt can still produce a response through retry or fallback.</p>
         <?php if (!is_array($agentMonitoring ?? null)): ?>
             <p role="status">Recent traces are temporarily unavailable.</p>

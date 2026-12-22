@@ -142,3 +142,14 @@ page and social title. Independent sites ignore explicit bundled reference
 logo and favicon paths at read time. Keep custom image paths and stored
 settings intact. Verify both manifests, contact details, disabled modules,
 custom topic files and private drafts with tests/site-profile.test.cjs.
+
+### Owner navigation and record lists for #234
+
+The native owner shell resolves the current route before rendering its view.
+It exposes section links only for available editors and retains the existing
+permission and module checks. Links and fragment focus add no writes.
+The list-table reference for cms-14 separates row retrieval from display.
+Here the existing controllers supply the same bounded result, the browser
+filters those rows before pagination, and disabling scripts shows every
+loaded row. Server pagination remains open. The secondary admin browser
+suite checks both queue directions, missing context and filtered page changes.

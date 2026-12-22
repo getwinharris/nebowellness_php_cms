@@ -38,7 +38,7 @@ $detailRows = [
         </div>
     </section>
     <section class="admin-card" aria-labelledby="analytics-details-title">
-        <h2 id="analytics-details-title">Session activity and timing</h2>
+        <h2 id="analytics-details-title" tabindex="-1">Session activity and timing</h2>
         <p>Historical appointment records only. Public consultation booking is retired.</p>
         <dl class="analytics-details">
             <?php foreach ($detailRows as $label => $value): ?>

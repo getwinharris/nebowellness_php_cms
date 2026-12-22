@@ -166,16 +166,25 @@
     }
 
     // ---- mode switching ----------------------------------------------------
+    // Document rendering is lossy for some valid Markdown, including nested lists.
+    // Keep the exact original source until the author edits the rendered document.
+    let seededDocument;
+    function seedDocument() {
+        doc.innerHTML = mdToHtml(md.value);
+        seededDocument = doc.innerHTML;
+    }
     function sync(from) {
         if (from === 'document') {
+            if (doc.innerHTML === seededDocument) return;
             var converted = htmlToMd(doc);
             // Never let an empty document surface blank out Markdown that already has
             // content. If the two disagree this way it means the document view was not
             // seeded, and Markdown is the source of truth.
-            if (converted.trim() === '' && md.value.trim() !== '') { doc.innerHTML = mdToHtml(md.value); return; }
+            if (converted.trim() === '' && md.value.trim() !== '') { seedDocument(); return; }
             md.value = converted;
+            seededDocument = doc.innerHTML;
         } else if (from === 'markdown') {
-            doc.innerHTML = mdToHtml(md.value);
+            seedDocument();
         }
     }
     function setMode(next) {
@@ -186,11 +195,27 @@
         md.hidden  = next !== 'markdown';
         pv.hidden  = next !== 'preview';
         toolbar.style.display = next === 'document' ? '' : 'none';
-        if (next === 'document') doc.innerHTML = mdToHtml(md.value);
+        if (next === 'document') seedDocument();
         if (next === 'preview') pv.innerHTML = mdToHtml(md.value);
-        document.querySelectorAll('.be-tab').forEach(function(t){ t.classList.toggle('is-active', t.dataset.mode===next); });
+        tabs.forEach(function(t) {
+            const active = t.dataset.mode === next;
+            t.classList.toggle('is-active', active);
+            t.setAttribute('aria-selected', String(active));
+            t.tabIndex = active ? 0 : -1;
+        });
     }
-    document.querySelectorAll('.be-tab').forEach(function(t){ t.addEventListener('click', function(){ setMode(t.dataset.mode); }); });
+    const tabs = [...document.querySelectorAll('.be-tab')];
+    tabs.forEach(function(tab, index) {
+        tab.addEventListener('click', () => setMode(tab.dataset.mode));
+        tab.addEventListener('keydown', event => {
+            const next = {ArrowRight: (index + 1) % tabs.length, ArrowLeft: (index + tabs.length - 1) % tabs.length,
+                Home: 0, End: tabs.length - 1}[event.key];
+            if (!Number.isInteger(next) || event.altKey || event.ctrlKey || event.metaKey) return;
+            event.preventDefault();
+            setMode(tabs[next].dataset.mode);
+            tabs[next].focus();
+        });
+    });
 
     // Markdown is what gets posted, so convert before the form submits.
     document.getElementById('blog-form').addEventListener('submit', function(){ sync(mode); });
@@ -258,7 +283,7 @@
             if(field==='title')document.getElementById('edit-title').value=value;
             else {
                 md.value=value;
-                doc.innerHTML=mdToHtml(value);
+                seedDocument();
                 if(mode==='preview')pv.innerHTML=mdToHtml(value);
             }
         }
@@ -269,8 +294,8 @@
         editorialEpoch++;
         if(window.beEditorial.onReset)window.beEditorial.onReset();
         md.value = markdown || '';
-        doc.innerHTML = mdToHtml(md.value);
+        seedDocument();
         if (mode === 'preview') pv.innerHTML = doc.innerHTML;
     };
-    doc.innerHTML = mdToHtml(md.value);
+    seedDocument();
 })();

@@ -4,14 +4,15 @@
 </div>
 <?php if ($unavailable): ?><div class="admin-card">One or more session archive sources are unavailable. Any displayed list may be incomplete.</div><?php endif; ?>
 <div class="crm-workspace crm-workspace--two">
-    <section class="admin-card crm-queue" aria-label="Archived sessions"><h3>Recent sessions <small>Up to 100</small></h3>
+    <section class="admin-card crm-queue" aria-label="Archived sessions" id="session-queue" tabindex="-1"><h3>Recent sessions <small>Up to 100</small></h3>
         <?php if (!$items&&!$unavailable): ?><p>No shared sessions yet.</p><?php endif; ?>
         <?php foreach ($items as $item): ?>
-            <a class="crm-ticket<?= ($selected['id']??'')===$item['id']?' is-selected':'' ?>" href="?session=<?= e((string)$item['id']) ?>"><strong><?= e(ucfirst((string)($item['surface']??'agent'))) ?> · <?= e((string)($item['actor_type']??'')) ?></strong><span><?= (int)($item['turns']??0) ?> recorded turns</span><small><?= e((string)($item['updated_at']??'')) ?></small></a>
+            <a class="crm-ticket<?= ($selected['id']??'')===$item['id']?' is-selected':'' ?>" href="?session=<?= e(rawurlencode((string)$item['id'])) ?>#session-detail"<?= ($selected['id']??null)===$item['id'] ? ' aria-current="page"' : '' ?>><strong><?= e(ucfirst((string)($item['surface']??'agent'))) ?> · <?= e((string)($item['actor_type']??'')) ?></strong><span><?= (int)($item['turns']??0) ?> recorded turns</span><small><?= e((string)($item['updated_at']??'')) ?></small></a>
         <?php endforeach; ?>
     </section>
-    <section class="admin-card crm-conversation">
+    <section class="admin-card crm-conversation" id="session-detail" tabindex="-1">
         <?php if ($selected): ?>
+            <a class="session-return" href="#session-queue">↑ Back to sessions</a>
             <div class="crm-conversation-head"><div><h3><?= e(ucfirst((string)$selected['surface'])) ?> session</h3><small><?= e((string)$selected['id']) ?></small></div><a class="btn btn-outline" href="/admin/agent-sessions/<?= e((string)$selected['id']) ?>/json">Download JSON</a></div>
             <p class="crm-muted"><?= e((string)($selected['scope']??'')) ?></p>
             <?php if (!empty($selected['prior_history_unavailable']) || !empty($selected['omitted_turns'])): ?><p role="status">Some conversation history is unavailable or exceeds recording limits. The export marks this explicitly.</p><?php endif; ?>

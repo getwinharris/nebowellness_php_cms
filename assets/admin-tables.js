@@ -33,17 +33,43 @@
         status.setAttribute('role', 'status');
         toolbar.append(label, status);
         hint.before(toolbar);
-        const updateRows = () => {
+        const size = Number(wrap.dataset.pageSize) || rows.length;
+        const previous = document.createElement('button');
+        const next = document.createElement('button');
+        const pager = document.createElement('div');
+        pager.className = 'admin-table-pager';
+        previous.textContent = 'Previous';
+        next.textContent = 'Next';
+        for (const button of [previous, next]) {
+            button.type = 'button';
+            button.className = 'btn btn-outline btn-sm';
+        }
+        pager.append(previous, next);
+        if (size < rows.length) toolbar.append(pager);
+
+        const updateRows = (start = 0) => {
             const query = input.value.toLocaleLowerCase().trim();
             let count = 0;
             for (const row of rows) {
-                row.classList.toggle('admin-table-row--filtered', !row.textContent.toLocaleLowerCase().includes(query));
-                if (!row.classList.contains('admin-table-row--filtered')) count++;
+                const matches = !query || row.textContent.toLocaleLowerCase().includes(query);
+                row.classList.toggle('admin-table-row--filtered', !matches || count < start || count >= start + size);
+                if (matches) count++;
             }
-            status.textContent = count === 0 ? 'No matching rows' : `${count} of ${rows.length} rows`;
+            pager.hidden = count <= size;
+            const focused = document.activeElement;
+            previous.disabled = start === 0;
+            next.disabled = start + size >= count;
+            if (focused === next && next.disabled) previous.focus();
+            if (focused === previous && previous.disabled) next.focus();
+            previous.onclick = () => updateRows(start - size);
+            next.onclick = () => updateRows(start + size);
+            status.textContent = count === 0 ? 'No matching rows' : count <= size
+                ? `${count} of ${rows.length} rows`
+                : `${start + 1}–${Math.min(start + size, count)} of ${count} ${query ? 'matching rows' : 'rows'}`;
+            wrap.scrollLeft = 0;
             updateOverflow();
         };
-        input.addEventListener('input', updateRows);
+        input.addEventListener('input', () => updateRows());
         updateRows();
     }
 })();

@@ -1,4 +1,10 @@
 (() => {
+    const editor = document.querySelector('#resource-form, #consultant-form');
+    if (editor) document.getElementById('record-list')?.addEventListener('click', event => {
+        if (!event.target.closest('.edit-item')) return;
+        editor.focus({preventScroll: true});
+        editor.scrollIntoView({block: 'start'});
+    });
     const sidebar = document.getElementById('admin-sidebar');
     const toggle = document.getElementById('sidebarToggle');
     if (!sidebar || !toggle) return;

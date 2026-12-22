@@ -6,7 +6,7 @@
     .ticket-row{cursor:pointer}.ticket-row:hover{background:var(--color-bg-alt)}.ticket-reply-form{display:none;background:var(--color-bg-alt);padding:var(--space-md);border-radius:var(--radius-md);margin-top:var(--space-xs)}.ticket-reply-form.open{display:block}.ticket-reply-form textarea{width:100%;min-height:80px;padding:var(--space-sm);border:1px solid var(--color-border);border-radius:var(--radius-sm);font-family:inherit;font-size:0.85rem;resize:vertical}.ticket-context{font-size:0.75rem;color:var(--color-text-muted);margin-top:var(--space-xs);padding:var(--space-xs);background:var(--color-bg);border-radius:var(--radius-sm)}.ticket-reply{background:var(--color-bg);padding:var(--space-sm);border-radius:var(--radius-sm);margin-top:var(--space-xs);border-left:3px solid var(--color-gold)}
     </style>
     <?php endif; ?>
-    <div class="table-wrap">
+    <div class="table-wrap"<?= ($collection ?? '')==='appointments' ? ' data-page-size="10"' : '' ?>>
         <table>
             <thead><tr><th>ID</th><th>Status</th><th>Details</th><th>Created</th></tr></thead>
             <tbody>
@@ -26,7 +26,7 @@
                             <?php if(($collection ?? '') === 'support_tickets'): ?>
                                 <span style="display:inline-block; padding:0.1rem 0.5rem; border-radius:var(--radius-pill); font-size:0.72rem; font-weight:600; <?= ($item['status'] ?? 'open') === 'open' ? 'background:#fef3c7;color:#92400e' : (($item['status'] ?? '') === 'answered' ? 'background:#dbeafe;color:#1e40af' : 'background:#e5e7eb;color:#374151') ?>"><?= e(ucfirst($item['status'] ?? 'open')) ?></span>
                             <?php else: ?>
-                                <?= e(ucfirst(str_replace('_', ' ', (string)($item['status'] ?? 'active')))) ?>
+                                <?= e(ucfirst(str_replace('_', ' ', (string)($item['status'] ?? 'not_recorded')))) ?>
                             <?php endif; ?>
                         </td>
                         <td>

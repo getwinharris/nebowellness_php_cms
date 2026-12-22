@@ -2,7 +2,7 @@
 <section class="admin-card">
     <h2>Website performance</h2>
     <p>Analyze a public page with Google PageSpeed Insights. Lab measurements are simulated by Lighthouse; field measurements, when available, come from real-user data. They are not interchangeable.</p>
-    <p>Configured site: <?= e($origin) ?> · <?= $keyConfigured?'API key saved':'No API key configured; public quota may apply' ?> · <a href="/admin/integrations">Manage integrations</a></p>
+    <p>Configured site: <?= e($origin) ?> · <?= $keyConfigured?'API key saved':'No API key configured; public quota may apply' ?> · <a href="/admin/integrations#pagespeed-settings">Manage integrations</a></p>
     <form method="post" action="/admin/pagespeed/run" class="cms-editor-form">
         <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
         <div class="cms-editor-fields">

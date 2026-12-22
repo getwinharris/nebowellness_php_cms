@@ -25,6 +25,20 @@ const html=execFileSync('php',[path.join(root,'tests/fixtures/editorial-view.php
    });
    await page.goto('http://nebo-fixture.test/admin/blog');
    await page.evaluate(()=>{window.beLoadMarkdown('');document.getElementById('blog-form').hidden=false});
+   const source = '- Parent\n  - Child\n\n```php\nprint 1;\n```\n';
+   await page.evaluate(value=>window.beLoadMarkdown(value),source);
+   for (const [key, id] of [['ArrowRight','edit-content'],['End','be-preview'],['ArrowRight','be-document'],['ArrowLeft','be-preview'],['Home','be-document']]) {
+    const active = page.locator('.be-tab[aria-selected=true]');
+    await active.press(key);
+    assert.equal(await active.getAttribute('aria-controls'),id);
+    assert.equal(await active.evaluate(el => document.activeElement === el && el.tabIndex === 0),true);
+    assert.equal(await page.locator('#'+id).isVisible(),true);
+   }
+   assert.equal(await page.evaluate(()=>window.beEditorial.snapshot().content),source);
+   await page.evaluate(()=>window.beLoadMarkdown('Original paragraph'));
+   await page.locator('#be-document').fill('Updated text');
+   assert.equal(await page.evaluate(()=>window.beEditorial.snapshot().content),'Updated text');
+   await page.evaluate(()=>window.beLoadMarkdown(''));
    await page.locator('#edit-title').fill('Fictional article');
    await page.locator('#generate-draft').click();
    await page.locator('#blog-ai-review').waitFor({state:'visible'});

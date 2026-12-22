@@ -2,10 +2,10 @@
     <h2 style="font-size:1.1rem; margin:0 0 var(--space-md);"><?= e($title ?? 'Email') ?></h2>
     <p style="color:var(--color-text-muted); margin:0 0 var(--space-lg);">
         <?= ($box ?? '') === 'outbox'
-            ? 'Outbound messages are stored here when the app queues payment, shipping, review, and account emails.'
+            ? 'Review the delivery status and message previews for emails queued by the site.'
             : 'Inbound website messages are stored here from the contact form so the admin panel does not depend on an external mailbox.' ?>
     </p>
-    <div class="table-wrap">
+    <div class="table-wrap" data-page-size="10">
         <table>
             <thead>
                 <tr>
@@ -33,8 +33,12 @@
                             <?php endif; ?>
                         </td>
                         <td><?= e($item['subject'] ?? '') ?></td>
-                        <?php $preview = strip_tags((string)($item['body'] ?? '')); ?>
-                        <td style="max-width:420px; color:var(--color-text-muted);"><?= e(strlen($preview) > 180 ? substr($preview, 0, 177) . '...' : $preview) ?></td>
+                        <?php
+                        $preview = strip_tags((string)($item['body'] ?? ''));
+                        // Keep the 180-byte preview limit without splitting a UTF-8 character.
+                        if (strlen($preview) > 180) $preview = mb_strcut($preview, 0, 177, 'UTF-8') . '...';
+                        ?>
+                        <td class="mailbox-preview"><?= e($preview) ?></td>
                         <td><?= e(substr((string)($item['created_at'] ?? ''), 0, 16)) ?></td>
                     </tr>
                 <?php endforeach; ?>

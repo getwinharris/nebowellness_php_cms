@@ -127,6 +127,36 @@ $__active = static fn(string $path): string => $__path === $path ? ' class="acti
                 </a>
             </div>
         </div>
+        <?php
+        // Link only to rendered sections and available workflows. Plain fragments also work without JS.
+        $__links = match ($__path) {
+            '/admin' => ['Agent health'=>'#agent-insights', 'Recent sessions'=>'#recent-sessions'],
+            '/admin/agent' => ['Recent runs'=>'#agent-traces-title', 'Session archive'=>'/admin/agent-sessions'],
+            '/admin/agent-sessions' => ['Recent sessions'=>'#session-queue', 'Enterprise Agent'=>'/admin/agent'],
+            '/admin/appearance' => ['Artwork'=>'#artwork-title', 'Colours'=>'#colours-title', 'Site profile'=>'/admin/site-profile'],
+            '/admin/appointments' => ['Therapy requests'=>'/admin/therapy', 'Session analytics'=>'/admin/consultation-analytics'],
+            '/admin/blog' => ['Media library'=>'/admin/media'] + (!empty($__modules['blog']) ? ['View blog'=>'/blog'] : []),
+            '/admin/campaigns' => ['Campaign list'=>'#record-list', 'Editor'=>'#resource-form', 'Enquiries'=>'/admin/contact-submissions'],
+            '/admin/consultants' => ['Consultant list'=>'#record-list', 'Editor'=>'#consultant-form', 'Sessions'=>'/admin/appointments'],
+            '/admin/consultation-analytics' => ['Activity and timing'=>'#analytics-details-title', 'Sessions'=>'/admin/appointments'],
+            '/admin/contact-submissions' => ['Submissions'=>'#record-list', 'Editor'=>'#resource-form', 'Customers'=>'/admin/customers'],
+            '/admin/customers' => ['Find a customer'=>'#customer-search', 'Support inbox'=>'/admin/support-tickets'],
+            '/admin/email-inbox' => ['Email outbox'=>'/admin/email-outbox', 'Contact submissions'=>'/admin/contact-submissions'],
+            '/admin/email-outbox' => ['Email inbox'=>'/admin/email-inbox', 'SMTP settings'=>'/admin/integrations#mail-settings'],
+            '/admin/integrations' => ['Cashfree'=>'#cashfree', 'AI model'=>'#model-settings', 'Google'=>'#google-reporting', 'Email'=>'#mail-settings'],
+            '/admin/media' => ['Browse images'=>'#media-library', 'Brand artwork'=>'/admin/appearance#artwork-title'],
+            '/admin/pages' => (isset($editor) ? ['Editor'=>'#cms-editor', 'Saved preview'=>'#cms-preview'] : []) + ['Site profile'=>'/admin/site-profile'],
+            '/admin/pagespeed' => ['API settings'=>'/admin/integrations#pagespeed-settings', 'Search performance'=>'/admin/search-performance'],
+            '/admin/search-performance' => ['Analytics'=>'#report-analytics', 'Search Console'=>'#report-search', 'Settings'=>'/admin/integrations#google-reporting'],
+            '/admin/settings' => ['Contact channels'=>'#contact-channels', 'Fees'=>'#consultation-catalogue', 'Modules'=>'#site-modules'],
+            '/admin/site-profile' => ((empty($needsSetup) && (is_array($navigationEditor ?? null) || !empty($navigationError))) ? ['Site menu'=>'#site-navigation'] : [])
+                + ['Appearance'=>'/admin/appearance', 'Site settings'=>'/admin/settings'],
+            '/admin/support-tickets' => ['Find a ticket'=>'#ticket-search', 'Customers'=>'/admin/customers'],
+            '/admin/therapy' => ['Consultation fees'=>'/admin/settings#consultation-catalogue', 'Sessions'=>'/admin/appointments'],
+            default => [],
+        };
+        ?>
+        <div class="admin-page-nav">
         <?php if ($__path !== '/admin'): ?>
         <nav aria-label="Breadcrumb" class="admin-breadcrumb">
             <a href="/admin">Dashboard</a>
@@ -158,6 +188,14 @@ $__active = static fn(string $path): string => $__path === $path ? ' class="acti
             <?php endif; endforeach; ?>
         </nav>
         <?php endif; ?>
+        <?php if ($__links): ?>
+            <nav class="admin-shortcuts" aria-label="Page shortcuts">
+                <?php foreach ($__links as $__caption => $__target): ?>
+                    <a href="<?= e($__target) ?>"><?= e($__caption) ?><span aria-hidden="true"><?= str_starts_with($__target, '#') ? '↓' : '→' ?></span></a>
+                <?php endforeach; ?>
+            </nav>
+        <?php endif; ?>
+        </div>
         <div class="admin-body">
         <?php
         $__flash = $_SESSION['flash'] ?? null;

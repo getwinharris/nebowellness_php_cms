@@ -7,7 +7,7 @@ foreach ($cashfreePairs as $env=>$label) {
     $cashfreeSaved[$env] = !empty($secrets['cashfree_'.$env.'_app_id']) && !empty($secrets['cashfree_'.$env.'_secret_key']);
 }
 ?>
-<section class="admin-card" id="cashfree" aria-labelledby="cashfree-title">
+<section class="admin-card" id="cashfree" tabindex="-1" aria-labelledby="cashfree-title">
     <h2 id="cashfree-title">Cashfree Payments</h2>
     <?= $__feedback['cashfree'] ?? '' ?>
     <?php if ($cashfreeUnavailable): ?>

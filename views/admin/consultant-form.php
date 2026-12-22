@@ -3,7 +3,7 @@
         <h2 style="margin:0; font-size:1.1rem;"><?= e($title) ?></h2>
         <span class="badge badge--default"><?= count($items) ?> record<?= count($items) !== 1 ? 's' : '' ?></span>
     </div>
-    <form id="consultant-form" method="post" action="/admin/<?= e($collection) ?>/save" class="admin-form" enctype="multipart/form-data">
+    <form id="consultant-form" tabindex="-1" method="post" action="/admin/<?= e($collection) ?>/save" class="admin-form" enctype="multipart/form-data">
         <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
         <input type="hidden" name="id" id="resource-id">
         <input type="hidden" name="revision" id="resource-revision">
@@ -105,7 +105,7 @@
     </form>
 </div>
 
-<div class="admin-card">
+<div class="admin-card" id="record-list" tabindex="-1">
     <div class="table-wrap">
         <table>
             <thead><tr><th>Photo</th><th>Name</th><th>Speciality</th><th>Languages</th><th>Visibility</th><th>Actions</th></tr></thead>
@@ -260,7 +260,6 @@ document.querySelectorAll('.edit-item').forEach(button => {
             document.getElementById('featured-img').style.display = 'none';
             document.getElementById('featured-placeholder').style.display = 'inline';
         }
-        window.scrollTo({ top: 0, behavior: 'smooth' });
     });
 });
 

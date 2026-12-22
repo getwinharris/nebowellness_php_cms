@@ -5,7 +5,7 @@
         <h2 style="margin:0; font-size:1.1rem;"><?= e($title) ?></h2>
         <span class="badge badge--default"><?= count($items) ?> record<?= count($items) !== 1 ? 's' : '' ?></span>
     </div>
-    <form id="resource-form" method="post" action="/admin/<?= e($collection) ?>/save" class="admin-form" enctype="multipart/form-data">
+    <form id="resource-form" tabindex="-1" method="post" action="/admin/<?= e($collection) ?>/save" class="admin-form" enctype="multipart/form-data">
         <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
         <input type="hidden" name="id" id="resource-id">
         <?php if ($collection === 'campaign_pages'): ?><input type="hidden" name="revision" id="resource-revision"><?php endif; ?>
@@ -107,7 +107,7 @@
     </form>
 </div>
 
-<div class="admin-card">
+<div class="admin-card" id="record-list" tabindex="-1">
     <div class="table-wrap">
         <table>
             <thead><tr><?php foreach($listFields as $field): ?><th><?= e(ucwords(str_replace('_',' ',$field))) ?></th><?php endforeach; ?><?php if($showFormData): ?><th>Campaign answers</th><?php endif; ?><th>Actions</th></tr></thead>
@@ -193,7 +193,6 @@ document.querySelectorAll('.edit-item').forEach(button => {
         <?php endforeach; ?>
         <?php if ($collection === 'campaign_pages'): ?>campaignFields.load(item.form_fields);<?php endif; ?>
         renderProductImages(item.image_urls || item.image_url || []);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
     });
 });
 function renderProductImages(images) {

@@ -15,7 +15,7 @@
     <?php if ($pages): ?>
     <nav class="cms-page-list" aria-label="Saved pages">
     <?php foreach ($pages as $item): ?>
-        <a href="/admin/pages?slug=<?= e($item['slug']) ?>"<?= ($editor['state']['id']??null)===$item['slug']?' aria-current="page"':'' ?>>
+        <a href="/admin/pages?slug=<?= e($item['slug']) ?>#cms-editor"<?= ($editor['state']['id']??null)===$item['slug']?' aria-current="page"':'' ?>>
             <span><strong><?= e($item['title']) ?></strong><small>/pages/<?= e($item['slug']) ?></small></span>
             <small><?= $item['published'] ? ($item['draft']?'Published · Draft changes':'Published') : ($item['draft']?'Draft':'Unpublished') ?></small>
         </a>
@@ -41,7 +41,7 @@
 <?php if ($editor!==null): $state=$editor['state']; $values=CmsPageService::editDocument($state); ?>
 <div class="cms-page-workspace">
     <div class="admin-card">
-        <h2>Edit page</h2><p><code>/pages/<?= e($state['id']) ?></code> · <?= $state['published']!==null?'Published':'Unpublished' ?></p>
+        <h2 id="cms-editor" tabindex="-1">Edit page</h2><p><code>/pages/<?= e($state['id']) ?></code> · <?= $state['published']!==null?'Published':'Unpublished' ?></p>
         <form class="cms-editor-form" method="post" action="/admin/pages/save">
             <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
             <input type="hidden" name="slug" value="<?= e($state['id']) ?>">
@@ -109,7 +109,7 @@
             <p><small>Section actions save the current valid fields. Live sections read current published service records; they never duplicate or publish those records. Preview shows only saved visible sections. Maximum <?= CmsSectionRegistry::LIMIT ?> sections.</small></p>
         </form>
     </div>
-    <aside class="admin-card cms-preview">
+    <aside class="admin-card cms-preview" id="cms-preview" tabindex="-1">
         <h2>Saved <?= $state['draft']!==null?'draft':'publication' ?> preview</h2>
         <?php if ($state['published']!==null): ?><p><a href="/pages/<?= e($state['id']) ?>" target="_blank" rel="noopener">Open published page ↗</a></p><?php endif; ?>
         <?php $document=$values;$preview=true; require __DIR__.'/../partials/cms-page-document.php'; ?>

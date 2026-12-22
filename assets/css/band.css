@@ -6546,7 +6546,17 @@ main:has(> :is(.campaign-index, .campaign-page)) { padding-block-start: 0; paddi
 .admin-body { padding: var(--space-xl); }
 #sidebarToggle, .admin-nav-close, .admin-nav-fallback { display: none; }
 .admin-submenu[hidden] { display: none; }
-.admin-main .admin-breadcrumb {
+.integration-guidance { margin-block-end: var(--space-md); color: var(--color-text-muted); font-size: .9rem; }
+.admin-page-nav {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0 var(--space-md);
+    padding-inline: var(--space-xl);
+    background: var(--color-white);
+    border-bottom: 1px solid var(--color-border);
+}
+.admin-main .admin-breadcrumb, .admin-main .admin-shortcuts {
     justify-content: flex-start;
     position: static;
     width: auto;
@@ -6555,12 +6565,30 @@ main:has(> :is(.campaign-index, .campaign-page)) { padding-block-start: 0; paddi
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-xs);
-    padding: var(--space-xs) var(--space-xl);
+    padding: 0;
     font-size: .8rem;
     color: var(--color-text-muted);
-    background: var(--color-white);
-    border-bottom: 1px solid var(--color-border);
 }
+.admin-main .admin-shortcuts { column-gap: var(--space-md); margin-inline-start: auto; }
+.admin-page-nav a, .session-return {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 44px;
+    font-weight: 600;
+}
+.admin-shortcuts a { color: var(--color-ink); }
+.admin-shortcuts a:hover, .session-return:hover { text-decoration: underline; text-underline-offset: 4px; }
+.admin-main :is([tabindex="-1"], #customer-search, #ticket-search):target,
+.admin-main :is(#resource-form, #consultant-form) { scroll-margin-top: 5.5rem; }
+.admin-page-nav a:focus-visible, .admin-body [tabindex="-1"]:focus-visible, .be-tab:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+}
+.admin-table-pager:not([hidden]), .be-tabs [role="tablist"] { display: flex; flex-wrap: wrap; gap: 6px; }
+.admin-table-pager button, .be-tabs .be-tab { min-height: 44px; }
+.admin-table-pager button:disabled { opacity: .55; cursor: default; }
+.admin-table-pager[hidden] { display: none; }
 .admin-breadcrumb a { color: inherit; }
 .admin-breadcrumb [aria-current] { color: var(--color-ink); font-weight: 600; }
 @media (max-width: 768px) {
@@ -6576,7 +6604,10 @@ main:has(> :is(.campaign-index, .campaign-page)) { padding-block-start: 0; paddi
     #sidebarToggle:not([hidden]) { display: inline-flex; width: 44px; min-height: 44px; padding: 0; flex-shrink: 0; }
     .admin-topbar { padding: var(--space-xs) var(--space-md); }
     .admin-topbar h1 { flex: 1; font-size: 1.05rem; }
-    .admin-main .admin-breadcrumb { padding: var(--space-xs) var(--space-md); }
+    .admin-page-nav { padding-inline: var(--space-md); }
+    .admin-main .admin-shortcuts { column-gap: 14px; margin-inline-start: 0; }
+    .admin-main .admin-shortcuts a { gap: 3px; }
+    .admin-main .admin-breadcrumb { width: 100%; }
     .admin-main .admin-card { padding: var(--space-md); }
     .dashboard-overview .dashboard-actions { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,9rem),1fr)); width: 100%; }
     .dashboard-actions a:last-child:nth-child(odd) { grid-column: 1 / -1; }
@@ -7189,6 +7220,9 @@ main:has(> :is(.campaign-index, .campaign-page)) { padding-block-start: 0; paddi
 .crm-workspace { display:grid; grid-template-columns:minmax(180px,.75fr) minmax(0,1.7fr) minmax(175px,.75fr); gap:16px; align-items:start; }
 .crm-workspace--two { grid-template-columns:minmax(200px,.8fr) minmax(0,2fr); }
 .crm-workspace > * { min-width:0; overflow-wrap:anywhere; }
+.crm-workspace :is(section[id], .crm-ticket[aria-current], .crm-return):focus-visible { outline:2px solid var(--brand-deep-blue); outline-offset:-2px; }
+.crm-workspace .crm-return { display:inline-flex; align-items:center; min-height:44px; font-weight:600; }
+.admin-main td.mailbox-preview { max-width:420px; white-space:normal; overflow-wrap:anywhere; color:var(--color-text-muted); }
 .crm-workspace h3 small { display:block; font-size:.76rem; color:var(--color-text-muted); font-weight:400; }
 .crm-queue { max-height:75vh; overflow:auto; }
 .crm-ticket { display:grid; gap:5px; padding:13px 10px; border-bottom:1px solid var(--color-border); text-decoration:none; color:var(--color-ink); }
