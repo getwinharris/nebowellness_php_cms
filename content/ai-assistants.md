@@ -10,10 +10,15 @@ Read the GET operations in the [OpenAPI description](/openapi.json) without a lo
 
 Visitors can review a service and send their own enquiry. Opening a link or sending an enquiry does not confirm availability, an appointment or a payment. Do not collect passwords, verification codes, payment details or sensitive health information. Let the visitor complete authentication, consent and any required payment directly on the site.
 
-### Authorized MCP clients
+### Connecting without a browser
 
-The MCP endpoint accepts HTTPS POST requests at `{{mcp_url}}`. GET requests do not list tools. A separate, unexpired bearer grant from the operator is required for every request. A website sign-in does not authorize an MCP client.
+For anonymous reads, use the GET operations in the [OpenAPI description](/openapi.json). For example, [consultation fees](/api/v1/public/consultation-fees) returns published display prices. WebMCP is optional.
 
-Send JSON-RPC with `Content-Type: application/json` and `Accept: application/json, text/event-stream`. Use `MCP-Protocol-Version: {{mcp_version}}` and an `MCP-Method` header matching the method. Include the same protocol version, client name, version and capabilities under `params._meta` using the `io.modelcontextprotocol/` keys `protocolVersion`, `clientInfo` and `clientCapabilities`.
+For an authorized MCP client, choose Streamable HTTP and configure `{{mcp_url}}` as the HTTPS endpoint. Request a separate, expiring bearer grant from the site operator. Store it in the client’s secret manager and send it in the `Authorization` header using the `Bearer` scheme on every POST. Keep credentials out of URLs, prompts and tool arguments. A website login or a client that only supports OAuth cannot provide this grant.
 
-Start with `server/discover`, then use `tools/list`. For `tools/call`, include the matching `MCP-Name` header. Available tools read published content only. They cannot access private records, create bookings, confirm payments or change the site.
+Send one JSON-RPC message per POST with `Content-Type: application/json` and `Accept: application/json, text/event-stream`. GET does not list tools.
+
+- For `{{mcp_version}}`, start with `server/discover`. Send `MCP-Protocol-Version` and a matching `Mcp-Method` header on each request. Include `Mcp-Name` for `tools/call`. In `params._meta` supply the same protocol version, client name and version, and capabilities using the `io.modelcontextprotocol/` keys `protocolVersion`, `clientInfo` and `clientCapabilities`.
+- For `{{mcp_legacy_version}}`, send `initialize` with the protocol version, client information and capabilities. Check the negotiated version, then send `notifications/initialized` without an ID. Include `MCP-Protocol-Version: {{mcp_legacy_version}}` on every POST after initialization. The server issues no session cookie or session ID.
+
+Use `tools/list` to inspect current tools and their schemas. For example, if listed, call `published_consultation_fees` through `tools/call` with an empty arguments object. For a programme enquiry, pass its published slug to `published_programme_form` and direct the visitor to the returned form link. Only published reads are available. If the grant is missing or expired, use the public GET operations above. MCP cannot read customer records, book appointments, confirm payments or change the site.

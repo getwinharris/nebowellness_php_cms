@@ -5,15 +5,18 @@ namespace App\Services;
 use stdClass;
 
 /**
- * Stateless, request-metadata MCP 2026-07-28 subset. Published read capabilities
+ * Stateless Streamable HTTP for two pinned MCP revisions. Published read capabilities
  * only. NativeAbilityRegistry owns input/output schema and module validation.
  */
 final class McpReadService {
     public const VERSION='2026-07-28';
+    public const LEGACY_VERSION='2025-11-25';
+    private const SERVER_INFO=['name'=>'bapXcms','version'=>'1.0.0'];
+    private const INSTRUCTIONS='Authorized reads of published site and service content only. No owner or customer records, bookings, or mutations.';
     public const MAX_BODY=32768;
     public const PUBLIC_NAMES=[
         'published_site_identity','published_consultation_fees','published_practitioners','published_programmes',
-        'published_programme_detail','search_clinic_knowledge','search_articles',
+        'published_programme_detail','published_programme_form','search_clinic_knowledge','search_articles',
     ];
 
     public function __construct(private DatabaseService $store,private RateLimiter $limiter) {}
@@ -44,41 +47,48 @@ final class McpReadService {
         catch(\JsonException) {return self::error(400,-32700,'Invalid JSON.');}
         $id=$msg instanceof stdClass?$msg->id??null:null;
         $validId=is_int($id)&&abs($id)<=9007199254740991||is_string($id)&&strlen($id)<=128;
-        if(!$validId||!($msg instanceof stdClass)||($msg->jsonrpc??null)!=='2.0'||
-            !is_string($msg->method??null)||!(($msg->params??null) instanceof stdClass)||
+        if(!$msg instanceof stdClass||($msg->jsonrpc??null)!=='2.0'||!is_string($msg->method??null)||
+            (property_exists($msg,'params')&&!($msg->params instanceof stdClass))||
             array_diff(array_keys(get_object_vars($msg)),['jsonrpc','id','method','params']))
             return self::error(400,-32600,'Invalid request.',$validId?$id:null);
-        $params=$msg->params;
-        $meta=$params->_meta??null;
-        if(!$meta instanceof stdClass||!is_string($meta->{'io.modelcontextprotocol/protocolVersion'}??null)||
-            !(($meta->{'io.modelcontextprotocol/clientInfo'}??null) instanceof stdClass)||
-            !(($meta->{'io.modelcontextprotocol/clientCapabilities'}??null) instanceof stdClass))
-            return self::error(400,-32602,'Required request metadata missing.',$id);
-        $client=$meta->{'io.modelcontextprotocol/clientInfo'};
-        if(!is_string($client->name??null)||$client->name===''||strlen($client->name)>160||
-            !is_string($client->version??null)||$client->version===''||strlen($client->version)>80)
-            return self::error(400,-32602,'Invalid client metadata.',$id);
-        $version=$meta->{'io.modelcontextprotocol/protocolVersion'};
-        if(($headers['mcp-protocol-version']??null)!==$version||($headers['mcp-method']??null)!==$msg->method)
-            return self::error(400,-32020,'Request metadata header mismatch.',$id);
-        if($version!==self::VERSION)
-            return self::error(400,-32022,'Unsupported protocol version.',$id,['supported'=>[self::VERSION],'requested'=>substr($version,0,80)]);
+        $params=$msg->params??new stdClass();
+        $version=$headers['mcp-protocol-version']??null;
+        // https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning
+        // Never fall back from missing or mismatched modern metadata.
+        $legacy=$version===self::LEGACY_VERSION||($version===null&&$msg->method==='initialize');
+        $notification=$legacy&&$msg->method==='notifications/initialized'&&!property_exists($msg,'id');
+        if(!$validId&&!$notification)return self::error(400,-32600,'Invalid request.');
+        if($legacy){
+            $response=self::legacyHandshake($headers,$msg->method,$params,$id);
+            if($response!==null)return $response;
+        } else {
+            $meta=$params->_meta??null;
+            if(!$meta instanceof stdClass||!is_string($meta->{'io.modelcontextprotocol/protocolVersion'}??null)||
+                !(($meta->{'io.modelcontextprotocol/clientCapabilities'}??null) instanceof stdClass))
+                return self::error(400,-32602,'Required request metadata missing.',$id);
+            if(!self::validClient($meta->{'io.modelcontextprotocol/clientInfo'}??null))
+                return self::error(400,-32602,'Invalid client metadata.',$id);
+            $requested=$meta->{'io.modelcontextprotocol/protocolVersion'};
+            if($version!==$requested||($headers['mcp-method']??null)!==$msg->method)
+                return self::error(400,-32020,'Request metadata header mismatch.',$id);
+            if($version!==self::VERSION)
+                return self::error(400,-32022,'Unsupported protocol version.',$id,['supported'=>[self::VERSION,self::LEGACY_VERSION],'requested'=>substr($requested,0,80)]);
+            if($msg->method==='server/discover'){
+                if(array_diff(array_keys(get_object_vars($params)),['_meta']))return self::error(400,-32602,'Invalid discovery parameters.',$id);
+                return self::result($id,['supportedVersions'=>[self::VERSION,self::LEGACY_VERSION],'capabilities'=>['tools'=>(object)[]],
+                    '_meta'=>['io.modelcontextprotocol/serverInfo'=>self::SERVER_INFO],
+                    'instructions'=>self::INSTRUCTIONS,'ttlMs'=>0,'cacheScope'=>'private']);
+            }
+        }
+        if(!in_array($msg->method,['tools/list','tools/call'],true))
+            return self::error(404,-32601,'Method not found.',$id);
         if($msg->method==='tools/call'){
+            if(!is_string($params->name??null))return self::error(400,-32602,'Tool name required.',$id);
             $headerName=$headers['mcp-name']??null;
             if(is_string($headerName)&&preg_match('/\A=\?base64\?([A-Za-z0-9+\/=]+)\?=\z/',$headerName,$encoded))
                 $headerName=base64_decode($encoded[1],true);
-            if(!is_string($params->name??null)||$headerName!==$params->name)
+            if((!$legacy||$headerName!==null)&&$headerName!==$params->name)
                 return self::error(400,-32020,'Tool name header mismatch.',$id);
-        }
-        if(!in_array($msg->method,['server/discover','tools/list','tools/call'],true))
-            return self::error(404,-32601,'Method not found.',$id);
-
-        if($msg->method==='server/discover'){
-            if(array_diff(array_keys(get_object_vars($params)),['_meta']))return self::error(400,-32602,'Invalid discovery parameters.',$id);
-            return self::result($id,['supportedVersions'=>[self::VERSION],'capabilities'=>['tools'=>(object)[]],
-                '_meta'=>['io.modelcontextprotocol/serverInfo'=>['name'=>'bapXcms','version'=>'1.0.0']],
-                'instructions'=>'Authorized reads of published site and service content only. No owner or customer records, bookings, or mutations.',
-                'ttlMs'=>0,'cacheScope'=>'private']);
         }
         try {
             $registry=new NativeAbilityRegistry($this->store,'support',(new SettingsService($this->store))->strictModules());
@@ -94,7 +104,7 @@ final class McpReadService {
                 foreach($tools as $name=>$d)$list[]=['name'=>$name,'description'=>$d['description'],
                     'inputSchema'=>$d['input_schema'],'outputSchema'=>$d['output_schema'],
                     'annotations'=>['readOnlyHint'=>true,'destructiveHint'=>false,'idempotentHint'=>true,'openWorldHint'=>false]];
-                return self::result($id,['tools'=>$list,'ttlMs'=>0,'cacheScope'=>'private']);
+                return self::result($id,['tools'=>$list]+($legacy?[]:['ttlMs'=>0,'cacheScope'=>'private']),$legacy);
             }
             if(!isset($tools[$params->name]))return self::error(400,-32602,'Unknown or unavailable tool.',$id);
             if(array_diff(array_keys(get_object_vars($params)),['_meta','name','arguments'])||
@@ -104,14 +114,51 @@ final class McpReadService {
             // No arbitrary tool arguments or caller-supplied scopes reach the domain layer.
             $result=$registry->invoke($params->name,$args);
             if(isset($result['error']))return self::result($id,['isError'=>true,'content'=>[
-                ['type'=>'text','text'=>'The tool could not complete the authorized read.']]]);
+                ['type'=>'text','text'=>'The tool could not complete the authorized read.']]],$legacy);
             return self::result($id,['isError'=>false,'structuredContent'=>(object)$result,
-                'content'=>[['type'=>'text','text'=>json_encode($result,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES)]]]);
+                'content'=>[['type'=>'text','text'=>json_encode($result,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES)]]],$legacy);
         }catch(\Throwable){return self::error(503,-32603,'Published capabilities unavailable.',$id);}
     }
 
-    private static function result(int|string $id,array $value):array {
-        return [200,['jsonrpc'=>'2.0','id'=>$id,'result'=>['resultType'=>'complete']+$value]];
+    private static function validClient(mixed $client):bool {
+        return $client instanceof stdClass&&is_string($client->name??null)&&$client->name!==''&&strlen($client->name)<=160&&
+            is_string($client->version??null)&&$client->version!==''&&strlen($client->version)<=80;
+    }
+
+    // https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle
+    // Session IDs are optional. The version header selects subsequent requests,
+    // and every message independently passes the origin, grant and budget checks.
+    private static function legacyHandshake(array $headers,string $method,stdClass $params,int|string|null $id):?array {
+        if((isset($headers['mcp-method'])&&$headers['mcp-method']!==$method)||
+            ($method!=='tools/call'&&isset($headers['mcp-name'])))
+            return self::error(400,-32020,'Request metadata header mismatch.',$id);
+        if(property_exists($params,'_meta')){
+            if(!$params->_meta instanceof stdClass)return self::error(400,-32602,'Invalid metadata.',$id);
+            foreach(['protocolVersion','clientInfo','clientCapabilities'] as $key){
+                if(property_exists($params->_meta,'io.modelcontextprotocol/'.$key))
+                    return self::error(400,-32020,'Mixed protocol metadata.',$id);
+            }
+        }
+        $keys=array_keys(get_object_vars($params));
+        if($method==='initialize'){
+            if(!is_string($params->protocolVersion??null)||!preg_match('/^\d{4}-\d{2}-\d{2}$/D',$params->protocolVersion)||
+                (isset($headers['mcp-protocol-version'])&&$headers['mcp-protocol-version']!==$params->protocolVersion)||
+                !self::validClient($params->clientInfo??null)||!(($params->capabilities??null) instanceof stdClass)||
+                array_diff($keys,['_meta','protocolVersion','clientInfo','capabilities']))
+                return self::error(400,-32602,'Invalid initialization parameters.',$id);
+            return self::result($id,['protocolVersion'=>self::LEGACY_VERSION,'serverInfo'=>self::SERVER_INFO,
+                'capabilities'=>['tools'=>(object)[]],'instructions'=>self::INSTRUCTIONS],true);
+        }
+        if($method==='notifications/initialized'||$method==='ping'){
+            if(array_diff($keys,['_meta'])||($method==='notifications/initialized'&&$id!==null))
+                return self::error(400,-32600,'Invalid lifecycle message.',$id);
+            return $method==='ping'?self::result($id,[],true):[202,null];
+        }
+        return null;
+    }
+
+    private static function result(int|string $id,array $value,bool $legacy=false):array {
+        return [200,['jsonrpc'=>'2.0','id'=>$id,'result'=>$legacy?(object)$value:['resultType'=>'complete']+$value]];
     }
 
     private static function error(int $http,int $code,string $message,int|string|null $id=null,?array $data=null):array {

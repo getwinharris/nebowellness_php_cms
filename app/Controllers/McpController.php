@@ -28,13 +28,25 @@ final class McpController {
         $body=$stream?stream_get_contents($stream,McpReadService::MAX_BODY+1):'';
         if($stream)fclose($stream);
         try {
-            [$http,$response]=(new McpReadService(new DatabaseService(true),new RateLimiter()))
+            // Only explicit remote mode may delegate grant lookup. Never switch
+            // authorization stores automatically during a direct-store outage.
+            $remote=($config['mode']??'auto')==='remote';
+            if($remote){
+                $endpoint=parse_url($config['remote_url']??'');
+                $local=$loopback&&in_array($endpoint['host']??'',['localhost','127.0.0.1','[::1]'],true);
+                if(empty($endpoint['host'])||($config['pass']??'')===''||
+                    !in_array($endpoint['scheme']??'', $local?['https','http']:['https'],true))
+                    throw new \RuntimeException('Secure grant storage required.');
+            }
+            $store=new DatabaseService(!$remote);
+            [$http,$response]=(new McpReadService($store,new RateLimiter()))
                 ->handle($_SERVER['REQUEST_METHOD']??'',$headers,(string)$body,$origin,$secure||$loopback,$_SERVER['REMOTE_ADDR']??'unknown');
         }catch(\Throwable){$http=503;$response=['jsonrpc'=>'2.0','error'=>['code'=>-32603,'message'=>'MCP service unavailable.']];}
-        if($http===401)header('WWW-Authenticate: Bearer realm="Nebo MCP"');
+        if($http===401)header('WWW-Authenticate: Bearer realm="bapXcms MCP"');
         if($http===405)header('Allow: POST');
         if($http===429)header('Retry-After: 60');
         http_response_code($http);
+        if($response===null)return;
         echo json_encode($response,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
     }
 }

@@ -143,6 +143,16 @@ Verify against production with a read before and after any write, and confirm th
 count changed as expected. A mutation that returns `success` is not proof — the
 endpoint has returned success while a concurrent failure left data unchanged.
 
+## Deploying a declared collection
+
+Check `DatabaseService::collectionExists` on the target first. Only an explicit
+false result establishes an absent collection. A failed request needs diagnosis.
+For example, before testing delegated MCP, use `ensureSchemaCollection('mcp_grants')`
+on that same store only if absent. Confirm readiness and the grant count.
+For an authorized client test keep the token in memory, use only published
+reads, revoke the test grant in cleanup and verify the endpoint returns 401
+on reuse. Keep other grants untouched and never log bearer tokens.
+
 ## Keeping this skill current
 
 Update when `RemoteDbController` gains or loses an action, when the authentication

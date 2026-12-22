@@ -12,6 +12,7 @@ namespace App\Services {
                 'settings' => [['id'=>SettingsService::SETTINGS_ID, 'module_blog'=>'0', 'module_campaigns'=>(int)$this->campaigns,
                     'consultation_fees'=>[ConsultationFeeService::normalize(['title'=>'Initial consultation','currency'=>'INR',
                         'amount'=>'500.00','min_minutes'=>'30','max_minutes'=>'30','status'=>'published'], 'intro')]]],
+                'appointments' => [['status'=>'completed','email'=>'customer@example.test','notes'=>'Private appointment']],
                 'consultants' => [['name'=>'Alex Example','status'=>'visible','email'=>'private@example.test'],
                     ['name'=>'Private profile','status'=>'hidden']],
                 'campaign_pages' => [['id'=>'example','slug'=>'coaching','title'=>'Team coaching','status'=>'published',
@@ -58,7 +59,7 @@ namespace {
             'accept'=>'application/json, text/event-stream'], $body, 'https://practice.test', true, '127.0.0.1');
     };
     $check = static function(bool $condition, string $label): void { if (!$condition) throw new RuntimeException($label); };
-    $check($call('server/discover')[1]['result']['supportedVersions'] === [McpReadService::VERSION], 'Discovery version');
+    $check($call('server/discover')[1]['result']['supportedVersions'] === [McpReadService::VERSION,McpReadService::LEGACY_VERSION], 'Discovery version');
     $check($call('tools/list', [], ['authorization'=>''])[0] === 401, 'No bearer grant');
     $check($call('tools/list', [], ['origin'=>'https://other.test'])[0] === 403, 'Origin mismatch');
     $check($call('tools/call',['name'=>'clinic_context'])[0] === 400, 'Private context');
@@ -66,26 +67,60 @@ namespace {
     $check($call('tools/call',['name'=>'submit_booking'])[0] === 400, 'No write scope');
     $list = array_column($call('tools/list')[1]['result']['tools'],null,'name');
     $modules = (new SettingsService($db))->strictModules();
-    $support = new AgentToolRegistry($db,$modules,'support');
+    $context = new App\Services\AgentContextService($db);
+    $guest = new AgentToolRegistry($db,$modules,'support',fn()=>$context->supportContext(null,true,[]));
+    $support = new AgentToolRegistry($db,$modules,'support',fn()=>$context->supportContext(
+        ['role'=>'customer','email'=>'customer@example.test','sub'=>'example'],true,[]));
+    $admin = new AgentToolRegistry($db,$modules,'admin');
+    $guestInfo=$guest->executeModelCall('clinic_context',[],null);
+    $signedInfo=$support->executeModelCall('clinic_context',[],null);
+    $check($guestInfo['signed_in']===false && !isset($guestInfo['site']['pages']['therapy requests']), 'Guest navigation');
+    $check($signedInfo['signed_in']===true && !$signedInfo['account_access'] && $signedInfo['orders']===[] &&
+        $signedInfo['site']['pages']['therapy requests']==='/account/therapy' &&
+        !str_contains(json_encode($signedInfo),'customer@example.test'), 'Trusted customer navigation only');
+    $check(isset($support->executeModelCall('clinic_context',['user_id'=>'other'],null)['error']), 'No account override');
+    $check(isset($admin->executeModelCall('clinic_context',[],null)['error']), 'No customer context on owner surface');
+    $summary=$admin->executeModelCall('appointment_summary',[],null);
+    $check($summary['total']===1 && !str_contains(json_encode($summary),'customer@example.test'), 'Owner aggregate only');
+    $check(isset($support->executeModelCall('appointment_summary',[],null)['error']), 'Customer cannot retrieve owner counts');
+    $check(!isset($list['appointment_summary']) && !isset($list['clinic_context']), 'External MCP does not list internal tools');
     $native = new NativeAbilityRegistry($db,'support',$modules);
     $paths = PublicDiscoveryService::readOperations();
     $public = PublicDiscoveryService::readRegistry();
     $results = [];
-    foreach (['published_programmes','published_programme_detail','published_practitioners','published_consultation_fees'] as $name) {
-        $args = $name === 'published_programme_detail' ? ['slug'=>'coaching'] : [];
+    $form = 'published_programme_form';
+    foreach (['published_programmes','published_programme_detail',$form,'published_practitioners','published_consultation_fees'] as $name) {
+        $args = in_array($name,['published_programme_detail',$form],true) ? ['slug'=>'coaching'] : [];
         $result = $native->invoke($name,$args);
         $check(!isset($result['error']) && isset($list[$name]), 'Missing native or MCP read '.$name);
-        $check($result === $support->executeModelCall($name,$args,null), 'Support output '.$name);
+        foreach ([$guest,$support,$admin] as $chat) {
+            $trace=new App\Services\AgentRunTrace();
+            $check($result === $chat->executeModelCall($name,$args,$trace), 'Chat output '.$name);
+            $check($trace->usedNativeTool([$name]) && $trace->sources()!==[], 'Chat evidence '.$name);
+            if ($name===$form) $check($trace->sources()===[$result['url']], 'Exact form handoff');
+        }
         [$status,$body] = $call('tools/call', ['name'=>$name,'arguments'=>(object)$args]);
         $check($status === 200 && $body['id'] === 'sample' && $body['result']['isError'] === false &&
             (array)$body['result']['structuredContent'] === $result, 'MCP output '.$name);
         $check($public->invoke($name,$args) === $result, 'HTTP output '.$name);
         $results[$name] = $result;
     }
-    $form = 'published_programme_form';
-    $results[$form] = $public->invoke($form,['slug'=>'coaching']);
-    $check(!isset($results[$form]['error']) && !isset($list[$form]) && !$support->has($form), 'Form remains public HTTP only');
+    foreach ([['slug'=>'coaching','role'=>'admin'],['slug'=>'coaching','user_id'=>'other'],['slug'=>'draft'],['slug'=>'../private']] as $args) {
+        foreach ([$guest,$support,$admin] as $chat) $check(isset($chat->executeModelCall($form,$args,null)['error']), 'Reject invalid form arguments');
+        [$http,$res]=$call('tools/call',['name'=>$form,'arguments'=>(object)$args]);
+        $check($http===200 && $res['result']['isError'] && !isset($res['result']['structuredContent']), 'External form denial');
+    }
+    $trace=new App\Services\AgentRunTrace();
+    for ($i=0;$i<14;$i++) $trace->source('/campaigns/example-'.$i);
+    $support->executeModelCall($form,['slug'=>'coaching'],$trace);
+    $check(count($trace->sources())===12 && $trace->sources()[0]===$results[$form]['url'],'Form survives a full citation list');
+    $trace->provider('google','fixture',200,0,microtime(true),true);
+    $check(!$support->acceptsEvidence('Show me the coaching programme form and doctor qualifications.','Use the form.',$trace),'Credential evidence still required');
+    $check(!$support->acceptsEvidence('Show the coaching programme form and duration.','Use the form.',$trace),'Duration evidence still required');
+    $check(!$support->acceptsEvidence('Where is the programme form?','Open https://outside.invalid/campaigns/coaching#campaign-enquiry',$trace),'Foreign handoff rejected');
     $db->campaigns = false;
+    foreach ([$guest,$support,$admin] as $chat) $check(isset($chat->executeModelCall($form,['slug'=>'coaching'],null)['error']), 'Stale module denied');
+    $check($call('tools/call',['name'=>$form,'arguments'=>(object)['slug'=>'coaching']])[0]===400, 'External module denied');
     $check(isset($native->invoke('published_programmes',[])['error']), 'Invocation rechecks module');
     $check(!in_array('published_programmes',array_column($call('tools/list')[1]['result']['tools'],'name'),true), 'Hidden module');
     $limiter->allow = false;

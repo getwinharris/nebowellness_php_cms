@@ -310,7 +310,9 @@ test('existing remoteDB client reads and patches canonical collections without a
             $db=new App\Services\DatabaseService();
             foreach (['support','admin'] as $scope) {
                 $other=new App\Services\NativeAbilityRegistry($db,$scope,['campaigns'=>true]);
-                if ($other->inspect('published_programme_form')!==null) throw new RuntimeException('HTTP form read escaped its scope.');
+                $form=$other->inspect('published_programme_form');
+                if (!$form || $form['output_schema']!=$registry->inspect('published_programme_form')['output_schema'])
+                    throw new RuntimeException('Chat form schema differs from the public projection.');
             }
             foreach (App\Services\PublicDiscoveryService::readOperations() as $path) {
                 $media=$path['get']['responses'][200]['content']['application/json'];

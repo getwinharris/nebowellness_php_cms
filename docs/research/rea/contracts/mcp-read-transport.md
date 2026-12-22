@@ -5,7 +5,7 @@ description: Native request-scoped delegated access and typed read-tool transpor
 category: docs
 ---
 
-# Component contract: scoped MCP published reads (issue #162)
+# Scoped MCP published reads (#162, #203)
 
 ## Reference evidence and protocol pin
 
@@ -23,10 +23,19 @@ Official MCP revision **2026-07-28**:
 - https://modelcontextprotocol.io/specification/2026-07-28/server/tools
 - https://modelcontextprotocol.io/specification/2026-07-28/schema
 
-This revision uses POST and request metadata instead of protocol sessions or
-an initialize handshake. This implementation supports the JSON-response read-tool
-subset. It does not claim OAuth onboarding, legacy initialize compatibility,
-subscriptions, elicitation, external writes or universal MCP client compatibility.
+The [versioning rules](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning)
+allow a shared endpoint for the current metadata protocol and the
+[2025-11-25 initialization lifecycle](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle).
+Both use POST with JSON responses. The [2025-11-25 HTTP binding](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports)
+allows the server to omit session IDs. Authentication is independent on every
+request, including initialization and notifications. The server offers no OAuth
+onboarding, streams, subscriptions, elicitation or external writes.
+
+Native skills `rea-wp-abilities-audit`, `rea-wp-ability-development`,
+`rea-wp-abilities-api` and `rea-wp-abilities-verify` guide this transport change.
+The pinned adapter’s `Core/McpVersionNegotiator.php` separates revision handling
+from the tools handler. Both native paths share the same grant, allowlist,
+module checks, input and output contracts and execution code.
 
 ## Scope and authorization
 
@@ -41,16 +50,19 @@ McpController accepts the dedicated /mcp route over HTTPS (only the PHP
 loopback development server may use HTTP), validates Origin when present,
 and uses no browser session. Each request rechecks the presented grant,
 expiry, revocation and scope. Rate limiting is applied before lookup and
-per authorized grant. Missing storage fails closed.
+per authorized grant. Missing storage fails closed. In explicit
+`BAPX_DB_MODE=remote` the configured remoteDB authorizes the request. Use a
+separate trusted HTTPS store. In automatic mode the endpoint requires direct
+storage so an outage cannot switch grant authorities. Issue grants on the
+serving installation with access to that same store.
 
-The external registry explicitly permits seven published site/service
+The external registry explicitly permits eight published site/service
 read names, with native module checks. The session context, all owner-only
 and commerce abilities, arbitrary files, SQL and mutation operations are
 excluded. No second catalogue or domain implementation is created.
 
 McpReadService validates a bounded single JSON-RPC object, correlates IDs,
-requires protocol, method and applicable name headers to match request
-metadata and body, and projects native input/output schemas and read-only
+validates revision-specific headers against the body, and projects native input/output schemas and read-only
 annotations. It uses the shared registry for execution and output
 validation. Tool failures return isError without successful structured
 data. Discovery is private and non-cacheable.
@@ -63,17 +75,61 @@ After deploying the schema, an authorized operator may run:
     ./bapXcms mcp:grants issue "Trusted client" 30
     ./bapXcms mcp:grants revoke GRANT_ID
 
-Do not run issue merely to verify deployment or expose a real token in a
-test report. Clients must support explicitly configured Authorization
-Bearer credentials and the pinned protocol. Every request includes
-Accept: application/json, text/event-stream; Content-Type: application/json;
-MCP-Protocol-Version; Mcp-Method; and Mcp-Name for tools/call. Request params
-carry the required _meta protocolVersion, clientInfo and clientCapabilities.
+Issue only with explicit authorization in a private terminal. Put the one-time
+grant in the trusted client’s secret store. Configure Streamable HTTP with the
+canonical site URL ending in `/mcp` and supply `Authorization: Bearer <grant>`
+on every POST. Keep the grant out of command arguments, URLs, source code,
+tool inputs and reports. Use a client that can attach custom headers. A browser
+session and an OAuth-only connector cannot authenticate here.
 
-The disposable MariaDB HTTP integration creates only synthetic grants,
-published/draft fees and site identities, and restores fixture settings. It exercises real
-routing, credential isolation, expiry/revocation, origin, exact discovery,
-typed execution, forbidden names, malformed inputs and no-store behavior.
-Live authenticated acceptance requires an explicitly issued real grant
-and a compatible client. OAuth/legacy support remains separate from this
-limited private-client implementation.
+Use `Content-Type: application/json` and `Accept: application/json, text/event-stream`.
+Send one object per POST. The following examples omit the authentication header.
+
+### Modern client
+
+Set `MCP-Protocol-Version: 2026-07-28` and `Mcp-Method: server/discover`.
+
+```json
+{"jsonrpc":"2.0","id":"start","method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"Example","version":"1"},"io.modelcontextprotocol/clientCapabilities":{}}}}
+```
+
+Use the same metadata on each call. Set `Mcp-Method` to the actual method.
+For a tool call, mirror its name in `Mcp-Name`. Missing or contradictory
+modern metadata fails validation and cannot activate legacy behavior.
+
+### Initialization-based client
+
+Start without a version header and verify `result.protocolVersion` before continuing.
+
+```json
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","clientInfo":{"name":"Example","version":"1"},"capabilities":{}}}
+```
+
+Include `MCP-Protocol-Version: 2025-11-25` on every subsequent POST.
+Send the following messages separately. Expect an empty HTTP 202 for the
+notification, followed by a JSON response to each request. Check that the
+tool appears in the returned list before sending the final example.
+
+```json
+{"jsonrpc":"2.0","method":"notifications/initialized"}
+```
+```json
+{"jsonrpc":"2.0","id":2,"method":"tools/list"}
+```
+```json
+{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"published_consultation_fees","arguments":{}}}
+```
+
+Both clients must check the response ID and errors before using
+`result.structuredContent`. HTTP 401 indicates a missing or invalid grant.
+HTTP 403 indicates an unsafe transport or origin. Honor `Retry-After` on
+429 and treat 503 as unavailable. For anonymous published reads use the
+GET operations in `/openapi.json`. Public enquiries still require the
+visitor’s own consent and verification.
+
+Run `node --test tests/mcp-http.test.cjs tests/public-webmcp.test.cjs` for
+the real loopback PHP router and independent non-browser client plus native
+Support/WebMCP parity. The earlier direct-engine integration is historical
+evidence only. Live authenticated acceptance requires an explicitly authorized
+grant and compatible external client. Never issue a live credential just to
+verify deployment.

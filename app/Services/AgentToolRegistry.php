@@ -53,12 +53,15 @@ final class AgentToolRegistry implements ModelToolSet
             && !preg_match('/\b(?:published|our|nebo|this clinic|current clinic|actual|today|this (?:week|month))\b/i',$question);
         if ($generalWriting) return [];
         if (self::identityQuestion($question)) $groups[]=['published_site_identity'];
+        $programmeForm=preg_match('/\b(?:program(?:me)?s?|campaigns?|services?)\b/i',$question)
+            && preg_match('/\b(?:forms?|required fields?|enquiry link|inquiry link)\b/i',$question);
+        if ($programmeForm) $groups[]=['published_programme_form'];
         if (ConsultationFeeService::isFeeQuestion($question)) $groups[]=['published_consultation_fees'];
-        if (preg_match('/\b(registration|qualifications?|credentials?|specialit\w*)\b/i',$question)) $groups[]=['published_practitioners','search_clinic_knowledge'];
+        if (preg_match('/\b(qualifications?|credentials?|specialit\w*)\b/i',$question) || (!$programmeForm && preg_match('/\bregistration\b/i',$question))) $groups[]=['published_practitioners','search_clinic_knowledge'];
         $programmeList = preg_match('/\bprogram(?:me)?s?\b/i',$question)
             && preg_match('/\b(?:list|titles?|names?|explore|do you offer|can i join|show me)\b/i',$question);
-        if ($programmeList || (preg_match('/\b(programmes?|programs?|fertility|gut|metabolic|maternal|lifestyle)\b/i',$question)
-            && preg_match('/\b(available|published|which|duration|how long|current|offered)\b/i',$question))) {
+        if ((!$programmeForm && $programmeList) || (preg_match('/\b(programmes?|programs?|fertility|gut|metabolic|maternal|lifestyle)\b/i',$question)
+            && preg_match($programmeForm ? '/\b(duration|how long)\b/i' : '/\b(available|published|which|duration|how long|current|offered)\b/i',$question))) {
             $groups[]=['published_programmes','published_programme_detail','search_clinic_knowledge','clinic_context'];
         }
         if ($this->scope==='admin') {
@@ -123,7 +126,17 @@ final class AgentToolRegistry implements ModelToolSet
 
     public function acceptsEvidence(string $question,string $answer,AgentRunTrace $trace): bool {
         if (!$trace->hasCompletedInference()) return false;
-        foreach ($this->requiredEvidence($question) as $group) if (!$trace->usedNativeTool($group)) return false;
+        $required=$this->requiredEvidence($question);
+        foreach ($required as $group) if (!$trace->usedNativeTool($group)) return false;
+        if ($trace->usedNativeTool(['published_programme_form'])) {
+            // The application renders a single form. It cannot answer a separate
+            // evidence requirement or combine links from different lookups.
+            foreach ($required as $group) if ($group!==['published_programme_form']) return false;
+            $url=$this->modelResults['published_programme_form']['url']??'';
+            if (!in_array($url,$trace->sources(),true)) return false;
+            if (preg_match_all('~[^\s(\[<>]*/[^\s)\]<>]*~u',$answer,$links)!==1
+                || rtrim(ltrim($links[0][0],'*`'),'.,!?*`')!==$url) return false;
+        } elseif (str_contains($answer,'#campaign-enquiry')) return false;
         if ($trace->hasNativeToolAnswer()) return self::matchesIdentityFacts($question,$answer,$this->modelResults['published_site_identity']??[]);
         // A direct answer is not evidence of current records. In addition to the
         // known requests above, reject concrete clinic claims or dynamic record links
@@ -132,6 +145,15 @@ final class AgentToolRegistry implements ModelToolSet
         return true;
     }
 
+
+    /** Only called after the final provider reply passed verification. */
+    public function replyMetadata(AgentRunTrace $trace): array {
+        if (!$trace->hasNativeToolAnswer()) return ['response_mode'=>'model_direct','sources'=>[]];
+        if ($trace->usedNativeTool(['published_programme_form'])) {
+            return ['response_mode'=>'verified_form','sources'=>[$this->modelResults['published_programme_form']['url']]];
+        }
+        return ['response_mode'=>'model_with_retrieval','sources'=>$trace->sources()];
+    }
 
     public function __construct(
         private DatabaseService $store = new DatabaseService(),
@@ -227,7 +249,7 @@ final class AgentToolRegistry implements ModelToolSet
             if ($name==='published_site_identity') $trace->source(SiteProfileService::IDENTITY_SOURCE);
             if ($name==='published_consultation_fees' && !empty($result['fees'])) $trace->source(ConsultationFeeService::SOURCE);
             if ($name==='published_practitioners' && !empty($result['practitioners'])) $trace->source('/#team');
-            if ($name==='published_programme_detail') $trace->source((string)($result['url']??''));
+            if (in_array($name,['published_programme_detail','published_programme_form'],true)) $trace->source((string)($result['url']??''));
             if ($name==='published_programmes') foreach ($result['programmes']??[] as $item) $trace->source((string)($item['url']??''));
             if ($name==='search_clinic_knowledge') foreach ($result['matches']??[] as $item) $trace->source((string)($item['url']??''));
             if ($name==='search_articles') foreach ($result['articles']??[] as $item) $trace->source((string)($item['path']??''));

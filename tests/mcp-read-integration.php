@@ -50,7 +50,7 @@ try{
     [$http,$body]=$call('tools/list',[],null,['Cookie: PHPSESSID=forged-owner-session']);$assert($http===401,'Browser cookie does not authorize MCP');
     [$http,$body]=$call('tools/list',[],$token,['Origin: https://not-nebo.example']);$assert($http===403,'Foreign origin denied');
     [$http,$body]=$call('server/discover',[],$token);
-    $assert($http===200&&$body['result']['supportedVersions']===[McpReadService::VERSION],'Pinned discovery');
+    $assert($http===200&&$body['result']['supportedVersions']===[McpReadService::VERSION,McpReadService::LEGACY_VERSION],'Pinned discovery');
     [$http,$body,$responseHeaders]=$call('tools/list',[],$token);
     $names=array_column($body['result']['tools']??[],'name');
     $assert($http===200&&$names===['published_consultation_fees','published_practitioners','published_site_identity','search_clinic_knowledge'],'Exact module-filtered public list: no session or owner access');

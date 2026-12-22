@@ -1,16 +1,16 @@
 # Public browser tools and delegated reads
 
-Issues #202 and #203 cover discovery across HTTP, browser tools, external MCP and native Support. This contract covers published reads. No agent can submit an enquiry, book, confirm a time, collect credentials, create an order or inspect a customer's requests through these tools.
+Issues #202 and #203 cover discovery across HTTP, browser tools, external MCP and both native chats. This contract covers published reads. No agent can submit an enquiry, book, confirm a time, collect credentials, create an order or inspect a customer's requests through these tools.
 
 ## Source and authority
 
 The native skills `rea-wp-abilities-api` and `rea-wp-playground` separate domain permissions from transport and browser evidence. The [pinned MCP source graph](../evidence/wp-mcp.json) records the verified source digests for [RegisterAbilityAsMcpTool](https://github.com/WordPress/mcp-adapter/blob/f778ba25c166ddfbb17dba2a349f7e23e9008614/includes/Domain/Tools/RegisterAbilityAsMcpTool.php), [SchemaTransformer](https://github.com/WordPress/mcp-adapter/blob/f778ba25c166ddfbb17dba2a349f7e23e9008614/includes/Domain/Utils/SchemaTransformer.php) and [AbilityPermissionChecker](https://github.com/WordPress/mcp-adapter/blob/f778ba25c166ddfbb17dba2a349f7e23e9008614/includes/Domain/Utils/AbilityPermissionChecker.php). The adapter projects schemas and checks the underlying ability's permissions. Here NativeAbilityRegistry owns the schema, scope, module check, invocation and bounded result. PublicDiscoveryService projects enabled definitions to OpenAPI. The browser uses these same public HTTP handlers.
 
-| Native name | Anonymous HTTP and WebMCP | External MCP and Support |
+| Native name | Anonymous HTTP and WebMCP | External MCP, Support and admin chat |
 | --- | --- | --- |
 | published_programmes | GET /api/v1/public/programmes | Shared read |
 | published_programme_detail | GET /api/v1/public/programmes/{slug} | Shared read |
-| published_programme_form | GET /api/v1/public/programmes/{slug}/form | Unavailable |
+| published_programme_form | GET /api/v1/public/programmes/{slug}/form | Shared read |
 | published_practitioners | GET /api/v1/public/practitioners | Shared read |
 | published_consultation_fees | GET /api/v1/public/consultation-fees | Shared read |
 
@@ -22,10 +22,12 @@ The public layout loads the deferred adapter on informational templates, includi
 
 Calls take an empty object or one slug matching the published schema. Requests always use the current origin, omit credentials and referrers, reject redirects and bypass caches. No body, query or user-controlled URL is sent. The PHP handler checks the current module and validates the full output. Unexpected response envelopes, unavailable records and transport errors fail the call. Callers should use the public page or assistant guide when discovery fails. Browser support is optional. Normal navigation and the existing enquiry form work without WebMCP.
 
-The [external MCP contract](mcp-read-transport.md) remains separate. POST /mcp checks HTTPS, Origin, limits and a revocable, expiring `published-clinic:read` bearer grant before accepting the pinned request metadata and tools. Neither cookies nor the anonymous HTTP operation list grant access. The support model invokes its own allowed tools. A2UI can present results without being a prerequisite for execution.
+The [external MCP contract](mcp-read-transport.md) remains separate. POST /mcp checks HTTPS, Origin, limits and a revocable, expiring `published-clinic:read` bearer grant before accepting the pinned request metadata and tools. Neither cookies nor the anonymous HTTP operation list grant access. Both chats receive this public projection through their server-selected role. Only Support receives a trusted session context. Guests get public navigation and signed-in customers may see their own account navigation. Neither model arguments nor a bearer grant can override the current role or choose another customer. Owner aggregates stay in authenticated admin chat.
+
+For explicit programme form questions require an observed `published_programme_form` result from the current model exchange. Give its exact relative `/campaigns/{slug}#campaign-enquiry` link priority in the bounded source list. The visitor enters answers and completes verification on that page. No form answers are accepted by the tool. A2UI can present results without being a prerequisite for execution.
 
 ## Verification and remaining boundary
 
-Run `node --test tests/public-webmcp.test.cjs`. The isolated PHP fixture exercises discovery, grant denial, module changes, list and call, and compares shared results with native Support and HTTP projections. In a browser with WebMCP available, discover the five tools on a public information page and execute each against synthetic data. Compare the response with the corresponding HTTP GET. Check disabled campaigns, an invalid slug, unsupported browsers, lack of ambient credentials, and the absence of owner or customer tools. Record browser build and feature flags. A simulated registry alone cannot demonstrate native browser support.
+Run `node --test tests/public-webmcp.test.cjs tests/mcp-http.test.cjs tests/agent-failover.test.cjs tests/support-chat.test.cjs`. The isolated PHP fixture exercises discovery, grant denial, module changes, list and call, and compares all five shared results across guest and signed-in Support, admin chat and HTTP. The isolated model transport checks both chat routes for actual form evidence and rejection of an invented handoff. In a browser with WebMCP available, discover the five tools on a public information page and execute each against synthetic data. Compare the response with the corresponding HTTP GET. Check disabled campaigns, an invalid slug, unsupported browsers, lack of ambient credentials, and the absence of owner or customer tools. Record browser build and feature flags. A simulated registry alone cannot demonstrate native browser support.
 
 Customer actions still require a separately reviewed, customer-bound delegation, secure verification handoff, expiring proposed action, explicit user approval, repeat-safe submit and owner-checked receipt. Keep the existing browser enquiry, staff triage, availability and payment rules authoritative. Never issue a write grant from this read-only contract.

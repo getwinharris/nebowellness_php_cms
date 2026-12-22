@@ -154,7 +154,7 @@ final class NativeAbilityRegistry
                 ['slug'=>$slug],'campaigns',$httpReads
             ),
             'published_programme_form'=>self::definition(
-                'Read the current public enquiry fields and visitor handoff URL. Never collect answers, personal details or verification codes through this lookup.',
+                'Read one published programme’s enquiry form, required fields, email verification requirement, optional INR fee in paise and safe visitor handoff URL by exact slug. Never collect answers, personal details or codes.',
                 self::object([
                     'url'=>self::string(148,1)+['pattern'=>'^/campaigns/[a-z0-9]+(?:-[a-z0-9]+)*#campaign-enquiry$'],
                     'fields'=>self::listOf($formField,4+CampaignPageService::MAX_FIELDS),
@@ -162,7 +162,7 @@ final class NativeAbilityRegistry
                     'programme_fee_paise'=>['type'=>['integer','null'],'minimum'=>100,'maximum'=>99999999,
                         'description'=>'Published INR programme fee in paise. Signed-in customers may pay only after approval and a proposed time. Null means no online fee is offered.'],
                     'next_step'=>self::string(200,1)+['const'=>CampaignPageService::FORM_HANDOFF],
-                ]),['slug'=>$slug],'campaigns',['public-http']
+                ]),['slug'=>$slug],'campaigns',$httpReads
             ),
             'search_clinic_knowledge'=>self::definition(
                 'Search published fees, visible practitioners, programme passages and published articles. Returns ranked excerpts and real source URLs.',

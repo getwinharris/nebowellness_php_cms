@@ -539,7 +539,7 @@ final class AdminController extends BaseController {
                 $this->jsonResponse(['error'=>'The model could not answer. Try again or use a clinic workflow from the sidebar.', 'missing'=>$attachments['missing']],502);
                 return;
             }
-            $response = ['answer' => $answer, 'missing' => $attachments['missing'],'response_mode'=>$trace->hasNativeToolAnswer()?'model_with_retrieval':'model_direct','sources'=>$trace->hasNativeToolAnswer()?$trace->sources():[]];
+            $response = ['answer' => $answer, 'missing' => $attachments['missing']] + $tools->replyMetadata($trace);
             if ($response['response_mode']==='model_with_retrieval' && ($ui=$tools->observedUi($trace->id))!==null) $response['a2ui']=$ui;
             if ($turnId !== null) $chat->remember($turnId, $message, $response, $trace->id);
             $this->jsonResponse($response);

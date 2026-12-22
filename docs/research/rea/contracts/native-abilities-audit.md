@@ -47,6 +47,7 @@ a tool. Verify each migration against the actual backing path and data.
 | published_programme_detail | support and admin; campaigns | ClinicKnowledgeService::programmeDetail → CampaignPageService::findPublished | Native v1; exact slug, draft/ambiguous miss, bounded body and typed errors |
 | search_clinic_knowledge | support and admin; source-specific module gates | ClinicKnowledgeService::search/rank | Native v1; bounded typed lexical excerpts, strict module snapshot, source failure fails closed |
 | search_articles | support and admin; blog | ClinicKnowledgeService::searchArticles → BlogService::all(false, modules) | Native v1; stable list shape, Unicode terms, actual file slug and module checks |
+| published_programme_form | support and admin, public HTTP and authorized MCP with campaigns enabled | CampaignPageService::publishedForm | Public questions, optional price in paise and same-site form URL. No answers, identities, submission or reservation. |
 | clinic_context | support only | SupportBotService::toolContext → AgentContextService::supportContext | Native v1; trusted support session only, explicit account intent and ownership, typed public and owned projections, no external exposure |
 | owner_dashboard_summary | admin only | OwnerAbilityService::dashboard | Native v1; current structured counts, optional shop totals clearly not captured revenue |
 | appointment_summary | admin only | OwnerAbilityService::summariseAppointments | Native v1; historical only, stable count/status map and scope |
