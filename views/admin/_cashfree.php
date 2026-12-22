@@ -7,7 +7,7 @@ foreach ($cashfreePairs as $env=>$label) {
     $cashfreeSaved[$env] = !empty($secrets['cashfree_'.$env.'_app_id']) && !empty($secrets['cashfree_'.$env.'_secret_key']);
 }
 ?>
-<section class="admin-card" id="cashfree" tabindex="-1" aria-labelledby="cashfree-title">
+<section class="admin-card" id="cashfree" data-owner-area="Cashfree payments" tabindex="-1" aria-labelledby="cashfree-title">
     <h2 id="cashfree-title">Cashfree Payments</h2>
     <?= $__feedback['cashfree'] ?? '' ?>
     <?php if ($cashfreeUnavailable): ?>
@@ -70,7 +70,7 @@ foreach ($cashfreePairs as $env=>$label) {
     <?php if (!empty($__modules['campaigns'])): ?>
         <p>Set a price and enable payment for each programme in <a href="/admin/campaigns">Campaign Pages</a> → Edit. Customers can pay after approval.</p>
     <?php else: ?>
-        <p>Campaign Pages is off. Enable it in <a href="/admin/settings">Site Settings</a> to manage programme prices.</p>
+        <p>Campaign Pages is off. Enable it in <a href="/admin/settings#site-modules">Site Settings</a> to manage programme prices.</p>
     <?php endif; ?>
     <p>Existing Razorpay orders keep their original gateway.</p>
     <form method="post" action="/admin/integrations/save" class="cashfree-storage">

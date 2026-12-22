@@ -228,6 +228,14 @@ no extra requests, rejection of card-only model responses and a retry
 while a different draft is in the composer. Keep explicit blog draft forms
 usable. Do not treat a simulated response as evidence of provider health.
 
+### Owner form sections
+
+Run `node tests/browser/owner-focus.cjs` for section links, keyboard access,
+no-script reachability, write-only credentials, invalid fields and diagnostic
+results. Check navigation against form edges as well as viewport overflow.
+Verify the shared POST includes edits from inactive sections while Cashfree
+and test forms stay separate. Use only synthetic values.
+
 ### Brand appearance
 
 Run `node tests/browser/appearance.cjs` with a local Chromium fixture.
@@ -263,3 +271,8 @@ and authored page with the same record. Use the currency-code option of
 ConsultationFeeService::price for HTML. Preserve the public API display field.
 Run the campaign browser fixture with a fractional amount and a second currency.
 Check that turning off payment removes the stored price and public prompt.
+
+Confirm the active connection survives a rejected server save and no section
+name enters credential storage. Select credential removals, navigate away,
+then use Back and inspect the next form submission. No removal may be checked
+again automatically. Repeat with JavaScript disabled.

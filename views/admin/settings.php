@@ -1,48 +1,24 @@
-<div class="admin-card" style="border-left:4px solid var(--color-gold); margin-bottom:var(--space-lg);">
-    <h2 style="font-size:1rem; margin:0 0 var(--space-sm);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></svg> Protected Settings</h2>
-    <p style="margin:0; color:var(--color-text-muted); font-size:0.9rem;">Live secrets are stored outside Git-tracked files. Use the Integrations page to manage API keys safely.</p>
-</div>
-<div class="admin-card" style="margin-bottom:var(--space-lg);">
-    <h2 style="font-size:1rem; margin:0 0 var(--space-sm);">Admin Login</h2>
-    <p style="margin:0 0 var(--space-lg); color:var(--color-text-muted); font-size:0.9rem;">This form updates the administrator login stored in site settings. It does not change an existing user account.</p>
-    <form class="admin-form" method="post" action="/admin/settings/admin-credentials">
-        <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
-        <div class="admin-form__row">
-            <div class="form-group">
-                <label for="admin-username">Admin Username</label>
-                <input type="text" id="admin-username" name="admin_username" value="<?= e($adminCredentials['username'] ?? '') ?>" autocomplete="username" required>
-            </div>
-            <div class="form-group">
-                <label for="admin-email">Admin Email</label>
-                <input type="email" id="admin-email" name="admin_email" value="<?= e($adminCredentials['email'] ?? '') ?>" autocomplete="email" required>
-            </div>
-        </div>
-        <div class="form-group">
-            <label for="admin-password">Admin Password</label>
-            <input type="password" id="admin-password" name="admin_password" placeholder="Leave blank to keep current password" autocomplete="new-password">
-        </div>
-        <button class="btn btn-primary btn-sm">Save Admin Login</button>
-    </form>
-</div>
+<div class="owner-focus" data-owner-focus="Site settings">
+<div class="owner-focus__content">
 <?php $__settingsModules = (new \App\Services\SettingsService())->modules(); ?>
 <?php
 $contactNumbers = \App\Services\ClinicContactService::channelsFromSettings($settings);
 $supportNumber = \App\Services\ClinicContactService::supportNumber($settings);
 $invalidHandoff = array_key_exists('support_whatsapp', $settings) && $settings['support_whatsapp'] !== '' && $supportNumber === '';
 ?>
-<section class="admin-card" id="contact-channels" tabindex="-1" aria-labelledby="contact-channels-title">
+<section class="admin-card" id="contact-channels" data-owner-area="Contact channels" tabindex="-1" aria-labelledby="contact-channels-title">
     <h2 id="contact-channels-title">Public contact channels</h2>
     <?= $__feedback['contact-channels'] ?? '' ?>
-    <p id="channel-instructions">Enter up to four confirmed numbers per channel, one per line. Include + and the country code. Leave a channel blank to hide it.</p>
+    <p id="channel-instructions">Up to four confirmed numbers per channel, one per line with + and country code. Leave blank to hide a channel.</p>
     <form class="admin-form" method="post" action="/admin/settings/save">
         <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
         <input type="hidden" name="contact_revision" value="<?= e(\App\Services\ResourceService::revision($settings)) ?>">
         <div class="admin-form__row">
             <label for="clinic-phones">Telephone numbers
-                <textarea id="clinic-phones" name="clinic_phones" rows="3" aria-describedby="channel-instructions"><?= e(implode("\n", $contactNumbers['phones'])) ?></textarea>
+                <textarea id="clinic-phones" name="clinic_phones" rows="2" aria-describedby="channel-instructions"><?= e(implode("\n", $contactNumbers['phones'])) ?></textarea>
             </label>
             <label for="clinic-whatsapp">WhatsApp numbers
-                <textarea id="clinic-whatsapp" name="clinic_whatsapp" rows="3" aria-describedby="channel-instructions"><?= e(implode("\n", $contactNumbers['whatsapp'])) ?></textarea>
+                <textarea id="clinic-whatsapp" name="clinic_whatsapp" rows="2" aria-describedby="channel-instructions"><?= e(implode("\n", $contactNumbers['whatsapp'])) ?></textarea>
             </label>
         </div>
         <div>
@@ -53,7 +29,7 @@ $invalidHandoff = array_key_exists('support_whatsapp', $settings) && $settings['
                     <option value="<?= e($number) ?>"<?= $number === $supportNumber ? ' selected' : '' ?>><?= e($number) ?></option>
                 <?php endforeach; ?>
             </select>
-            <p id="support-whatsapp-hint">Choose where visitors can continue a support chat. Turning this off keeps your public WhatsApp links available.</p>
+            <p id="support-whatsapp-hint">Choose a chat handoff number. Off keeps public WhatsApp links available.</p>
             <p id="support-whatsapp-status" role="status"><?= $invalidHandoff ? 'The saved number is unavailable. Support handoff is off until you choose a listed number.' : '' ?></p>
             <noscript>To use a new number, choose Off and save your updated list. Then choose the number and save again.</noscript>
         </div>
@@ -65,7 +41,7 @@ $invalidHandoff = array_key_exists('support_whatsapp', $settings) && $settings['
 try { $feeCatalogue=\App\Services\ConsultationFeeService::fromSettings($settings,false); }
 catch (\Throwable) { $feeCatalogue=null; }
 ?>
-<section class="admin-card" id="consultation-catalogue" tabindex="-1" aria-labelledby="fee-catalogue-title">
+<section class="admin-card" id="consultation-catalogue" data-owner-area="Consultation fees" tabindex="-1" aria-labelledby="fee-catalogue-title">
     <h2 id="fee-catalogue-title">Consultation fee catalogue</h2>
     <?= $__feedback['consultation-catalogue'] ?? '' ?>
     <p>Manage the fees shown on Contact and available to both agents. Save a draft to preview or choose Published to display it. These are informational fees only, not session charges or bookings.</p>
@@ -105,8 +81,9 @@ catch (\Throwable) { $feeCatalogue=null; }
         </form>
     <?php endif; ?>
 </section>
-<div class="admin-card">
+<div class="admin-card" id="foundation-settings" data-owner-area="Homepage totals" tabindex="-1">
     <h2>Homepage Foundation</h2>
+    <?= $__feedback['foundation-settings'] ?? '' ?>
     <p>Publish a clinic-confirmed minimum historical customer count. This is not the number of website accounts, orders or enquiries. Leave blank to hide the figure. Programmes and practitioner totals are calculated from published records.</p>
     <form class="admin-form" method="post" action="/admin/settings/save">
         <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
@@ -116,7 +93,7 @@ catch (\Throwable) { $feeCatalogue=null; }
         <button type="submit" class="btn btn-primary">Save Foundation figure</button>
     </form>
 </div>
-<section class="admin-card" id="site-modules" aria-labelledby="modules-heading" tabindex="-1">
+<section class="admin-card" id="site-modules" data-owner-area="Site modules" aria-labelledby="modules-heading" tabindex="-1">
     <h2 id="modules-heading">Site Modules</h2>
     <?= $__feedback['site-modules'] ?? '' ?>
     <p>Turning off a module hides its links and home page section. Its public pages become unavailable until you turn it back on. Your content stays saved.</p>
@@ -135,6 +112,32 @@ catch (\Throwable) { $feeCatalogue=null; }
         </div>
     </form>
 </section>
+<div class="admin-card" id="admin-login" data-owner-area="Admin login" tabindex="-1">
+    <h2>Admin Login</h2>
+    <?= $__feedback['admin-login'] ?? '' ?>
+    <p>This updates the site administrator login only. Existing user accounts are unchanged. Manage API keys in <a href="/admin/integrations">Integrations</a>.</p>
+    <form class="admin-form" method="post" action="/admin/settings/admin-credentials">
+        <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
+        <div class="admin-form__row">
+            <div class="form-group">
+                <label for="admin-username">Admin Username</label>
+                <input type="text" id="admin-username" name="admin_username" value="<?= e($adminCredentials['username'] ?? '') ?>" autocomplete="username" required>
+            </div>
+            <div class="form-group">
+                <label for="admin-email">Admin Email</label>
+                <input type="email" id="admin-email" name="admin_email" value="<?= e($adminCredentials['email'] ?? '') ?>" autocomplete="email" required>
+            </div>
+        </div>
+        <div class="form-group">
+            <label for="admin-password">Admin Password</label>
+            <input type="password" id="admin-password" name="admin_password" placeholder="Leave blank to keep" autocomplete="new-password">
+        </div>
+        <button class="btn btn-primary btn-sm">Save Admin Login</button>
+    </form>
+</div>
+</div>
+</div>
+<script src="/assets/owner-focus.js?v=<?= filemtime(app_path('assets/owner-focus.js')) ?>" defer></script>
 <?php if ($__settingsModules['shop']): ?><div class="admin-card">
     <h2 style="font-size:1rem; margin:0 0 var(--space-lg);">Shipping Configuration</h2>
     <form class="admin-form" method="post" action="/admin/settings/save">

@@ -8114,3 +8114,41 @@ main:has(> :is(.campaign-index, .campaign-page)) { padding-block-start: 0; paddi
     .appearance-asset { grid-template-columns: minmax(0,1fr); gap: .8rem; }
     .appearance-tile { min-height: 5rem; }
 }
+
+/* Owner connections and site settings retain their native forms without scripts. */
+.owner-focus :is([data-owner-area], [data-owner-shared], [data-owner-changes])[hidden] { display:none; }
+.owner-focus__content, .owner-focus__nav, .owner-focus__nav label { min-width:0; }
+.owner-focus__nav label { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:12px; font-size:.875rem; font-weight:600; color:var(--color-ink); }
+.owner-focus__nav select { width:100%; min-width:0; min-height:46px; padding:8px 10px; border:1px solid #acbfd0; border-radius:10px; background:white; color:var(--color-ink); font:500 1rem/1.4 Inter,system-ui,sans-serif; }
+.owner-focus__nav { display:block; margin-bottom:16px; }
+.owner-focus__nav a::after { content:none; }
+.owner-focus__nav a { display:none; }
+.owner-focus [data-owner-area] { scroll-margin-top:6rem; overflow-wrap:anywhere; }
+.owner-focus__nav :is(a,select):focus-visible, .identity-group summary:focus-visible { outline:3px solid var(--admin-focus,var(--brand-focus)); outline-offset:2px; }
+.owner-focus .connection-fields { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; }
+.owner-focus .connection-fields :is(h2,p), .connection-save p { margin:0; line-height:1.5; }
+.owner-focus .connection-fields > label:has(input[type="checkbox"]) { flex-direction:row; min-height:44px; align-items:center; }
+.owner-focus :is(input,select,textarea):not([type="checkbox"]), .owner-focus .btn { min-height:44px; }
+.owner-focus :is(.connection-fields,.connection-save) a { text-decoration:underline; text-underline-offset:.16em; }
+.owner-focus .credential-removal { margin:0; }
+.owner-focus .credential-removal summary { min-height:44px; padding-block:10px; }
+.owner-focus .credential-removal label { flex-direction:row; align-items:center; min-height:44px; }
+.owner-focus .connection-save { display:grid; gap:14px; padding-top:16px; border-top:1px solid var(--color-border); }
+.owner-focus [data-owner-changes] { font-weight:600; color:var(--color-ink); }
+.owner-focus #cashfree .cashfree-status, .owner-focus #cashfree form.admin-form { margin-bottom:16px; }
+.owner-focus #cashfree .cashfree-pair { margin-bottom:0; }
+.owner-focus #cashfree .cashfree-pair p { margin:12px 0 0; }
+.owner-focus #cashfree .cashfree-storage { padding-top:16px; }
+.owner-focus #cashfree .cashfree-confirm { margin:0; }
+.identity-group { grid-column:1/-1; border-top:1px solid var(--color-border); }
+.identity-group summary { cursor:pointer; font-weight:600; color:var(--color-ink); padding:14px 0 6px; min-height:44px; }
+.identity-group > div { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr)); gap:16px; margin-top:12px; }
+@media (min-width:1100px) {
+    .owner-focus:has(.owner-focus__nav) { display:grid; grid-template-columns:14rem minmax(0,1fr); gap:20px; align-items:start; }
+    .owner-focus__nav { padding:8px; background:white; border:1px solid var(--color-border); border-radius:16px; }
+    .owner-focus__nav label { display:none; }
+    .owner-focus__nav a { display:flex; align-items:center; min-height:44px; padding:8px 12px; color:var(--color-ink); font-size:.9rem; font-weight:500; border-radius:9px; }
+    .owner-focus__nav a:hover { background:var(--color-bg-alt); }
+    .owner-focus__nav a[aria-current] { background:#e3f2ef; color:#10594f; font-weight:650; }
+    .connection-save .btn { justify-self:start; }
+}

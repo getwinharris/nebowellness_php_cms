@@ -3806,6 +3806,20 @@
         "service-06"
       ],
       "summary": "Six isolated release browser scenarios cover navigation, both chats, protected and archived media, and checkout. Extended groups keep 22 standalone scripts and seven router modes runnable from committed source. Repeated 768/769 transitions test retained navigation and outside focus. Isolated response doubles do not certify a live provider."
+    },
+    {
+      "id": "245-owner-settings",
+      "date": "2026-12-22",
+      "issues": [
+        245,
+        199,
+        121
+      ],
+      "components": [
+        "cms-07",
+        "service-06"
+      ],
+      "summary": "Focus Integrations and Settings by task, preserve credentials and shared form validation, and expose profile groups without scripting. Verify through tests/browser/owner-focus.cjs with real templates and isolated data. No new stored fields or merchant settlement claim."
     }
   ]
 }

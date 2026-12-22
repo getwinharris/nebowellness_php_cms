@@ -40,7 +40,7 @@ $__suggestions = [
     <?php if (empty($modelConfig['configured'])): ?>
         <div class="agent-notice">
             <strong>No API key configured.</strong>
-            Set up the agent in <a href="/admin/integrations">Integrations</a>.
+            Set up the agent in <a href="/admin/integrations#model-settings">Integrations</a>.
         </div>
     <?php endif; ?>
     <div class="agent-welcome" id="agent-welcome">
