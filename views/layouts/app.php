@@ -190,7 +190,7 @@ if (parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) === '/' && preg_matc
     <div class="header-actions">
         <?php if ($__clinicChannels['phones']): ?>
         <details class="header-contact-details header-call-details">
-            <summary aria-label="Call us"><?php $careIcon='phone'; require __DIR__.'/../partials/care-icon.php'; ?><span aria-hidden="true">⌄</span></summary>
+            <summary aria-label="Call us"><?php $careIcon='phone'; require __DIR__.'/../partials/care-icon.php'; ?></summary>
             <div class="header-contact-details__links"><p>Call us</p>
                 <?php foreach ($__clinicChannels['phones'] as $number): ?><a href="tel:<?= e($number) ?>"><?= e($number) ?></a><?php endforeach; ?>
             </div>
@@ -198,7 +198,7 @@ if (parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) === '/' && preg_matc
         <?php endif; ?>
         <?php if ($__clinicChannels['whatsapp']): ?>
         <details class="header-contact-details header-whatsapp-details">
-            <summary aria-label="Contact via WhatsApp"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a9 9 0 0 1-13 8L3 21l1.5-5a9 9 0 1 1 16.5-4.5Z"/><path d="M8.5 7.5c-.8.3-1.2 1.2-.8 2.4 1 2.7 3.2 4.9 5.9 5.8 1.2.4 2.2 0 2.5-.9l.4-1.2-2.6-1.2-1 1c-1.5-.6-2.8-1.9-3.3-3.3l1-1-1.1-2.1Z"/></svg><span aria-hidden="true">⌄</span></summary>
+            <summary aria-label="Contact via WhatsApp"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a9 9 0 0 1-13 8L3 21l1.5-5a9 9 0 1 1 16.5-4.5Z"/><path d="M8.5 7.5c-.8.3-1.2 1.2-.8 2.4 1 2.7 3.2 4.9 5.9 5.8 1.2.4 2.2 0 2.5-.9l.4-1.2-2.6-1.2-1 1c-1.5-.6-2.8-1.9-3.3-3.3l1-1-1.1-2.1Z"/></svg></summary>
             <div class="header-contact-details__links"><p>Message on WhatsApp</p>
                 <?php foreach ($__clinicChannels['whatsapp'] as $number): ?><a href="<?= e(\App\Services\ClinicContactService::whatsappUrl($number)) ?>"><?= e($number) ?></a><?php endforeach; ?>
             </div>
@@ -269,7 +269,7 @@ if ($__flash):
         </details>
         <div class="support-panel__label">
             <label for="support-message">Your message</label>
-            <span id="support-shortcut">Ctrl or ⌘ + Enter to send</span>
+            <span id="support-shortcut">Ctrl or Cmd + Enter to send</span>
         </div>
         <div class="support-panel__compose">
             <textarea id="support-message" name="message" rows="2" maxlength="2000" aria-describedby="support-shortcut" aria-keyshortcuts="Control+Enter Meta+Enter" required></textarea>

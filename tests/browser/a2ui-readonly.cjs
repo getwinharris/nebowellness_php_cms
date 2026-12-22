@@ -21,7 +21,8 @@ const message={version:'1.0',createSurface:{
         for(const surface of ['support','admin']) for(const width of [1440,375,390]) {
             const page=await browser.newPage({viewport:{width,height:900},serviceWorkers:'block'});
             const errors=[];page.on('pageerror',e=>errors.push(e.message));
-            let sent=0;
+            let sent=0, releaseReply;
+            const delayedReply=new Promise(resolve=>{ releaseReply=resolve; });
             const pagePath=surface==='support'?'/support':'/admin/agent';
             const askPath=surface==='support'?'/support/ask':'/admin/agent/ask';
             await page.route('**/*',async route=>{
@@ -30,6 +31,10 @@ const message={version:'1.0',createSurface:{
                 if(url.pathname===pagePath)return route.fulfill({contentType:'text/html',body:html[surface]});
                 if(url.pathname===askPath&&route.request().method()==='POST'){
                     sent++;
+                    if(surface==='support' && sent===3) {
+                        await delayedReply;
+                        return route.fulfill({json:{reply:'Long answer. '.repeat(200)}});
+                    }
                     const payload=surface==='support'?{reply:'Fixture text answer'}:{answer:'Fixture text answer'};
                     payload.response_mode='model_with_retrieval';
                     payload.sources=surface==='admin'
@@ -79,6 +84,36 @@ const message={version:'1.0',createSurface:{
             await button.click();
             await page.waitForFunction(()=>document.body.innerText.split('Fixture text answer').length>=3);
             assert.equal(await page.locator('.a2ui-card').count(),1);
+            if (surface==='support') {
+                const log=page.locator('#support-log');
+                const open=page.locator('#support-page-launch');
+                await input.fill('Long reply while closed');
+                const sentRequest=page.waitForRequest(r=>new URL(r.url()).pathname===askPath);
+                await input.press('Control+Enter');
+                await sentRequest;
+                await page.keyboard.press('Escape');
+                assert.equal(await log.isVisible(),false);
+                releaseReply();
+                await page.waitForFunction(()=>document.getElementById('support-log').textContent.includes('Long answer.'));
+                await open.click();
+                const top=await log.evaluate(el=>el.querySelector('.support-turn:last-child .support-message:not(.support-message--customer)').getBoundingClientRect().top-el.getBoundingClientRect().top);
+                assert.ok(top>=-1 && top<20,'An unread reply should open at its first line');
+                const position=await log.evaluate(el=>{el.scrollTop+=100;return el.scrollTop});
+                await page.keyboard.press('Escape');
+                assert.equal(await page.evaluate(()=>document.activeElement.id),'support-page-launch');
+                await open.click();
+                assert.equal(await log.evaluate(el=>el.scrollTop),position,'Preserve the reading position on reopen');
+            } else {
+                await page.route('**/assets/agent-status.js*',route=>route.abort());
+                await page.reload();
+                assert.equal(await page.evaluate(()=>typeof window.AgentRequestStatus),'undefined');
+                await input.fill('Without progress indicator');
+                await button.click();
+                await page.getByText('Fixture text answer',{exact:true}).first().waitFor();
+                assert.equal(await button.isEnabled(),true);
+                assert.equal(await page.locator('#agent-clear').isEnabled(),true);
+                assert.equal(sent,3);
+            }
             assert.equal(errors.length,0,errors.join('; '));
             console.log(JSON.stringify({surface,width,dimensions,accepted:'pass',malformedFallback:'pass',errors}));
             await page.close();

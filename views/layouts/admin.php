@@ -24,6 +24,7 @@ $__active = static fn(string $path): string => $__path === $path ? ' class="acti
 <script src="/assets/page-finder.js?v=<?= filemtime(__DIR__ . '/../../assets/page-finder.js') ?>" defer></script>
 <script src="/assets/agent-status.js?v=<?= filemtime(__DIR__.'/../../assets/agent-status.js') ?>" defer></script>
 <script src="/assets/admin-navigation.js?v=<?= filemtime(app_path('assets/admin-navigation.js')) ?>" defer></script>
+<script src="/assets/admin-submit.js?v=<?= filemtime(app_path('assets/admin-submit.js')) ?>" defer></script>
 
 </head>
 <body>
@@ -180,29 +181,5 @@ var installPrompt=null;window.addEventListener('beforeinstallprompt',function(e)
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
     Install App
 </button>
-<script>
-// Saves travel over HTTP to the remote database and take seconds. Without this the
-// button stays live, an impatient second click posts the form again, and two records
-// are created. Disable on first submit and say what is happening.
-(function () {
-    document.querySelectorAll('form.admin-form[method="post"]').forEach(function (form) {
-        form.addEventListener('submit', function (event) {
-            if (event.defaultPrevented) return;
-            var btn = form.querySelector('button[type="submit"], button:not([type])');
-            if (!btn || btn.dataset.saving === '1') return;
-            btn.dataset.saving = '1';
-            btn.dataset.label = btn.textContent;
-            btn.disabled = true;
-            btn.textContent = 'Saving\u2026';
-            // Re-enable if the browser restores the page from cache instead of navigating.
-            setTimeout(function () {
-                btn.disabled = false;
-                btn.dataset.saving = '';
-                if (btn.dataset.label) btn.textContent = btn.dataset.label;
-            }, 20000);
-        });
-    });
-})();
-</script>
 </body>
 </html>
