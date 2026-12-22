@@ -7,7 +7,7 @@ final class ProjectMapService {
 
     public const SHARED_CONTROLLERS = ['BaseController'];
     public const SHARED_SERVICES = ['SeoService', 'SmtpMailer', 'ImageOptimizerService', 'DocsMapService', 'RateLimiter', 'KnowledgeGraphService'];
-    public const SHARED_VIEWS = ['admin/_site-navigation', 'partials/site-navigation', 'partials/chat-directory', 'account/_nav', 'admin/_campaign-fields', 'admin/_campaign-details', 'admin/_cashfree', 'layouts/admin', 'layouts/app', 'partials/care-icon', 'partials/home-figures', 'partials/therapy-products', 'partials/campaign-overview', 'partials/campaign-enquiry', 'partials/cms-page-document', 'partials/cms-text-section', 'partials/cms-dynamic-section', 'public/404', 'admin/environment'];
+    public const SHARED_VIEWS = ['admin/_site-navigation', 'partials/site-navigation', 'partials/chat-directory', 'partials/account-landscape', 'account/_nav', 'admin/_campaign-fields', 'admin/_campaign-details', 'admin/_cashfree', 'layouts/admin', 'layouts/app', 'partials/care-icon', 'partials/home-figures', 'partials/therapy-products', 'partials/campaign-overview', 'partials/campaign-enquiry', 'partials/cms-page-document', 'partials/cms-text-section', 'partials/cms-dynamic-section', 'public/404', 'admin/environment'];
     public const KNOWN_UNWIRED_COLLECTIONS = ['wallet_transactions'];
 
     /** Public reads have fixed routes and handlers. An ability name is never taken from user input. */
@@ -468,6 +468,9 @@ final class ProjectMapService {
         $lines[] = '  ' . self::controllerId('AdminController') . ' -. previews .-> ' . self::viewId('partials/campaign-overview');
         $lines[] = '  ' . self::viewId('admin/site-profile') . ' -. includes .-> ' . self::viewId('admin/_site-navigation');
         $lines[] = '  ' . self::viewId('layouts/app') . ' -. includes .-> ' . self::viewId('partials/site-navigation');
+        foreach (['public/login', 'public/register', 'public/forgot-password', 'public/reset-password'] as $authView) {
+            $lines[] = '  ' . self::viewId($authView) . ' -. includes .-> ' . self::viewId('partials/account-landscape');
+        }
         $lines[] = '  ' . self::viewId('layouts/app') . ' -. includes .-> ' . self::viewId('partials/chat-directory');
         $lines[] = '  ' . self::viewId('admin/agent') . ' -. includes .-> ' . self::viewId('partials/chat-directory');
         foreach (self::PUBLIC_READS as [$path]) {

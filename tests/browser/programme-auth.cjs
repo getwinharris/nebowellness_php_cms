@@ -73,7 +73,7 @@ exports.check = async ({browser, base, width, go, dim, db, errors, stage}) => {
         assert.equal(await form.getAttribute('action'), action);
         const [response] = await Promise.all([
             page.waitForResponse(r => r.request().method() === 'POST' && r.url() === base + action),
-            page.waitForEvent('load'), form.getByRole('button').press('Enter'),
+            page.waitForEvent('load'), form.locator('button[type=submit]').press('Enter'),
         ]);
         assert.equal(response.status(), 302);
         assert.equal(response.headers().location, location);

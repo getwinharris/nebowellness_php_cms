@@ -1,7 +1,8 @@
 <div class="auth-page">
     <div class="auth-visual">
-        <h2>Recover access</h2>
-        <p>Enter your email address and we will send you a secure link to reset your password and return to your account.</p>
+        <?php require __DIR__ . '/../partials/account-landscape.php'; ?>
+        <p class="auth-greeting">Recover access</p>
+        <p>Use the link in your email to choose a new password.</p>
     </div>
     <div class="auth-form-container">
         <div class="auth-card">
@@ -12,9 +13,9 @@
                 <input type="hidden" name="_csrf" value="<?= $csrf ?>">
                 <div class="form-group">
                     <label for="recovery-email">Email address</label>
-                    <input id="recovery-email" autocomplete="email" type="email" name="email" required placeholder="your@email.com">
+                    <input id="recovery-email" autocomplete="email" type="email" name="email" required placeholder="name@example.com">
                 </div>
-                <button class="btn btn-primary btn-block">Send reset link</button>
+                <button type="submit" class="btn btn-primary btn-block">Send reset link</button>
             </form>
             <div class="auth-footer">
                 <a href="/login">Back to sign in</a>

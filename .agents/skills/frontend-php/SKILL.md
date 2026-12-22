@@ -141,6 +141,10 @@ Test sign-in, registration, recovery, reset, customer requests, installation,
 empty and populated receipts, detail, invoice and another customer's denied
 record. Exercise keyboard scrolling and print media, JavaScript on and off.
 Compare the invoice supplier with the original purchase after a brand change.
+Tab from the identifier to the password and operate each disclosure separately.
+Check that values survive and no inert controls appear with JavaScript disabled.
+Run `node tests/browser/cashfree-settings.cjs programme-auth` for return links
+and native form submission. Target the submit button explicitly in the test.
 Keep live credentials, customer data and provider requests out of fixtures.
 
 ### Public reading and enquiry checks

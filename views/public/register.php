@@ -1,7 +1,8 @@
 <div class="auth-page auth-register">
     <div class="auth-visual">
-        <h2>Stay connected</h2>
-        <p>Keep track of your requests and support conversations.</p>
+        <?php require __DIR__ . '/../partials/account-landscape.php'; ?>
+        <p class="auth-greeting">Stay connected</p>
+        <p>Review your requests and check for updates in one place.</p>
     </div>
     <div class="auth-form-container">
         <div class="auth-card">
@@ -9,7 +10,7 @@
             <?php if (isset($programme)): ?>
                 <p>After signing in, you’ll return to <a href="<?= e($programme['url']) ?>"><?= e($programme['title']) ?></a> to complete your enquiry.</p>
             <?php else: ?>
-                <p>Keep track of your requests with <?= e($__profile['short_name']) ?>.</p>
+                <p>Manage your requests with <?= e($__profile['short_name']) ?>.</p>
             <?php endif; ?>
             <form method="post" action="/register<?= e($programme['query'] ?? '') ?>" class="auth-form">
                 <?php $csrf = $_SESSION['csrf_token'] ??= bin2hex(random_bytes(16)); ?>
@@ -20,13 +21,13 @@
                 </div>
                 <div class="form-group">
                     <label for="register-email">Email address</label>
-                    <input type="email" id="register-email" name="email" autocomplete="email" value="<?= e($pendingGoogleEmail ?? '') ?>" required placeholder="your@email.com">
+                    <input type="email" id="register-email" name="email" autocomplete="email" value="<?= e($pendingGoogleEmail ?? '') ?>" required placeholder="name@example.com">
                 </div>
                 <div class="form-group">
                     <label for="register-phone">Phone</label>
                     <input type="tel" id="register-phone" name="phone" autocomplete="tel" required placeholder="Phone number">
                 </div>
-                <div class="form-group">
+                <div class="form-group auth-address">
                     <label for="register-address">Street address</label>
                     <textarea id="register-address" name="address" autocomplete="street-address" required rows="2" placeholder="Door no, street, area"></textarea>
                 </div>
@@ -36,22 +37,22 @@
                 </div>
                 <div class="form-group">
                     <label for="register-password">Password <span class="auth-hint">(6+ characters)</span></label>
-                    <input type="password" id="register-password" name="password" autocomplete="new-password" required placeholder="••••••••" minlength="6">
+                    <input type="password" id="register-password" name="password" autocomplete="new-password" required minlength="6">
                 </div>
                 <div class="form-group">
                     <label for="register-password_confirm">Confirm password</label>
-                    <input type="password" id="register-password_confirm" name="password_confirm" autocomplete="new-password" required placeholder="••••••••" minlength="6">
+                    <input type="password" id="register-password_confirm" name="password_confirm" autocomplete="new-password" required minlength="6">
                 </div>
                 <div class="form-group form-check">
                     <label class="checkbox-label">
                         <input type="checkbox" name="accept_terms" required>
-                        <span>I accept the <a href="/terms" target="_blank">Terms of Service</a> and <a href="/privacy" target="_blank">Privacy Policy</a></span>
+                        <span>I accept the <a href="/terms" target="_blank" rel="noopener">Terms of Service</a> and <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a></span>
                     </label>
                 </div>
                 <?php if (!empty($pendingGoogleEmail)): ?>
                 <label class="checkbox-label"><input type="checkbox" name="link_google" value="1"> Enable Google sign-in for <?= e($pendingGoogleEmail) ?></label>
                 <?php endif; ?>
-                <button class="btn btn-primary btn-block">Create account</button>
+                <button type="submit" class="btn btn-primary btn-block">Create account</button>
             </form>
             <?php if (!empty($googleAuthEnabled) && empty($pendingGoogleEmail)): ?>
             <a href="/auth/google<?= e($programme['query'] ?? '') ?>" class="btn-google">Continue with Google</a>

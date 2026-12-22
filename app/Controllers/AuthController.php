@@ -99,6 +99,11 @@ final class AuthController extends BaseController {
     $this->redirect($path . ($programme['query'] ?? ''));
   }
 
+  // Apply the same minimum when registering or resetting. Existing sign-ins are unaffected.
+  private static function validNewPassword(mixed $password): bool {
+    return is_string($password) && !str_contains($password, "\0") && preg_match('/\A.{6}/us', $password) === 1;
+  }
+
   public function registerPost(): void {
     $this->validateCsrf();
     $this->checkRateLimit('register', 3, 300);
@@ -113,6 +118,10 @@ final class AuthController extends BaseController {
     if ($password === '' || $email === '' || $name === '' || $phone === '' || $address === '' || $city === '' || $pincode === '') { $this->flash('Account and address fields are required.','error'); $this->retryAuth('/register'); }
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) { $this->flash('Invalid email address.','error'); $this->retryAuth('/register'); }
     if ($password !== $confirm) { $this->flash('Passwords do not match.','error'); $this->retryAuth('/register'); }
+    if (!self::validNewPassword($password)) {
+        $this->flash('Use a password with at least 6 characters.', 'error');
+        $this->retryAuth('/register');
+    }
     if (empty($_POST['accept_terms'])) { $this->flash('You must accept the Terms of Service and Privacy Policy to register.','error'); $this->retryAuth('/register'); }
     $store = new DatabaseService();
     $users = $store->read('users');
@@ -238,6 +247,9 @@ final class AuthController extends BaseController {
     $this->redirect('/forgot-password');
   }
   public function resetPassword(): void {
+     // The link may contain a single-use reset token, even on the retry path.
+     header('Cache-Control: private, no-store');
+     header('Referrer-Policy: no-referrer');
      $this->seoKey = 'reset-password';
      $this->render('public/reset-password', ['token' => $_GET['token'] ?? '']);
  }
@@ -249,6 +261,10 @@ final class AuthController extends BaseController {
     $confirm = $_POST['password_confirm'] ?? '';
     if ($password === '' || $password !== $confirm) {
         $this->flash('Passwords do not match.','error');
+        $this->redirect('/reset-password?token=' . urlencode($token));
+    }
+    if (!self::validNewPassword($password)) {
+        $this->flash('Use a password with at least 6 characters.', 'error');
         $this->redirect('/reset-password?token=' . urlencode($token));
     }
     $resetEmail = (new PasswordResetService())->emailForToken($token);

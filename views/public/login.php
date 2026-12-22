@@ -1,6 +1,7 @@
 <div class="auth-page">
     <div class="auth-visual">
-        <h2>Welcome back</h2>
+        <?php require __DIR__ . '/../partials/account-landscape.php'; ?>
+        <p class="auth-greeting">Welcome back</p>
         <p>Check your requests and follow up with our team.</p>
     </div>
     <div class="auth-form-container">
@@ -16,16 +17,17 @@
                 <input type="hidden" name="_csrf" value="<?= $csrf ?>">
                 <div class="form-group">
                     <label for="login-identifier">Username or email</label>
-                    <input type="text" id="login-identifier" name="identifier" value="<?= e($pendingGoogleEmail ?? '') ?>" required autocomplete="username" placeholder="Username or email">
+                    <input type="text" id="login-identifier" name="identifier" value="<?= e($pendingGoogleEmail ?? '') ?>" required autocomplete="username" autocapitalize="none" spellcheck="false">
                 </div>
-                <div class="form-group">
+                <div class="form-group auth-login-password">
                     <label for="login-password">Password</label>
-                    <input type="password" id="login-password" name="password" required autocomplete="current-password" placeholder="Password">
+                    <input type="password" id="login-password" name="password" required autocomplete="current-password">
+                    <a href="/forgot-password">Forgot your password?</a>
                 </div>
                 <?php if (!empty($pendingGoogleEmail)): ?>
                 <label class="checkbox-label"><input type="checkbox" name="link_google" value="1"> Link Google sign-in for <?= e($pendingGoogleEmail) ?></label>
                 <?php endif; ?>
-                <button class="btn btn-primary btn-block">Sign in</button>
+                <button type="submit" class="btn btn-primary btn-block">Sign in</button>
             </form>
             <?php if (!empty($googleAuthEnabled) && empty($pendingGoogleEmail)): ?>
             <div class="auth-divider">or</div>
@@ -35,7 +37,7 @@
             </a>
             <?php endif; ?>
             <div class="auth-footer">
-                <a href="/forgot-password">Forgot your password?</a>
+                <span>New here?</span>
                 <a href="/register<?= e($programme['query'] ?? '') ?>">Create an account</a>
             </div>
         </div>
