@@ -16,14 +16,28 @@
             <?php endif; ?>
             <?php if (!empty($r['fee_paise'])): ?>
                 <p><?= e($r['fee_description']) ?> · INR <?= e(number_format($r['fee_paise']/100, 2)) ?> · <?= e($r['payment_status'] === 'paid' ? 'Paid' : 'Unpaid') ?></p>
+                <?php if ($r['payment_status'] === 'pending' && ($r['payment_provider'] ?? '') === 'cashfree'): ?>
+                    <form method="post" action="/account/therapy/<?= e(rawurlencode($r['id'])) ?>/verify">
+                        <input type="hidden" name="_csrf" value="<?= e($_SESSION['csrf_token']) ?>">
+                        <button type="submit" class="btn">Check payment status</button>
+                    </form>
+                <?php endif; ?>
                 <?php if ($r['status'] === 'approved' && $r['payment_status'] !== 'paid'): ?>
-                <?php if ($r['starts_at'] <= time()): ?>
+                <?php if ($r['payment_status'] === 'offered' && ($r['eligible_fee'] ?? 0) !== $r['fee_paise']): ?>
+                <p>Payment is unavailable. <a href="/contact">Contact our team</a> for an update.</p>
+                <?php elseif ($r['starts_at'] <= time()): ?>
                 <p>The proposed start has passed. <a href="/contact">Contact our team</a> to arrange a new time for this request.</p>
                 <?php else: ?>
                 <p>After payment, your session is confirmed if the proposed time is still available. Otherwise our team will arrange a new time with you.</p>
                 <form method="post" action="/account/therapy/<?= e(rawurlencode($r['id'])) ?>/pay">
                     <input type="hidden" name="_csrf" value="<?= e($_SESSION['csrf_token']) ?>">
                     <input type="hidden" name="shown_start" value="<?= (int)$r['starts_at'] ?>">
+                    <?php if ($r['payment_status'] === 'offered' || ($r['payment_status'] === 'ordering' && ($r['payment_provider'] ?? '') === 'cashfree')): ?>
+                        <label>Indian mobile number for Cashfree
+                            <input type="tel" name="customer_phone" autocomplete="tel" placeholder="10-digit mobile number" maxlength="20" required>
+                        </label>
+                        <p>We share this number with Cashfree to process your payment.</p>
+                    <?php endif; ?>
                     <button type="submit" class="btn btn-primary">Continue to payment</button>
                 </form>
                 <?php endif; ?>

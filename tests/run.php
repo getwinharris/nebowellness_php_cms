@@ -2642,6 +2642,45 @@ $tests['homepage programmes are opt-in, published and owner ordered'] = function
     fileContains('app/Controllers/AdminController.php', 'CampaignPageService::programFields');
 };
 
+$tests['programme payment requires explicit opt-in, a valid INR price and the original quoted programme'] = function (): void {
+    $service = \App\Services\CampaignPageService::class;
+    $off = ['payment_enabled'=>false, 'payment_fee_paise'=>0];
+    assertSame($off, $service::paymentFields([]), 'An unchecked box keeps payment disabled');
+    assertSame($off, $service::paymentFields(['payment_fee'=>'25', 'payment_fee_paise'=>9999]), 'A posted amount cannot opt in');
+    foreach (['', '0', '0.99', '-1', '1.001', '1e3', '1000000', '1,000', ['20'], 10] as $invalid) {
+        $rejected = false;
+        try { $service::paymentFields(['payment_enabled'=>'1', 'payment_fee'=>$invalid]); }
+        catch (\InvalidArgumentException) { $rejected = true; }
+        assertTrue($rejected, 'Reject malformed, out-of-range or ambiguous prices');
+    }
+    foreach (['on', 'true', ['1']] as $invalid) {
+        $rejected = false;
+        try { $service::paymentFields(['payment_enabled'=>$invalid, 'payment_fee'=>'3']); }
+        catch (\InvalidArgumentException) { $rejected = true; }
+        assertTrue($rejected, 'Unexpected payment flags cannot enable checkout');
+    }
+    foreach (['1.00'=>100, '125.5'=>12550, '999999.99'=>99999999] as $price=>$paise) {
+        assertSame($paise, $service::paymentFields(['payment_enabled'=>'1', 'payment_fee'=>$price])['payment_fee_paise'], 'Parse exact paise without rounding');
+    }
+
+    $campaign = ['id'=>'service-a', 'status'=>'published', 'slug'=>'demo'] + $service::paymentFields(['payment_enabled'=>'1', 'payment_fee'=>'1234.05']);
+    $quote = $service::paymentSnapshot($campaign);
+    assertSame(['campaign_id'=>'service-a', 'payment_enabled'=>true, 'payment_fee_paise'=>123405], $quote, 'Snapshot binds immutable identity and price');
+    assertTrue($service::paymentAllowed($quote, ['payment_fee_paise'=>20000, 'slug'=>'renamed'] + $campaign), 'Later price and slug edits do not invalidate a submitted quote');
+    foreach ([null, $off + $campaign, ['status'=>'draft'] + $campaign, ['id'=>'service-b'] + $campaign] as $other) {
+        assertTrue(!$service::paymentAllowed($quote, $other), 'Disable new payments for unavailable, disabled or replaced programmes');
+    }
+    foreach ([[], ['campaign_id'=>'service-a'] + $off, ['payment_enabled'=>'1'] + $quote, ['payment_fee_paise'=>'123405'] + $quote] as $contact) {
+        assertTrue(!$service::paymentAllowed($contact, $campaign), 'Historical, disabled or malformed requests cannot become payable');
+    }
+    $schema = (new SchemaService())->all()['collections'];
+    foreach (['campaign_pages', 'contact_submissions'] as $collection) {
+        assertSame('integer', $schema[$collection]['fields']['payment_fee_paise']['type'], 'Programme prices are stored as integer paise');
+        assertSame('boolean', $schema[$collection]['fields']['payment_enabled']['type'], 'Payment opt-in is strictly boolean');
+    }
+    assertSame('string', $schema['contact_submissions']['fields']['campaign_id']['type'], 'Contact carries the stable programme identity');
+};
+
 $tests['campaign field edits preserve saved keys and reject invalid definitions by row'] = function (): void {
     $service = \App\Services\CampaignPageService::class;
     $definitions = json_decode('[
@@ -2880,6 +2919,7 @@ $tests['signed-in customers can reach therapy status independently of commerce']
     }
 };
 require __DIR__ . '/google-reports.php';
+require __DIR__ . '/cashfree.php';
 $tests['therapy capture confirms only a verified available future session'] = function (): void {
     $now = 1700000000;
     $base = ['id'=>'request','status'=>'approved','fee_paise'=>2500,'revision'=>2,

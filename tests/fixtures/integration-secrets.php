@@ -4,7 +4,11 @@ namespace App\Services {
         public array $rows = ['old'=>['id'=>'old', 'razorpay_key_id'=>'rzp_test_older','razorpay_key_secret'=>'previous-payment',
             'agent_api_key'=>'previous-agent','smtp_password'=>'previous-mail','therapy_webhook_test'=>'previous-webhook']];
         public function read(string $table): array { return array_values($this->rows); }
-        public function upsert(string $table, array $row, string $key): void { $this->rows[$row[$key]] = $row; }
+        public function upsertIfRevision(string $table, array $row, string $revision): array {
+            $old = $this->rows[$row['id']] ?? null;
+            if ($revision !== ($old ? ResourceService::revision($old) : 'absent')) throw new \DomainException();
+            return $this->rows[$row['id']] = $row;
+        }
     }
 }
 namespace {

@@ -10,7 +10,7 @@ const {mkdtemp,rm,readFile,writeFile,rename}=require('node:fs/promises');
 const http=require('node:http'),path=require('node:path'),os=require('node:os');
 const root=path.resolve(__dirname,'..');
 const token='remote-contract-fixture-only';
-const schemaNames=new Set(['settings','users','cms_pages','agent_sessions']);
+const schemaNames=new Set(['secrets','settings','users','cms_pages','agent_sessions']);
 const wireRow=row=>({id:row.id,_data:JSON.stringify(row)});
 function php(code,args=[],env={}){
     return new Promise((resolve,reject)=>{
@@ -35,7 +35,7 @@ test('existing remoteDB client reads and patches canonical collections without a
     try{
         const legacyId='a'.repeat(32),freshId='b'.repeat(32),now=new Date().toISOString().replace(/\.\d+Z$/,'Z');
         const legacy={id:legacyId,schema_version:1,surface:'support',actor_type:'signed_in',customer_email:'legacy@example.test',events:[],created_at:now,updated_at:now};
-        await writeFile(file,JSON.stringify({settings:{app_settings:{id:'app_settings',fixture_keep:'preserved',module_blog:'1'}},users:{fixture:{id:'fixture',role:'customer'}},agent_sessions:{[legacyId]:legacy}}),{mode:0o600});
+        await writeFile(file,JSON.stringify({secrets:{},settings:{app_settings:{id:'app_settings',fixture_keep:'preserved',module_blog:'1'}},users:{fixture:{id:'fixture',role:'customer'}},agent_sessions:{[legacyId]:legacy}}),{mode:0o600});
         server=http.createServer(async(req,res)=>{
             let raw='';
             for await(const chunk of req){raw+=chunk;if(raw.length>262144){res.writeHead(413);res.end();return;}}
@@ -89,7 +89,7 @@ test('existing remoteDB client reads and patches canonical collections without a
                     const patch=body.record,old=state[col][patch?.id];
                     if(!patch||typeof patch.id!=='string')return respond(422,{error:'invalid record'});
                     if(body.expected_revision!==undefined){
-                        const revision=old?await php('echo json_encode(App\\Services\\ResourceService::revision(json_decode($argv[1],true,flags:JSON_THROW_ON_ERROR)));',[JSON.stringify(old)]):null;
+                        const revision=old?await php('echo json_encode(App\\Services\\ResourceService::revision(json_decode($argv[1],true,flags:JSON_THROW_ON_ERROR)));',[JSON.stringify(old)]):(col==='secrets'&&patch.id==='app_secrets'?'absent':null);
                         if(revision!==body.expected_revision)return respond(409,{error:'stale'});
                     }
                     state[col][patch.id]={...old,...patch};await save();return respond(200,{success:true,record:state[col][patch.id]});
@@ -112,6 +112,21 @@ test('existing remoteDB client reads and patches canonical collections without a
             'echo json_encode(compact("after","conflict","users"),JSON_THROW_ON_ERROR);'
         ].join(' '));
         assert.equal(result.after.fixture_keep,'preserved');assert.equal(result.after.module_blog,'0');assert.equal(result.conflict,true);assert.equal(result.users[0].id,'fixture');
+        const credentials=await php([
+            '$db=new App\\Services\\DatabaseService();$service=new App\\Services\\SecretService($db);',
+            '$pair=["cashfree_mode"=>"test","cashfree_revision"=>"new","cashfree_live_app_id"=>"sample_live_id","cashfree_live_secret_key"=>"synthetic_prod_secret"];',
+            '$service->saveCashfree($pair);$first=$service->all();',
+            '$stale=false;try{$service->saveCashfree($pair);}catch(InvalidArgumentException){$stale=true;}',
+            '$duplicate=false;try{$db->upsertIfRevision("secrets",["id"=>"app_secrets"],"absent");}catch(DomainException){$duplicate=true;}',
+            '$service->save(["smtp_password"=>"fixture-mail","cashfree_mode"=>"live","cashfree_protected_v1"=>"invalid"]);',
+            '$service->saveCashfree(["cashfree_mode"=>"test","cashfree_revision"=>$first["cashfree_revision"]]);',
+            '$secrets=$service->all();$csrf="fixture";ob_start();require "views/admin/_cashfree.php";$html=ob_get_clean();',
+            '$retained=$secrets["cashfree_live_secret_key"]==="synthetic_prod_secret"&&$secrets["cashfree_mode"]==="test"&&$secrets["smtp_password"]==="fixture-mail";',
+            '$masked=!str_contains($html,"synthetic_prod_secret")&&!str_contains($html,"sample_live_id")&&str_contains($html,"Check saved live connection");',
+            'echo json_encode(compact("stale","duplicate","retained","masked"));'
+        ].join(' '),[],{...env,BAPX_CASHFREE_FIXTURE_DIR:dir});
+        assert.deepEqual(credentials,{stale:true,duplicate:true,retained:true,masked:true});
+        assert.doesNotMatch(await readFile(file,'utf8'),/synthetic_prod_secret|sample_live_id/);
         const page=await run([
             '$s=new App\\Services\\CmsPageService();$before=$s->ready();$s->initialize();$after=$s->ready();',
             '$s->create("fixture-page","Fixture page");$duplicate=false;try{$s->create("fixture-page","Duplicate");}catch(DomainException){$duplicate=true;}',

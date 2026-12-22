@@ -7,8 +7,9 @@ $configuredCredentials = array_filter($credentialFields, static fn(string $key):
 ?>
 <div class="admin-card" style="border-left:4px solid var(--color-gold); margin-bottom:var(--space-lg);">
     <h2 style="font-size:1rem; margin:0 0 var(--space-sm);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg> API Setup</h2>
-    <p style="margin:0; color:var(--color-text-muted); font-size:0.9rem;">These settings are for the website owner only. Visitors use program, campaign, journal, product, account, and enquiry pages. All site secrets for payments, email, analytics, and AI are stored encrypted in the project secret store and managed here &mdash; they are never kept in <code>.env</code>.</p>
+    <p style="margin:0; color:var(--color-text-muted); font-size:0.9rem;">These settings are for the website owner only. Visitors use program, campaign, journal, account, and enquiry pages. All site secrets for payments, email, analytics, and AI are stored encrypted in the project secret store and managed here &mdash; they are never kept in <code>.env</code>.</p>
 </div>
+<?php require __DIR__ . '/_cashfree.php'; ?>
 <div class="admin-card">
     <form method="post" action="/admin/integrations/save" class="admin-form">
         <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
@@ -21,7 +22,7 @@ $configuredCredentials = array_filter($credentialFields, static fn(string $key):
 
         <h2 style="font-size:1rem; margin:0 0 var(--space-sm);">Razorpay Payments</h2>
         <p style="margin:0 0 var(--space-md); color:var(--color-text-muted); font-size:0.85rem;">
-            Add test and live keys from Razorpay Dashboard, then choose which mode checkout and wallet top-ups should use.
+            Add test and live keys from Razorpay Dashboard, then choose the mode for existing Razorpay session payments.
             <a href="https://razorpay.com/docs/payments/dashboard/account-settings/api-keys/" target="_blank" rel="noopener">Razorpay API key guide</a>
         </p>
         <div class="admin-form__row">
@@ -55,13 +56,13 @@ $configuredCredentials = array_filter($credentialFields, static fn(string $key):
         </details>
         <h2 style="font-size:1rem; margin:var(--space-xl) 0 var(--space-sm);">Stripe Payments</h2>
         <p style="margin:0 0 var(--space-md); color:var(--color-text-muted); font-size:0.85rem;">
-            Optional Stripe payment gateway. Enter your Stripe secret key to enable Stripe as an alternative payment method.
+            Legacy integration credentials. Service checkout does not use Stripe.
             <a href="https://dashboard.stripe.com/apikeys" target="_blank" rel="noopener">Stripe Dashboard</a>
         </p>
         <div class="admin-form__row">
             <label>Stripe Secret Key<input type="password" name="stripe_secret_key" placeholder="<?= isset($configuredCredentials['stripe_secret_key']) ? 'Saved · leave blank to keep' : 'sk_live_xxxx or sk_test_xxxx' ?>" autocomplete="new-password"></label>
         </div>
-        <p style="margin:var(--space-xs) 0 0; color:var(--color-text-muted); font-size:0.8rem;">Stripe is available as an alternative to Razorpay. The secret key is stored encrypted and never kept in <code>.env</code>.</p>
+        <p style="margin:var(--space-xs) 0 0; color:var(--color-text-muted); font-size:0.8rem;">The secret key is stored encrypted and never kept in <code>.env</code>.</p>
 
         <h2 style="font-size:1rem; margin:var(--space-xl) 0 var(--space-sm);">Google Login</h2>
         <p style="margin:0 0 var(--space-md); color:var(--color-text-muted); font-size:0.85rem;">

@@ -1,4 +1,4 @@
-<?php $listFields = $collection === 'campaign_pages' ? ['title','slug','status','form_title'] : $fields; ?>
+<?php $listFields = $collection === 'campaign_pages' ? ['title','slug','status','online_payment','form_title'] : $fields; ?>
 <?php $showFormData = !empty($formDataColumn); ?>
 <div class="admin-card">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--space-sm); margin-bottom:var(--space-lg);">
@@ -10,7 +10,7 @@
         <input type="hidden" name="id" id="resource-id">
         <?php if ($collection === 'campaign_pages'): ?><input type="hidden" name="revision" id="resource-revision"><?php endif; ?>
         <div class="admin-form__row" style="grid-template-columns:repeat(auto-fit, minmax(min(100%, 220px), 1fr));">
-            <?php foreach($fields as $field): if ($collection === 'campaign_pages' && $field === 'form_fields') continue; ?>
+            <?php foreach($fields as $field): if ($collection === 'campaign_pages' && in_array($field, ['form_fields', 'payment_enabled', 'payment_fee_paise'], true)) continue; ?>
                 <label><?= e(ucwords(str_replace('_',' ',$field))) ?>
                     <?php if(in_array($field, ['description','image_urls','summary','body','seo_description','form_intro','form_success'], true)): ?>
                         <textarea name="<?= e($field) ?>" id="field-<?= e($field) ?>" rows="<?= $field === 'body' ? 10 : 3 ?>"></textarea>
@@ -116,7 +116,10 @@
                     <tr>
                         <?php foreach($listFields as $field): ?>
                             <td style="max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
-                                <?php if($field === 'image_urls' && !empty($item[$field])): ?>
+                                <?php if($collection === 'campaign_pages' && $field === 'online_payment'): ?>
+                                    <?php $fee = \App\Services\CampaignPageService::paymentFee($item); ?>
+                                    <?= $fee ? e(\App\Services\ConsultationFeeService::price(['amount_minor' => $fee, 'currency' => 'INR'])) : 'Off' ?>
+                                <?php elseif($field === 'image_urls' && !empty($item[$field])): ?>
                                     <?php $imageCount = is_array($item[$field]) ? count($item[$field]) : count(array_filter(preg_split('/[\r\n,]+/', (string)$item[$field]) ?: [])); ?>
                                     <span class="badge badge--info"><?= e((string)$imageCount) ?> image<?= $imageCount === 1 ? '' : 's' ?></span>
                                 <?php elseif(str_contains($field, '_url') && !empty($item[$field])): ?>

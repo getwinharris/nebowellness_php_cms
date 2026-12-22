@@ -3,10 +3,10 @@
     "source": "App\\Services\\ProjectMapService::scan()",
     "note": "Authoritative inventory of what exists. If it is not here, it does not exist — do not assume, add it first.",
     "summary": {
-        "routes": 116,
+        "routes": 118,
         "controllers": 14,
-        "services": 76,
-        "views": 61,
+        "services": 77,
+        "views": 62,
         "collections": 27
     },
     "routes": [
@@ -126,6 +126,17 @@
             "path": "/account/therapy",
             "name": "account.therapy",
             "controller": "TherapyController@account",
+            "view": "account/therapy",
+            "services": [
+                "TherapySessionService",
+                "AuthService"
+            ]
+        },
+        {
+            "method": "GET",
+            "path": "/account/therapy/{id}/cashfree-return",
+            "name": "account.therapy.cashfree-return",
+            "controller": "TherapyController@cashfreeReturn",
             "view": "account/therapy",
             "services": [
                 "TherapySessionService",
@@ -563,6 +574,7 @@
             "controller": "AdminController@integrations",
             "view": "admin/integrations",
             "services": [
+                "CashfreeSettings",
                 "SettingsService",
                 "PaymentService",
                 "SecretService",
@@ -577,6 +589,7 @@
             "controller": "AdminController@saveIntegrations",
             "view": "admin/integrations",
             "services": [
+                "CashfreeSettings",
                 "SecretService",
                 "AuditLogService",
                 "AuthService"
@@ -1243,6 +1256,17 @@
         },
         {
             "method": "POST",
+            "path": "/payment/therapy/cashfree/webhook/{mode}",
+            "name": "therapy.cashfree.webhook",
+            "controller": "TherapyController@cashfreeWebhook",
+            "view": "account/therapy",
+            "services": [
+                "TherapySessionService",
+                "SecretService"
+            ]
+        },
+        {
+            "method": "POST",
             "path": "/payment/therapy/webhook/{mode}",
             "name": "therapy.webhook",
             "controller": "TherapyController@webhook",
@@ -1444,6 +1468,7 @@
         "BrandAssetService",
         "CampaignPageService",
         "CartService",
+        "CashfreeSettings",
         "CategoryService",
         "ClinicContactService",
         "ClinicKnowledgeService",
@@ -1508,6 +1533,7 @@
         "account/therapy",
         "account/therapy-checkout",
         "admin/_campaign-fields",
+        "admin/_cashfree",
         "admin/agent",
         "admin/agent-sessions",
         "admin/appearance",
@@ -1592,6 +1618,7 @@
         "wallet_transactions"
     ],
     "integrations": [
+        "CashfreeClient",
         "GoogleOAuthClient",
         "GoogleSiteKitClient",
         "MetaPixelClient",

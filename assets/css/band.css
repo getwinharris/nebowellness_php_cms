@@ -7178,3 +7178,17 @@ main:has(> :is(.campaign-index, .campaign-page)) { padding-block-start: 0; paddi
 .be-media__item{padding:0;border:2px solid transparent;border-radius:6px;background:none;cursor:pointer;overflow:hidden}
 .be-media__item img{width:100%;height:78px;object-fit:cover;display:block}
 .be-media__item:hover{border-color:var(--color-gold)}
+
+/* Owner payment credentials and sandbox checks */
+#cashfree { scroll-margin-top: 6rem; margin-block-end: var(--space-lg); }
+#cashfree p { color: var(--color-text-muted); font-size: .9rem; line-height: 1.55; overflow-wrap: anywhere; }
+#cashfree .cashfree-pair { min-width: 0; margin: 0 0 var(--space-md); padding: var(--space-md); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+#cashfree legend { font-weight: 600; padding-inline: .4rem; }
+#cashfree .admin-form__row > * { min-width: 0; }
+#cashfree .cashfree-confirm { display: flex; gap: .6rem; align-items: center; margin-block: var(--space-md); }
+#cashfree .cashfree-confirm input { width: 1.1rem; height: 1.1rem; flex-shrink: 0; }
+#cashfree .cashfree-check { display: inline-block; margin: var(--space-md) .5rem 0 0; }
+#cashfree .btn { max-width: 100%; white-space: normal; }
+@media (max-width: 740px) {
+    #cashfree .admin-form__row { display: grid; grid-template-columns: minmax(0, 1fr); }
+}

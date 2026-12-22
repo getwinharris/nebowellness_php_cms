@@ -1,4 +1,19 @@
 <?php use App\Services\CampaignPageService; ?>
+<fieldset class="campaign-field-controls">
+    <legend>Online payment</legend>
+    <label class="campaign-field-check">
+        <input type="checkbox" name="payment_enabled" id="campaign-payment-enabled" value="1" aria-describedby="campaign-payment-help">
+        Enable payment after approval
+    </label>
+    <small id="campaign-payment-help">Signed-in customers can pay once you approve their request and propose a time. Each new enquiry keeps the price shown when it was sent. Turning this off stops new checkouts.</small>
+    <div id="campaign-payment-price" hidden>
+        <label>Programme price (INR)
+            <input type="text" name="payment_fee" id="campaign-payment-fee" inputmode="decimal" maxlength="9" pattern="[1-9][0-9]{0,5}([.][0-9]{1,2})?" aria-describedby="campaign-payment-range" disabled>
+        </label>
+        <small id="campaign-payment-range">Enter ₹1 to ₹999,999.99 without commas. Use up to two decimal places.</small>
+    </div>
+</fieldset>
+<script src="/assets/campaign-payments.js?v=<?= filemtime(app_path('assets/campaign-payments.js')) ?>" defer></script>
 <section class="campaign-editor" aria-labelledby="campaign-fields-heading">
     <h3 id="campaign-fields-heading">Custom enquiry fields</h3>
     <p>Name and email are always required. Use the phone and message settings above to change those fields.</p>
@@ -10,6 +25,7 @@
         <summary>Preview enquiry form</summary>
         <fieldset disabled class="campaign-preview-fields">
             <legend>Visitor view</legend>
+            <p id="campaign-payment-preview" hidden></p>
             <div id="campaign-preview-controls" class="campaign-preview-fields"></div>
         </fieldset>
     </details>
@@ -264,7 +280,6 @@ const campaignFields = (() => {
         error.hidden = false;
         error.focus();
     });
-    document.addEventListener('DOMContentLoaded', () => { saveButton().disabled = false; });
     load([]);
     return {load};
 })();

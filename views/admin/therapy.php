@@ -11,6 +11,7 @@
     <?php if (!$requests): ?><p>No therapy requests yet.</p><?php endif; ?>
     <?php foreach ($requests as $r):
         $status = $r['status']; $paid = $r['payment_status'] === 'paid';
+        $fee = TherapySessionService::triageFee($r, $r['eligible_fee'] ?? 0);
         $date = static fn(int $timestamp): string => (new DateTimeImmutable('@'.$timestamp))->setTimezone(new DateTimeZone($timezone))->format('Y-m-d\TH:i');
     ?>
     <details id="request-<?= e($r['id']) ?>" class="therapy-request" data-therapy-status="<?= e($status) ?>" data-paid="<?= $paid ? 'true' : 'false' ?>">
@@ -20,6 +21,9 @@
             <input type="hidden" name="revision" value="<?= (int)$r['revision'] ?>">
             <p>Payment · <?= e($paid && $status === 'approved' ? 'Received, choose an available time to confirm' : ucfirst($r['payment_status'])) ?>
                 <?php if (empty($r['user_id'])): ?> · Guest enquiry. Contact this customer directly.<?php endif; ?></p>
+            <?php if ($status === 'approved' && $r['payment_status'] === 'offered' && ($r['eligible_fee'] ?? 0) !== $fee): ?>
+                <p>Online checkout is unavailable. The original fee still applies. Contact the customer before changing the arrangement.</p>
+            <?php endif; ?>
             <?php if ($status === 'approved' && in_array($r['payment_status'], ['ordering','pending'], true) && $r['starts_at'] <= time()): ?>
                 <p>The proposed start has passed. Agree a new time with the customer and update this request. The same fee and payment order apply.</p>
             <?php endif; ?>
@@ -41,9 +45,9 @@
             <div class="admin-form__row">
                 <label>Proposed start (<?= e($timezone) ?>)<input type="datetime-local" name="start" value="<?= isset($r['starts_at']) ? e($date($r['starts_at'])) : '' ?>"></label>
                 <label>Duration in minutes<input type="number" name="duration" min="1" max="1440" value="<?= isset($r['starts_at']) ? (int)(($r['ends_at']-$r['starts_at'])/60) : '' ?>"></label>
-                <label>Session fee in INR<input type="number" name="fee" min="0" max="999999.99" step=".01" value="<?= e(number_format(($r['fee_paise'] ?? 0)/100,2,'.','')) ?>"></label>
+                <label>Session fee in INR<input type="number" name="fee" readonly min="0" max="999999.99" step=".01" value="<?= e(number_format($fee/100,2,'.','')) ?>"></label>
             </div>
-            <label>What the fee covers<input name="fee_description" maxlength="180" value="<?= e($r['fee_description'] ?? '') ?>"></label>
+            <label>What the fee covers<input name="fee_description" maxlength="180" value="<?= e($r['fee_description'] ?? (!empty($r['eligible_fee']) ? 'Programme session' : '')) ?>"></label>
             <?php if (!empty($r['notes'])): ?><ul><?php foreach ($r['notes'] as $note): ?><li><time datetime="<?= e($note['at']) ?>"><?= e((new DateTimeImmutable($note['at']))->setTimezone(new DateTimeZone($timezone))->format('d M Y, g:i a')) ?></time> · <?= e($note['text']) ?></li><?php endforeach; ?></ul><?php endif; ?>
             <label>Add a private follow-up note<textarea name="note" rows="2" maxlength="1000"></textarea></label>
             <button type="submit" class="btn btn-primary">Save request</button>

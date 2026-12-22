@@ -41,6 +41,39 @@ final class CampaignPageService {
         };
     }
 
+    /** Admin amounts arrive in rupees. Only integer paise enter the stored configuration. */
+    public static function paymentFields(array $input): array {
+        $enabled = $input['payment_enabled'] ?? '0';
+        if (!in_array($enabled, ['0', '1'], true)) throw new \InvalidArgumentException('Choose whether to enable online payment.');
+        if ($enabled === '0') return ['payment_enabled' => false, 'payment_fee_paise' => 0];
+        $fee = ConsultationFeeService::minorUnits($input['payment_fee'] ?? null);
+        if ($fee < 100 || $fee > 99999999) throw new \InvalidArgumentException('Enter a programme price between ₹1 and ₹999,999.99.');
+        return ['payment_enabled' => true, 'payment_fee_paise' => $fee];
+    }
+
+    /** Missing, legacy and malformed records remain enquiry-only. */
+    public static function paymentFee(array $record): int {
+        $fee = $record['payment_fee_paise'] ?? null;
+        return ($record['payment_enabled'] ?? false) === true && is_int($fee) && $fee >= 100 && $fee <= 99999999 ? $fee : 0;
+    }
+
+    public static function paymentSnapshot(array $campaign): array {
+        $fee = self::paymentFee($campaign);
+        return [
+            'campaign_id' => (string)($campaign['id'] ?? ''),
+            'payment_enabled' => $fee > 0,
+            'payment_fee_paise' => $fee,
+        ];
+    }
+
+    /** An existing request keeps its quoted price. Reusing a slug never transfers permission. */
+    public static function paymentAllowed(array $contact, ?array $campaign): bool {
+        return ($campaign['status'] ?? '') === 'published'
+            && is_string($contact['campaign_id'] ?? null) && $contact['campaign_id'] !== ''
+            && $contact['campaign_id'] === ($campaign['id'] ?? null)
+            && self::paymentFee($contact) > 0 && self::paymentFee($campaign) > 0;
+    }
+
     /** Home placement is opt-in; unrelated campaigns never become programmes. */
     public static function programFields(array $input): array {
         $enabled = in_array($input['homepage_program'] ?? false, [true, 1, '1', 'on'], true);

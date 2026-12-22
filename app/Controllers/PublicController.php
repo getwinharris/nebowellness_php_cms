@@ -108,6 +108,12 @@ final class PublicController extends BaseController {
             $_SESSION['campaign_form'] = ['slug'=>$slug, 'success'=>true];
             $this->redirect('/campaigns/' . rawurlencode($slug) . '#campaign-enquiry');
         }
+        $quote = CampaignPageService::paymentSnapshot($page);
+        if ($_SESSION['campaign_tokens'][$slug][$token] !== $quote) {
+            unset($_SESSION['campaign_tokens'][$slug][$token]);
+            $this->flash('The programme or price has changed. Review the updated details before sending your enquiry.', 'error');
+            $this->redirect('/campaigns/' . rawurlencode($slug) . '#campaign-enquiry');
+        }
         $this->checkRateLimit('campaign-enquiry', 3, 120);
         if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 40000) {
             $this->flash('The enquiry is too long. Please shorten it.', 'error');
@@ -178,6 +184,7 @@ final class PublicController extends BaseController {
             $_SESSION['campaign_form'] = ['slug'=>$slug, 'errors'=>$errors, 'values'=>$submission];
             $this->redirect('/campaigns/' . rawurlencode($slug) . '#campaign-enquiry');
         }
+        $submission += $quote;
         $submission['campaign_slug'] = $slug;
         // Ownership comes from the authenticated account, never the editable contact email.
         if (($_SESSION['user']['role'] ?? '') === 'customer') {

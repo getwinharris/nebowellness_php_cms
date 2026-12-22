@@ -7,7 +7,7 @@ final class ProjectMapService {
 
     public const SHARED_CONTROLLERS = ['BaseController'];
     public const SHARED_SERVICES = ['SeoService', 'SmtpMailer', 'ImageOptimizerService', 'DocsMapService', 'RateLimiter', 'KnowledgeGraphService'];
-    public const SHARED_VIEWS = ['account/_nav', 'admin/_campaign-fields', 'layouts/admin', 'layouts/app', 'partials/care-icon', 'partials/home-figures', 'partials/therapy-products', 'partials/cms-page-document', 'partials/cms-dynamic-section', 'public/404', 'admin/environment'];
+    public const SHARED_VIEWS = ['account/_nav', 'admin/_campaign-fields', 'admin/_cashfree', 'layouts/admin', 'layouts/app', 'partials/care-icon', 'partials/home-figures', 'partials/therapy-products', 'partials/cms-page-document', 'partials/cms-dynamic-section', 'public/404', 'admin/environment'];
     public const KNOWN_UNWIRED_COLLECTIONS = ['wallet_transactions'];
 
     public static function registry(): array {
@@ -63,6 +63,8 @@ final class ProjectMapService {
             ['method'=>'POST','path'=>'/account/therapy/{id}/pay','name'=>'account.therapy.pay','page'=>'account/therapy-checkout','controller'=>'TherapyController@checkout','services'=>['TherapySessionService','SecretService','AuthService']],
             ['method'=>'POST','path'=>'/account/therapy/{id}/verify','name'=>'account.therapy.verify','page'=>'account/therapy','controller'=>'TherapyController@verify','services'=>['TherapySessionService','PaymentService','AuthService']],
             ['method'=>'POST','path'=>'/payment/therapy/webhook/{mode}','name'=>'therapy.webhook','page'=>'account/therapy','controller'=>'TherapyController@webhook','services'=>['TherapySessionService','SecretService']],
+            ['method'=>'POST','path'=>'/payment/therapy/cashfree/webhook/{mode}','name'=>'therapy.cashfree.webhook','page'=>'account/therapy','controller'=>'TherapyController@cashfreeWebhook','services'=>['TherapySessionService','SecretService']],
+            ['method'=>'GET','path'=>'/account/therapy/{id}/cashfree-return','name'=>'account.therapy.cashfree-return','page'=>'account/therapy','controller'=>'TherapyController@cashfreeReturn','services'=>['TherapySessionService','AuthService']],
             ['method'=>'GET','path'=>'/admin/therapy','name'=>'admin.therapy','page'=>'admin/therapy','controller'=>'TherapyController@inbox','services'=>['TherapySessionService','ConsultantService','AuthService']],
             ['method'=>'POST','path'=>'/admin/therapy/{id}','name'=>'admin.therapy.triage','page'=>'admin/therapy','controller'=>'TherapyController@triage','services'=>['TherapySessionService','ConsultantService','AuditLogService','AuthService']],
             ['method'=>'GET','path'=>'/account/orders','name'=>'account.orders.legacy','page'=>'account/orders','controller'=>'AccountController@legacyOrders','services'=>['AuthService']],
@@ -81,7 +83,7 @@ final class ProjectMapService {
             ['method'=>'GET','path'=>'/admin/pagespeed','name'=>'admin.pagespeed','page'=>'admin/pagespeed','controller'=>'AdminController@pageSpeed','services'=>['SecretService']],
             ['method'=>'POST','path'=>'/admin/pagespeed/run','name'=>'admin.pagespeed.run','page'=>'admin/pagespeed','controller'=>'AdminController@runPageSpeed','services'=>['SecretService','AuditLogService']],
             ['method'=>'GET','path'=>'/admin/search-performance','name'=>'admin.search-performance','page'=>'admin/search-performance','controller'=>'AdminController@searchPerformance','services'=>['SecretService']],
-            ['method'=>'GET','path'=>'/admin/integrations','name'=>'admin.integrations','page'=>'admin/integrations','controller'=>'AdminController@integrations','services'=>['SettingsService','PaymentService','SecretService','GoogleCustomerAuthService']],
+            ['method'=>'GET','path'=>'/admin/integrations','name'=>'admin.integrations','page'=>'admin/integrations','controller'=>'AdminController@integrations','services'=>['CashfreeSettings','SettingsService','PaymentService','SecretService','GoogleCustomerAuthService']],
             ['method'=>'GET','path'=>'/admin/agent','name'=>'admin.agent','page'=>'admin/agent','controller'=>'AdminController@agent','services'=>['AgentConversation','SecretService','AgentAttachmentService','AuditLogService','DatabaseService']],
             ['method'=>'POST','path'=>'/admin/agent/ask','name'=>'admin.agent.ask','page'=>'admin/agent','controller'=>'AdminController@agentAsk','services'=>['AgentSessionService','PrivateAgentJournalStore','ConsultationFeeService','ClinicKnowledgeService','AgentConversation','SecretService','AgentContextService','AuditLogService','AgentAttachmentService','AgentDraftService','AgentToolRegistry','NativeAbilityRegistry','SiteProfileService','A2uiCatalogService','AbilitySchema','OwnerAbilityService','AgentRunTrace','AiReplyCleaner','AiClient','AiModelRouter']],
             ['method'=>'GET','path'=>'/admin/contact-submissions','name'=>'admin.contact-submissions','page'=>'admin/resource','controller'=>'AdminController@contactSubmissions','services'=>['ContactService']],
@@ -110,7 +112,7 @@ final class ProjectMapService {
             ['method'=>'POST','path'=>'/admin/campaign_pages/delete','name'=>'admin.campaigns.delete','page'=>'admin/resource','controller'=>'AdminController@deleteCampaign','services'=>['ResourceService','AuditLogService']],
             ['method'=>'POST','path'=>'/admin/integrations/test-email','name'=>'admin.integrations.test-email','page'=>'admin/integrations','controller'=>'AdminController@testEmail','services'=>['SecretService','SmtpMailer','AuditLogService']],
             ['method'=>'POST','path'=>'/admin/integrations/test-ai','name'=>'admin.integrations.test-ai','page'=>'admin/integrations','controller'=>'AdminController@testAi','services'=>['SecretService','AiClient','ProviderProbeTools','AuditLogService']],
-            ['method'=>'POST','path'=>'/admin/integrations/save','name'=>'admin.integrations.save','page'=>'admin/integrations','controller'=>'AdminController@saveIntegrations','services'=>['SecretService','AuditLogService']],
+            ['method'=>'POST','path'=>'/admin/integrations/save','name'=>'admin.integrations.save','page'=>'admin/integrations','controller'=>'AdminController@saveIntegrations','services'=>['CashfreeSettings','SecretService','AuditLogService']],
             ['method'=>'POST','path'=>'/consultation/initiate','name'=>'consultation.initiate','page'=>'public/contact','controller'=>'ConsultationController@initiate','services'=>['AuthService']],
             ['method'=>'GET','path'=>'/support','name'=>'support.page','page'=>'public/support','controller'=>'SupportController@page','services'=>['SeoService']],
             ['method'=>'POST','path'=>'/support/ask','name'=>'support.ask','page'=>'public/support','controller'=>'SupportController@ask','services'=>['AgentSessionService','PrivateAgentJournalStore','ConsultationFeeService','ClinicKnowledgeService','ClinicContactService','AgentConversation','SupportBotService','AgentToolRegistry','NativeAbilityRegistry','SiteProfileService','A2uiCatalogService','AbilitySchema','AgentContextService','SupportTicketService','AuditLogService','AgentRunTrace','AiClient','AiModelRouter','AiReplyCleaner']],
@@ -435,6 +437,7 @@ final class ProjectMapService {
                 $lines[] = '  ' . self::controllerId($controllerClass) . ' -. renders .-> ' . self::viewId((string)$route['page']);
             }
         }
+        $lines[] = '  ' . self::viewId('admin/integrations') . ' -. includes .-> ' . self::viewId('admin/_cashfree');
         $lines[] = '  ' . self::viewId('admin/resource') . ' -. includes .-> ' . self::viewId('admin/_campaign-fields');
 
         $routeByGetPath = [];
@@ -476,6 +479,9 @@ final class ProjectMapService {
                 $lines[] = '  ' . self::serviceId('PaymentService') . ' --> ' . self::integrationId('StripeClient');
             }
         }
+        $lines[] = '  ' . self::controllerId('AdminController') . ' --> ' . self::integrationId('CashfreeClient');
+        $lines[] = '  ' . self::controllerId('TherapyController') . ' --> ' . self::integrationId('CashfreeClient');
+        $lines[] = '  ' . self::controllerId('TherapyController') . ' --> ' . self::integrationId('RazorpayClient');
         $lines[] = '  ' . self::controllerId('AdminController') . ' --> ' . self::integrationId('GoogleSiteKitClient');
         $lines[] = '  ' . self::controllerId('AdminController') . ' --> ' . self::integrationId('PageSpeedClient');
         if (in_array('generate-project-map', $scan['tools'], true)) {
@@ -598,6 +604,7 @@ final class ProjectMapService {
         $overrides = [
             'AgentContextService' => ['users', 'orders', 'appointments', 'support_tickets'],
             'CustomerCrmService' => ['users','contact_submissions','support_tickets','therapy_sessions','orders'],
+            'TherapySessionService'=>['therapy_sessions','contact_submissions','campaign_pages'],
             'ClinicKnowledgeService'=>['consultants','campaign_pages','settings'],
             'ConsultationFeeService'=>['settings'],
             'OwnerAbilityService'=>['users','consultants','appointments','support_tickets','orders','products','campaign_pages','contact_submissions'],

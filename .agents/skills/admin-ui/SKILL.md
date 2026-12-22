@@ -66,6 +66,12 @@ Update when an admin route, sidebar group, or CRUD form contract changes. The si
 
 - CRM uses owner-only routes, no-store responses, revision guards, private notes separate from customer-visible replies, and bounded customer context. Test ownership and JSON download authorization. Follow [the native harness contract](../../../docs/agent-harness.md); no fake inference.
 
+- Check programme payment on /admin/campaigns with keyboard and touch. Verify
+  the unchecked default, required INR price from ₹1 to ₹999,999.99, decimal
+  validation, preview, save, reload, Clear and disable. On the public page,
+  check guest and customer guidance, changed-price rejection, and the stored
+  request's original programme ID and integer paise. Only an approved customer
+  request with payment enabled at submission and checkout can start a new order.
 - Consultation fee cards use revision-guarded canonical settings, integer minor units and explicit draft/published visibility. Keep published display fees separate from therapy payment offers. Test draft visibility, save/reload, stale edit and the shared tool.
 
 - Blog AI proposals must come from actual completed provider inference. Show a separate review state, apply only to the unchanged editor snapshot, and never save automatically. Preserve links, images and alt text during enhancement; retain original text on errors, cancellation, stale edits or invalid suggestions. Use the route fixture and local browser acceptance in tests/browser/blog-editorial.cjs. Do not report isolated fixtures as production owner verification.
@@ -129,3 +135,11 @@ Update when an admin route, sidebar group, or CRUD form contract changes. The si
   links but cannot submit IDs. Changing selection clears confirmation.
   Deleting an eligible upload moves it to the archive. Verify restoration
   and that existing image URLs still work.
+
+- In Cashfree settings use a separate form and hidden action for each save
+  or probe. The shared submit guard disables submit buttons before form data
+  is collected. Confirm in Chromium that only the intended action runs,
+  blank pairs retain their values, a stale tab fails and no saved pair
+  appears in HTML. Use synthetic credentials and an isolated private key for
+  fixtures. Exercise both payment states in Campaigns, an invalid price,
+  a reloaded price, and a disabled offer with a previously approved fee.

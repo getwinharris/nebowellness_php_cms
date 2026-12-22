@@ -7,11 +7,11 @@ flowchart LR
   classDef arch fill:#f1f5f9,stroke:#475569,color:#1e293b
   classDef nav fill:#fff7ed,stroke:#c2410c,color:#7c2d12
 
-  subgraph ARCH["Architecture Overview — 116 routes, 14 controllers, 76 services, 61 views, 0 data files, 22 tools"]
-    arch_routes["> Routes: 116 (Public + Auth + Payment + Admin + Support)"]:::arch
+  subgraph ARCH["Architecture Overview — 118 routes, 14 controllers, 77 services, 62 views, 0 data files, 22 tools"]
+    arch_routes["> Routes: 118 (Public + Auth + Payment + Admin + Support)"]:::arch
     arch_ctrl["> Controllers: 14"]:::arch
-    arch_svc["> Services: 76"]:::arch
-    arch_views["> Views: 61"]:::arch
+    arch_svc["> Services: 77"]:::arch
+    arch_views["> Views: 62"]:::arch
     arch_data["> Collections: 27 schema | 0 files"]:::arch
     arch_tools["> Tools: 22"]:::arch
     arch_gaps["> Gaps: 22"]:::arch
@@ -57,6 +57,7 @@ flowchart LR
     route_get_account_therapy["GET /account/therapy"]:::route
     route_post_account_therapy_id_pay["POST /account/therapy/{id}/pay"]:::route
     route_post_account_therapy_id_verify["POST /account/therapy/{id}/verify"]:::route
+    route_get_account_therapy_id_cashfree_return["GET /account/therapy/{id}/cashfree-return"]:::route
     route_get_account_orders["GET /account/orders — Legacy account orders redirect"]:::route
     route_get_account_orders_orderid_invoice["GET /account/orders/{orderId}/invoice"]:::route
     route_get_account_orders_orderid["GET /account/orders/{orderId}"]:::route
@@ -87,6 +88,7 @@ flowchart LR
 
   subgraph ROUTES_PAYMENT["PAYMENT Routes"]
     route_post_payment_therapy_webhook_mode["POST /payment/therapy/webhook/{mode}"]:::route
+    route_post_payment_therapy_cashfree_webhook_mode["POST /payment/therapy/cashfree/webhook/{mode}"]:::route
   end
 
   subgraph ROUTES_SUPPORT["SUPPORT Routes"]
@@ -198,6 +200,7 @@ flowchart LR
     service_brandassetservice["BrandAssetService"]:::code
     service_campaignpageservice["CampaignPageService"]:::code
     service_cartservice["CartService"]:::code
+    service_cashfreesettings["CashfreeSettings"]:::code
     service_categoryservice["CategoryService"]:::code
     service_cliniccontactservice["ClinicContactService"]:::code
     service_clinicknowledgeservice["ClinicKnowledgeService"]:::code
@@ -263,6 +266,7 @@ flowchart LR
     view_account_therapy["account/therapy"]:::code
     view_account_therapy_checkout["account/therapy-checkout"]:::code
     view_admin_campaign_fields["admin/_campaign-fields"]:::code
+    view_admin_cashfree["admin/_cashfree"]:::code
     view_admin_agent["admin/agent"]:::code
     view_admin_agent_sessions["admin/agent-sessions"]:::code
     view_admin_appearance["admin/appearance"]:::code
@@ -319,6 +323,7 @@ flowchart LR
   end
 
   subgraph INTEGRATIONS["Integrations"]
+    integration_cashfreeclient["CashfreeClient"]:::code
     integration_googleoauthclient["GoogleOAuthClient"]:::code
     integration_googlesitekitclient["GoogleSiteKitClient"]:::code
     integration_metapixelclient["MetaPixelClient"]:::code
@@ -627,6 +632,14 @@ flowchart LR
   controller_therapycontroller --> service_therapysessionservice
   controller_therapycontroller --> service_secretservice
   controller_therapycontroller -. renders .-> view_account_therapy
+  route_post_payment_therapy_cashfree_webhook_mode --> controller_therapycontroller
+  controller_therapycontroller --> service_therapysessionservice
+  controller_therapycontroller --> service_secretservice
+  controller_therapycontroller -. renders .-> view_account_therapy
+  route_get_account_therapy_id_cashfree_return --> controller_therapycontroller
+  controller_therapycontroller --> service_therapysessionservice
+  controller_therapycontroller --> service_authservice
+  controller_therapycontroller -. renders .-> view_account_therapy
   route_get_admin_therapy --> controller_therapycontroller
   controller_therapycontroller --> service_therapysessionservice
   controller_therapycontroller --> service_consultantservice
@@ -713,6 +726,7 @@ flowchart LR
   controller_admincontroller --> service_authservice
   controller_admincontroller -. renders .-> view_admin_search_performance
   route_get_admin_integrations --> controller_admincontroller
+  controller_admincontroller --> service_cashfreesettings
   controller_admincontroller --> service_settingsservice
   controller_admincontroller --> service_paymentservice
   controller_admincontroller --> service_secretservice
@@ -897,6 +911,7 @@ flowchart LR
   controller_admincontroller --> service_authservice
   controller_admincontroller -. renders .-> view_admin_integrations
   route_post_admin_integrations_save --> controller_admincontroller
+  controller_admincontroller --> service_cashfreesettings
   controller_admincontroller --> service_secretservice
   controller_admincontroller --> service_auditlogservice
   controller_admincontroller --> service_authservice
@@ -1003,6 +1018,7 @@ flowchart LR
   controller_admincontroller --> service_secretservice
   controller_admincontroller --> service_authservice
   controller_admincontroller -. renders .-> view_admin_blog
+  view_admin_integrations -. includes .-> view_admin_cashfree
   view_admin_resource -. includes .-> view_admin_campaign_fields
   nav_contact --> route_get_contact
   nav_account_dashboard --> route_get_account_dashboard
@@ -1068,6 +1084,8 @@ flowchart LR
   service_settingsservice --> collection_settings
   service_supportticketservice --> collection_support_tickets
   service_therapysessionservice --> collection_therapy_sessions
+  service_therapysessionservice --> collection_campaign_pages
+  service_therapysessionservice --> collection_contact_submissions
   service_resourceservice --> collection_products
   service_resourceservice --> collection_orders
   service_resourceservice --> collection_appointments
@@ -1102,6 +1120,11 @@ flowchart LR
   controller_authcontroller --> integration_googleoauthclient
   service_paymentservice --> integration_razorpayclient
   service_paymentservice --> integration_stripeclient
+  service_paymentservice --> integration_razorpayclient
+  service_paymentservice --> integration_stripeclient
+  controller_admincontroller --> integration_cashfreeclient
+  controller_therapycontroller --> integration_cashfreeclient
+  controller_therapycontroller --> integration_razorpayclient
   controller_admincontroller --> integration_googlesitekitclient
   controller_admincontroller --> integration_pagespeedclient
   tool_generate_project_map --> systematic_map["docs/systematic-map.mmd"]:::data
