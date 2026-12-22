@@ -50,6 +50,12 @@ admin-editable values.
 `update` regenerates the REA progress report, committed maps and indexes; `ci` checks drift. Never hand-edit
 generated maps or `.agents/index.yaml`.
 
+The tracked index uses the lowercase route `/remotedb`. Keep host configuration
+out of generated discovery guidance. When changing the generator, compare its
+output under two synthetic `APP_URL` and `BAPX_REMOTE_DB_URL` pairs. Run
+`./bapXcms update` followed by `./bapXcms ci` in a configured checkout and
+a clean export. Both must keep the index byte-identical.
+
 The two developer artifacts are written only to `.agents/map.mmd` and
 `.agents/index.yaml` by default. The direct PHP generators accept an explicit
 alternate output for verification. The CLI's map/index/update/CI commands use

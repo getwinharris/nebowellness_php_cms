@@ -45,13 +45,13 @@ final class KnowledgeGraphService {
         $edges = array_values($this->edges);
         usort($edges, fn(array $a, array $b): int => [$a['from'], $a['relation'], $a['to']] <=> [$b['from'], $b['relation'], $b['to']]);
 
-        $appUrl = rtrim((string)((require $this->root . '/config/database.php')['app_url'] ?? ''), '/');
+        // Track the route contract only. Each installation resolves its own endpoint.
         $index = [
             'format' => 'bapx-project-knowledge-index',
             'version' => '1.0',
             'generated_by' => 'cli/generate-okf-bundle.php',
             'authoritative_sources' => [
-                'runtime_data' => $appUrl . '/remotedb',
+                'runtime_data' => '/remotedb',
                 'schema' => 'storage/schema/collections.php',
                 'blogs' => 'content/blog/posts/*.md',
                 'images' => 'assets/images/**/*',
@@ -61,7 +61,7 @@ final class KnowledgeGraphService {
             ],
             'rules' => [
                 'Concepts are original project resources; this index never copies blog bodies or runtime records.',
-                'Products, categories, consultants, campaigns and other editable records are queried from remotedb.',
+                'Resolve editable services, practitioners and campaigns through the configured remoteDB endpoint.',
                 'Blog Markdown and image binaries remain local files.',
                 'Read discovery first; query only the relevant section or resource. Do not load this entire index into agent context.',
                 'Use at least three evidence hops: entry instructions, exact index match, original source; continue through each affected route, controller, service, schema, view and browser state needed to verify a change.',
@@ -69,7 +69,7 @@ final class KnowledgeGraphService {
             'discovery' => [
                 ['question' => 'Does a route, controller, service, view or collection exist?', 'use' => 'docs/project-index.json'],
                 ['question' => 'How are routes, controllers, services and collections connected?', 'use' => '.agents/map.mmd'],
-                ['question' => 'What is the live product, category, consultant, campaign or admin-editable value?', 'use' => $appUrl . '/remotedb'],
+                ['question' => 'Where are the current service, practitioner, campaign and other editable records?', 'use' => '/remotedb'],
                 ['question' => 'Where is a blog article and what frontmatter does it declare?', 'use' => 'concepts filtered by type=blog, then read its resource'],
                 ['question' => 'Where is an image and which source files reference it?', 'use' => 'concepts filtered by type=image; query by filename or resource'],
                 ['question' => 'What repository instructions or skill apply?', 'use' => 'AGENTS.md, then .agents/skills; use .agents/REA/skills for source-derived engineering'],
@@ -82,7 +82,7 @@ final class KnowledgeGraphService {
                 'rg -n -B4 -A14 \'id: "<concept-id>"\' .agents/index.yaml',
                 'rg -n -A10 \'id: "blog:gut-friendly-meals"\' .agents/index.yaml',
                 'rg -n -B4 -A12 \'filename: "<name>"\' .agents/index.yaml',
-                'rg -n -B4 -A14 \'path: "/shop"\' .agents/index.yaml',
+                'rg -n -B4 -A14 \'path: "/campaigns"\' .agents/index.yaml',
                 'rg -n -B4 -A12 \'type: "skill"\' .agents/index.yaml',
                 'rg -n \'<term>\' docs/project-index.json .agents/map.mmd .agents/index.yaml',
             ],

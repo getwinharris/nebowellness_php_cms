@@ -181,7 +181,10 @@ and the [release guide](docs/releases.md) and [changelog](docs/changelog.md) for
 - `storage/schema/collections.php` is the canonical database schema.
 - `MediaService` stores new upload metadata in MySQL `media_files`; bundled media and legacy YAML are protected compatibility inputs.
 - Generated maps and indexes point to originals; they are navigation artifacts, not
-  alternate sources of truth.
+  alternate sources of truth. The knowledge index records the path `/remotedb`.
+  The application resolves its own endpoint from the installation configuration.
+  Running `./bapXcms update` on a configured host must produce the same tracked
+  index as a clean import of the same source.
 - GitHub issues are the sole backlog; AGENTS.md and Design.md hold durable
   engineering and product rules. Do not maintain separate local task or
   objective ledgers. The private generated developer map and knowledge index
