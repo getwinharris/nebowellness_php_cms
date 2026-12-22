@@ -66,9 +66,10 @@ final class ConsultationFeeService {
     public static function amountInput(int $minor): string {
         return intdiv($minor,100).'.'.str_pad((string)($minor%100),2,'0',STR_PAD_LEFT);
     }
-    public static function price(array $row): string {
+    public static function price(array $row, bool $currencyCode=false): string {
         $minor=(int)$row['amount_minor'];
-        return self::CURRENCIES[$row['currency']].number_format(intdiv($minor,100)).($minor%100?'.'.str_pad((string)($minor%100),2,'0',STR_PAD_LEFT):'');
+        $prefix=$currencyCode ? $row['currency'].' ' : self::CURRENCIES[$row['currency']];
+        return $prefix.number_format(intdiv($minor,100)).($minor%100?'.'.str_pad((string)($minor%100),2,'0',STR_PAD_LEFT):'');
     }
     public static function duration(array $row): string {
         return $row['min_minutes'].($row['min_minutes']===$row['max_minutes']?'':'–'.$row['max_minutes']).' minutes';

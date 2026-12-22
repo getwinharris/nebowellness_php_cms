@@ -12,12 +12,13 @@ final class CmsSectionRegistry {
         'image_text'=>['label'=>'Image and text','fields'=>['heading'=>'Heading','body'=>'Markdown content','image_url'=>'Image path','image_alt'=>'Image description']],
         'faq'=>['label'=>'FAQ','fields'=>['heading'=>'Question','body'=>'Answer (Markdown)']],
         'cta'=>['label'=>'Call to action','fields'=>['heading'=>'Heading','body'=>'Supporting text','link_label'=>'Button label','link_url'=>'Destination']],
+        'enquiry_form'=>['label'=>'Programme enquiry form','fields'=>['campaign_id'=>'Published programme']],
         'programmes'=>['label'=>'Live programmes','fields'=>['heading'=>'Heading','body'=>'Introduction','display_limit'=>'Maximum programmes']],
         'team'=>['label'=>'Live team','fields'=>['heading'=>'Heading','body'=>'Introduction','display_limit'=>'Maximum practitioners']],
         'fee_table'=>['label'=>'Live consultation fees','fields'=>['heading'=>'Heading','body'=>'Introduction','display_limit'=>'Maximum fee entries']],
 
     ];
-    public const LIMITS=['heading'=>180,'body'=>6000,'image_url'=>300,'image_alt'=>240,'link_label'=>80,'link_url'=>400,'display_limit'=>2];
+    public const LIMITS=['campaign_id'=>128,'heading'=>180,'body'=>6000,'image_url'=>300,'image_alt'=>240,'link_label'=>80,'link_url'=>400,'display_limit'=>2];
 
     public static function exact(array $value,array $keys): bool {
         return count($value)===count($keys)&&!array_diff(array_keys($value),$keys);
@@ -28,6 +29,9 @@ final class CmsSectionRegistry {
         $control=$multiline?'/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f<>]/u':'/[\x00-\x1f\x7f<>]/u';
         if (mb_strlen($value)>$max||preg_match($control,$value)) throw new \InvalidArgumentException('Text exceeds its limit or contains unsupported markup.');
         return $value;
+    }
+    public static function campaignId(mixed $value): bool {
+        return is_string($value) && preg_match('/^[A-Za-z0-9_-]{1,128}$/D',$value)===1;
     }
     public static function imagePath(string $value): bool {
         return preg_match('~^/assets/images/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+\.(?:png|jpe?g|webp|gif)$~iD',$value)===1;
@@ -56,6 +60,7 @@ final class CmsSectionRegistry {
         $content=[];
         foreach ($keys as $key) {
             $value=self::text($section['content'][$key],self::LIMITS[$key],$key==='body');
+            if ($key==='campaign_id' && $value!=='' && !self::campaignId($value)) throw new \InvalidArgumentException('Choose a published programme.');
             if ($key==='display_limit'&&!preg_match('/^(?:[1-9]|1[012])$/D',$value)) throw new \InvalidArgumentException('Display count must be 1–12.');
             if ($key==='image_url'&&$value!==''&&!self::imagePath($value)) throw new \InvalidArgumentException('Choose a safe local raster image.');
             if ($key==='link_url'&&$value!==''&&!self::linkPath($value)) throw new \InvalidArgumentException('Choose a public page path or HTTPS link.');
@@ -64,6 +69,7 @@ final class CmsSectionRegistry {
         }
         if ($publishing&&$section['visible']) {
             $required=match($section['type']) {
+                'enquiry_form'=>['campaign_id'],
                 'hero'=>['heading'],'rich_text'=>['body'],'image_text'=>['body','image_url','image_alt'],
                 'faq'=>['heading','body'],'cta'=>['heading','link_label','link_url'],
                 'programmes','team','fee_table'=>['heading','display_limit'],

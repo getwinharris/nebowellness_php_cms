@@ -85,3 +85,44 @@ test('live section schema bounds counts and projections reject extra/private or 
         assert.equal(result[key].state,expected);assert.deepEqual(result[key].rows,[]);
     }
 });
+
+test('programme form references are bounded, reusable, and never rebound by slug',()=>{
+    const r=php(String.raw`
+        $cms=App\Services\CmsPageService::class;
+        $svc=App\Services\CampaignPageService::class;
+        $campaign=['id'=>'form-A','title'=>'Coaching','slug'=>'coaching','status'=>'published','owner_note'=>'private',
+            'form_fields'=>[['key'=>'time','type'=>'select','label'=>'When?','required'=>true,'options'=>['AM','PM']]]];
+        $refs=[];
+        foreach (['visits','offers'] as $slug) {
+            $page=$cms::newRecord($slug,'Visit');
+            $page=$cms::transition($page,'add:enquiry_form',$page['draft']);
+            $d=$page['draft'];
+            $d['sections'][0]['content']['campaign_id']='form-A';
+            $page=$cms::transition($page,'save',$d);
+            $page=$cms::transition($page,'publish');
+            $refs[]=$cms::formReferences($page['published']);
+        }
+        $errors=0;
+        foreach (['','/contact','../x',str_repeat('x',129),['id']] as $id) {
+            $bad=$d;$bad['sections'][0]['content']['campaign_id']=$id;
+            try {$cms::document($bad,true);} catch (InvalidArgumentException) {$errors++;}
+        }
+        $hidden=$d;$hidden['sections'][0]['visible']=false;
+        $renamed=['slug'=>'coaching-2']+$campaign;
+        $other=['id'=>'form-B']+$campaign;
+        $invalid=['form_fields'=>[['key'=>'','type'=>'text']]]+$campaign;
+        $missing=[];
+        foreach ([[$campaign,$other],[$campaign,$renamed],[$invalid],[['status'=>'draft']+$campaign],[$other]] as $rows) {
+            $missing[]=!isset($svc::indexForms($rows)['form-A']);
+        }
+        $snap=$svc::enquirySnapshot($campaign);
+        $changed=$campaign;$changed['form_fields'][0]['label']='Which day?';
+        echo json_encode([$refs,$errors,$cms::formReferences($hidden),$missing,$svc::indexForms([$renamed]),
+            $snap!==$svc::enquirySnapshot($changed),$snap===$svc::enquirySnapshot(['body'=>'Different body']+$campaign)]);
+    `);
+    assert.deepEqual(r.slice(0,4),[[['form-A'],['form-A']],5,[],[true,true,true,true,true]]);
+    assert.equal(r[4]['form-A'].slug,'coaching-2');
+    assert.equal(r[4]['form-A'].questions.at(-1).label,'When?');
+    assert.ok(!JSON.stringify(r).includes('private'));
+    assert.deepEqual(r.slice(5),[true,true]);
+});

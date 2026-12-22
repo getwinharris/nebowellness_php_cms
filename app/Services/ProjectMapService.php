@@ -7,7 +7,7 @@ final class ProjectMapService {
 
     public const SHARED_CONTROLLERS = ['BaseController'];
     public const SHARED_SERVICES = ['SeoService', 'SmtpMailer', 'ImageOptimizerService', 'DocsMapService', 'RateLimiter', 'KnowledgeGraphService'];
-    public const SHARED_VIEWS = ['admin/_site-navigation', 'partials/site-navigation', 'account/_nav', 'admin/_campaign-fields', 'admin/_campaign-details', 'admin/_cashfree', 'layouts/admin', 'layouts/app', 'partials/care-icon', 'partials/home-figures', 'partials/therapy-products', 'partials/campaign-overview', 'partials/cms-page-document', 'partials/cms-text-section', 'partials/cms-dynamic-section', 'public/404', 'admin/environment'];
+    public const SHARED_VIEWS = ['admin/_site-navigation', 'partials/site-navigation', 'account/_nav', 'admin/_campaign-fields', 'admin/_campaign-details', 'admin/_cashfree', 'layouts/admin', 'layouts/app', 'partials/care-icon', 'partials/home-figures', 'partials/therapy-products', 'partials/campaign-overview', 'partials/campaign-enquiry', 'partials/cms-page-document', 'partials/cms-text-section', 'partials/cms-dynamic-section', 'public/404', 'admin/environment'];
     public const KNOWN_UNWIRED_COLLECTIONS = ['wallet_transactions'];
 
     /** Public reads have fixed routes and handlers. An ability name is never taken from user input. */
@@ -22,7 +22,7 @@ final class ProjectMapService {
     public static function registry(): array {
         $routes = [
             ['method'=>'GET','path'=>'/','name'=>'home','page'=>'public/home','controller'=>'PublicController@home','services'=>['SiteProfileService','ConsultationFeeService','ClinicContactService','CampaignPageService','ConsultantService','PublicDiscoveryService','SettingsService']],
-            ['method'=>'GET','path'=>'/pages/{slug}','name'=>'cms.page','page'=>'public/cms-page','controller'=>'PublicController@cmsPage','services'=>['CmsPageService','CmsSectionRegistry','CmsDynamicSectionService','NativeAbilityRegistry','MarkdownRenderer','SeoService']],
+            ['method'=>'GET','path'=>'/pages/{slug}','name'=>'cms.page','page'=>'public/cms-page','controller'=>'PublicController@cmsPage','services'=>['CmsPageService','CmsSectionRegistry','CampaignPageService','CmsDynamicSectionService','NativeAbilityRegistry','MarkdownRenderer','SeoService']],
             ['method'=>'GET','path'=>'/about','name'=>'about','page'=>'public/about','controller'=>'PublicController@about','services'=>[]],
             ['method'=>'GET','path'=>'/sri-panchami-spiritual','name'=>'spiritual','page'=>'public/about','controller'=>'PublicController@spiritual','services'=>[]],
             ['method'=>'GET','path'=>'/spiritual','name'=>'spiritual.short','page'=>'public/about','controller'=>'PublicController@spiritual','services'=>[]],
@@ -110,8 +110,8 @@ final class ProjectMapService {
             ['method'=>'POST','path'=>'/admin/agent-sessions/purge','name'=>'admin.agent-sessions.purge','page'=>'admin/agent-sessions','controller'=>'AdminController@purgeAgentSessions','services'=>['AgentSessionService','PrivateAgentJournalStore','AuditLogService']],
             ['method'=>'GET','path'=>'/admin/support-tickets','name'=>'admin.support-tickets','page'=>'admin/support-inbox','controller'=>'AdminController@supportTickets','services'=>['DatabaseService','SupportTicketService','AgentSessionService','PrivateAgentJournalStore','CustomerCrmService']],
             ['method'=>'POST','path'=>'/admin/support-tickets/save','name'=>'admin.support-tickets.save','page'=>'admin/support-inbox','controller'=>'AdminController@saveSupportTicket','services'=>['SupportTicketService','AuditLogService']],
-            ['method'=>'GET','path'=>'/admin/pages','name'=>'admin.pages','page'=>'admin/cms-pages','controller'=>'AdminController@cmsPages','services'=>['CmsPageService','CmsSectionRegistry','MediaService','CmsDynamicSectionService','NativeAbilityRegistry','MarkdownRenderer']],
-            ['method'=>'POST','path'=>'/admin/pages/save','name'=>'admin.pages.save','page'=>'admin/cms-pages','controller'=>'AdminController@saveCmsPage','services'=>['CmsPageService','CmsSectionRegistry','AuditLogService','DatabaseService','MediaService']],
+            ['method'=>'GET','path'=>'/admin/pages','name'=>'admin.pages','page'=>'admin/cms-pages','controller'=>'AdminController@cmsPages','services'=>['CmsPageService','CmsSectionRegistry','CampaignPageService','MediaService','CmsDynamicSectionService','NativeAbilityRegistry','MarkdownRenderer']],
+            ['method'=>'POST','path'=>'/admin/pages/save','name'=>'admin.pages.save','page'=>'admin/cms-pages','controller'=>'AdminController@saveCmsPage','services'=>['CmsPageService','CmsSectionRegistry','CampaignPageService','AuditLogService','DatabaseService','MediaService']],
             ['method'=>'GET','path'=>'/admin/site-profile','name'=>'admin.site-profile','page'=>'admin/site-profile','controller'=>'AdminController@siteProfile','services'=>['SiteNavigationService','CmsPageService','ConsultantService','SettingsService','SiteProfileService','BrandAssetService']],
             ['method'=>'POST','path'=>'/admin/site-profile/save','name'=>'admin.site-profile.save','page'=>'admin/site-profile','controller'=>'AdminController@saveSiteProfile','services'=>['SiteNavigationService','CmsPageService','ConsultantService','SettingsService','SiteProfileService','AuditLogService','DatabaseService']],
             ['method'=>'GET','path'=>'/admin/appearance','name'=>'admin.appearance','page'=>'admin/appearance','controller'=>'AdminController@appearance','services'=>['SettingsService','BrandAssetService']],
@@ -470,6 +470,9 @@ final class ProjectMapService {
         $lines[] = '  ' . self::viewId('layouts/app') . ' -. support contact .-> ' . self::serviceId('ClinicContactService');
         $lines[] = '  ' . self::serviceId('SmtpMailer') . ' -. sender name .-> ' . self::serviceId('SiteProfileService');
         $lines[] = '  ' . self::viewId('layouts/app') . ' -. published .-> ' . self::serviceId('SiteNavigationService');
+        $lines[] = '  ' . self::viewId('public/campaign') . ' -. includes .-> ' . self::viewId('partials/campaign-enquiry');
+        $lines[] = '  ' . self::viewId('partials/cms-page-document') . ' -. includes .-> ' . self::viewId('partials/campaign-enquiry');
+        $lines[] = '  ' . self::viewId('partials/campaign-enquiry') . ' -. submits .-> ' . self::controllerId('PublicController');
         $lines[] = '  ' . self::viewId('public/campaign') . ' -. includes .-> ' . self::viewId('partials/campaign-overview');
         $lines[] = '  ' . self::viewId('partials/campaign-overview') . ' -. includes .-> ' . self::viewId('partials/cms-text-section');
         $lines[] = '  ' . self::viewId('partials/cms-page-document') . ' -. includes .-> ' . self::viewId('partials/cms-text-section');

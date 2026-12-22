@@ -112,9 +112,9 @@ final class PublicController extends BaseController {
             $this->redirect('/campaigns/' . rawurlencode($slug) . '#campaign-enquiry');
         }
         $quote = CampaignPageService::paymentSnapshot($page);
-        if ($_SESSION['campaign_tokens'][$slug][$token] !== $quote) {
+        if ($_SESSION['campaign_tokens'][$slug][$token] !== CampaignPageService::enquirySnapshot($page)) {
             unset($_SESSION['campaign_tokens'][$slug][$token]);
-            $this->flash('The programme or price has changed. Review the updated details before sending your enquiry.', 'error');
+            $this->flash('The programme, questions or price have changed. Review the updated details before sending your enquiry.', 'error');
             $this->redirect('/campaigns/' . rawurlencode($slug) . '#campaign-enquiry');
         }
         $this->checkRateLimit('campaign-enquiry', 3, 120);
@@ -169,7 +169,7 @@ final class PublicController extends BaseController {
             if (!empty($field['required']) && $value === '') $errors[] = 'Please enter ' . (string)($field['label'] ?? $key) . '.';
             // Reject an over-long answer instead of silently shortening it, so the
             // visitor knows the answer was not stored. The matching controls carry
-            // maxlength="2000" in views/public/campaign.php.
+            // maxlength="2000" in views/partials/campaign-enquiry.php.
             if ($length($value) > 2000) $errors[] = 'Keep ' . (string)($field['label'] ?? $key) . ' under 2,000 characters.';
             $customValues[$key] = $value;
             $customLabels[$key] = (string)($field['label'] ?? $key);
@@ -389,9 +389,18 @@ final class PublicController extends BaseController {
             $this->render('public/cms-page',['document'=>null]);return;
         }
         if ($document===null) {$this->renderNotFound();return;}
+        $pageForms = [];
+        $formIds = \App\Services\CmsPageService::formReferences($document);
+        if ($formIds) {
+            header('Cache-Control: private, no-store');
+            if (!$this->isApiRequest) {
+                $available = (new \App\Services\CmsPageService())->availableForms();
+                $pageForms = array_intersect_key($available ?? [], array_fill_keys($formIds, true));
+            }
+        }
         $this->seoKey='cms-page';
         $this->seoOverrides=['title'=>$document['title'],'description'=>$document['description']];
-        $this->render('public/cms-page',['document'=>$document]);
+        $this->render('public/cms-page',['document'=>$document,'pageForms'=>$pageForms]);
     }
 
     public function robots(): void {

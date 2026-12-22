@@ -163,18 +163,32 @@ flowchart LR
 The preview creates no enquiry or payment. The approval path requires a
 valid offer, an enabled gateway and the customer's own request.
 
-#### Planned reuse across pages
+#### Reuse a published enquiry form
 
-[Issue #125](https://github.com/getwinharris/nebowellness_php_cms/issues/125)
-tracks reusable records. Today each programme stores its own FAQ and
-enquiry fields. Independent pages already share validated section types.
+In Pages, add **Programme enquiry form**, select a published programme
+and save a draft. The programme owns its questions, verification and fee.
+A published page always uses the current form. The owner preview cannot
+send enquiries or codes. See the [owner guide](docs/admin-guide.md#reuse-a-programme-form).
 
 ```mermaid
 flowchart LR
-    Library[Shared FAQ and form definitions] -.-> Draft[Page or programme draft]
+    Editor[Pages] --> ID[Programme ID in saved section]
+    ID --> Publish[Check current publication and owner confirmation]
+    Source[Published campaign] --> Publish
+    Publish --> Page[Published page]
+    Source --> Form[Current enquiry form]
+    Page --> Form
+    Form --> Submit[Campaign submission and receipt]
+```
+
+[Issue #125](https://github.com/getwinharris/nebowellness_php_cms/issues/125)
+also tracks reusable FAQ and call-to-action definitions. Those remain planned.
+
+```mermaid
+flowchart LR
+    Library[FAQ and action library] -.-> Draft[Page or programme draft]
     Draft -.-> Check[Owner preview and approval]
     Check -.-> Revision[Published revision]
-    Revision -.-> Consumers[Public pages and authorized reads]
 ```
 
 ## Start here

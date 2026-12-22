@@ -388,6 +388,9 @@ final class DatabaseService {
                 throw new \DomainException('Page changed. Reload before saving.');
             }
             $next=CmsPageService::transition($row,$action,$input);
+            if (in_array($action, ['publish','restore'], true)) {
+                (new CmsPageService($this))->checkPublishedForms($next['published']);
+            }
             (new MediaService(store:$this))->assertCmsReferences($row,$next);
             $this->upsertIfRevision('cms_pages',$next,$revision);
         });

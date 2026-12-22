@@ -143,3 +143,31 @@ form. The existing draft transition, revision checks and managed-media
 reference checks remain authoritative at save and publication. No new
 collection, media mutation or public path is introduced. Exercise
 tests/browser/cms-images.cjs for both script modes and unavailable data.
+
+## Programme enquiry references
+
+For #125, use rea-wp-block-development and rea-wp-patterns. The pinned
+block type and pattern registries, attribute preparation and dynamic block
+rendering were checked against the four member hashes above. Our section
+registry validates one data attribute, the permanent programme ID.
+The public renderer has one fixed PHP partial. No owner code is executed.
+
+A draft may hold an unfinished or unavailable selection. The serving
+DatabaseService checks visible IDs in the revision-guarded publish or
+restore operation. Reads resolve the enabled published catalogue once
+per document. Skip invalid fields, ambiguous slugs and ambiguous IDs.
+An unavailable source leaves a contact link. The owner sees a read-only
+question list with no visitor values or form tokens. Only rendered public
+forms issue session tokens. Each section owns its control IDs and
+verification target. One delegated OTP handler serves the document.
+
+The existing campaign route verifies CSRF, session token, current price,
+programme identity, field revision, rate limits, answers and optional OTP.
+A changed definition invalidates an open form. Preserve previously accepted
+receipts and the original payment snapshot. Return validation and success
+to the canonical programme page. No new collection, callback or payment
+path. Older pending forms must be refreshed once after deployment.
+Exercise tests/cms-pages.test.cjs and tests/browser/cms-forms.cjs, plus
+isolated router submissions for stale, disabled, guest, authenticated,
+verification, duplicate, fee and private-data cases. Never create test
+visitor records or send real mail on the production site.

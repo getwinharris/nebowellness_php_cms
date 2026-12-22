@@ -592,3 +592,13 @@ selection, and a cancel action. The saved preview changes only after a
 successful save. Preserve the image description for review on replacement.
 A keyboard user can dismiss the chooser with Escape and return to the
 trigger. Keep path entry available when scripts or media listing fail.
+
+### Shared programme enquiries
+
+Give every embedded form its own labelled controls and a clear link to the
+programme. Keep the fee, sign-in guidance and privacy statement alongside
+the fields. Show the currency code with programme fees so the amount is legible
+even when device fonts lack the rupee glyph. Stack the introduction above the form on narrow screens.
+The saved owner preview lists labels, required status, choices and fees
+without interactive inputs. Preserve an unavailable selection until the
+owner replaces or hides it. Visitors get a neutral contact link.

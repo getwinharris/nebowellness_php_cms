@@ -6,7 +6,7 @@
         "routes": 127,
         "controllers": 14,
         "services": 78,
-        "views": 69,
+        "views": 70,
         "collections": 27
     },
     "routes": [
@@ -681,6 +681,7 @@
             "services": [
                 "CmsPageService",
                 "CmsSectionRegistry",
+                "CampaignPageService",
                 "MediaService",
                 "CmsDynamicSectionService",
                 "NativeAbilityRegistry",
@@ -697,6 +698,7 @@
             "services": [
                 "CmsPageService",
                 "CmsSectionRegistry",
+                "CampaignPageService",
                 "AuditLogService",
                 "DatabaseService",
                 "MediaService",
@@ -1388,6 +1390,7 @@
             "services": [
                 "CmsPageService",
                 "CmsSectionRegistry",
+                "CampaignPageService",
                 "CmsDynamicSectionService",
                 "NativeAbilityRegistry",
                 "MarkdownRenderer",
@@ -1714,6 +1717,7 @@
         "admin/therapy",
         "layouts/admin",
         "layouts/app",
+        "partials/campaign-enquiry",
         "partials/campaign-overview",
         "partials/care-icon",
         "partials/cms-dynamic-section",
