@@ -1721,6 +1721,7 @@ concepts:
     services:
       - "CmsPageService"
       - "CmsSectionRegistry"
+      - "CampaignPageService"
       - "MediaService"
       - "CmsDynamicSectionService"
       - "NativeAbilityRegistry"
@@ -2309,6 +2310,7 @@ concepts:
     services:
       - "CmsPageService"
       - "CmsSectionRegistry"
+      - "CampaignPageService"
       - "CmsDynamicSectionService"
       - "NativeAbilityRegistry"
       - "MarkdownRenderer"
@@ -2962,6 +2964,7 @@ concepts:
     services:
       - "CmsPageService"
       - "CmsSectionRegistry"
+      - "CampaignPageService"
       - "AuditLogService"
       - "DatabaseService"
       - "MediaService"

@@ -269,7 +269,7 @@
       "title": "General page/section builder",
       "status": "partial",
       "acceptance": "Reusable sections, reorder/hide, draft preview/publish without source edits.",
-      "finding": "Native page editor with eight bounded section types, including live programmes/team/display fees from the existing typed public abilities; reorder/hide, saved preview, explicit publication/restore. Readiness and native media locking implemented. Page images use a shared active library picker. Primary navigation is owner-managed. Homepage conversion, shared forms and other section types remain pending.",
+      "finding": "Native page editor with nine bounded section types, including live programmes/team/display fees from the existing typed public abilities; reorder/hide, saved preview, explicit publication/restore. Readiness and native media locking implemented. Page images use a shared active library picker. Primary navigation is owner-managed. Enquiry forms reference a published campaign by ID. Homepage conversion and other section types remain pending.",
       "issues": [
         125,
         123,
@@ -970,7 +970,7 @@
       "title": "Reusable service form/FAQ templates",
       "status": "partial",
       "acceptance": "Reusable intake/form/FAQ and CTA definitions with draft preview.",
-      "finding": "Campaign-specific forms and ordered FAQ sections are available. Shared templates across pages remain pending.",
+      "finding": "Pages reuse published programme forms with a saved non-submitting preview. A campaign owns its fields, verification and fee. Independent FAQ and CTA definitions remain pending.",
       "issues": [
         125,
         121,
@@ -986,9 +986,26 @@
         {
           "path": "app/Services/CampaignPageService.php",
           "anchor": "function validateFields("
+        },
+        {
+          "path": "app/Services/CampaignPageService.php",
+          "anchor": "function indexForms("
+        },
+        {
+          "path": "views/partials/campaign-enquiry.php",
+          "anchor": "submission_token"
         }
       ],
-      "tests": [],
+      "tests": [
+        {
+          "path": "tests/cms-pages.test.cjs",
+          "anchor": "programme form references are bounded"
+        },
+        {
+          "path": "tests/browser/cms-forms.cjs",
+          "anchor": "forms-missing"
+        }
+      ],
       "production": null
     },
     {
@@ -3503,6 +3520,20 @@
         "cms-07"
       ],
       "summary": "Use the published SiteProfileService name for outbound mail when no owner override exists. Verify legacy precedence, clearing, international display names, private drafts and unavailable profiles in tests/site-profile.test.cjs. Do not change mailboxes, credentials or delivery state."
+    },
+    {
+      "id": "125-reusable-programme-enquiries",
+      "date": "2026-12-22",
+      "issues": [
+        125,
+        121
+      ],
+      "components": [
+        "cms-06",
+        "service-02",
+        "service-08"
+      ],
+      "summary": "Bind enquiry_form sections to a stable published campaign ID. Share the public PHP form and session-scoped submission validation across pages. Require fresh programme terms and field definitions. Test multiple sections, hidden and missing sources, inert previews, scoped OTP and key changes in tests/browser/cms-forms.cjs and tests/cms-pages.test.cjs. No live test page or delivery."
     }
   ]
 }

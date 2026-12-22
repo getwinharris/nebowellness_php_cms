@@ -95,6 +95,8 @@
                 'status' => ['type' => 'enum', 'values' => ['visible', 'hidden']],
             ],
         ],
+        // Typed page sections, including enquiry_form, are validated by CmsSectionRegistry.
+        // A form stores only content.campaign_id, never a question copy or submitted answers.
         'cms_pages' => [
             'primary_key'=>'id','admin_managed'=>true,
             'media_fields'=>['published','draft','previous'],'agent_context'=>[],

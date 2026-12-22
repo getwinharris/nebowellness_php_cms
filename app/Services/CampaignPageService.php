@@ -295,6 +295,11 @@ final class CampaignPageService {
         if (empty((new SettingsService($this->store))->strictModules()['campaigns'])) return null;
         $page = $this->findPublished($slug);
         if ($page === null) return null;
+        return self::formDefinition($page);
+    }
+
+    private static function formDefinition(array $page): array {
+        $slug = $page['slug'];
         $fields = [];
         foreach (['name'=>['text',150], 'email'=>['email',254], 'phone'=>['tel',40], 'message'=>['textarea',5000]] as $key=>[$type,$limit]) {
             $mode = in_array($key,['name','email'],true) ? 'required' : ($page['form_'.$key] ?? 'optional');
@@ -326,6 +331,51 @@ final class CampaignPageService {
         return ['url'=>'/campaigns/'.$slug.'#campaign-enquiry', 'fields'=>$fields,
             'email_verification_required'=>!empty($page['form_require_otp']),
             'programme_fee_paise'=>self::paymentFee($page) ?: null, 'next_step'=>self::FORM_HANDOFF];
+    }
+
+    /** A form is tied to the programme ID, terms, and questions shown at render time. */
+    public static function enquirySnapshot(array $page): array {
+        $keys = ['slug','title','form_title','form_intro','form_button','form_phone','form_message','form_fields','form_require_otp'];
+        return self::paymentSnapshot($page) + [
+            'form_revision' => ResourceService::revision(array_intersect_key($page, array_flip($keys))),
+        ];
+    }
+
+    /** Read the current catalogue once per page, including when several forms share a source. */
+    public function pageForms(): array {
+        if (empty((new SettingsService($this->store))->strictModules()['campaigns'])) return [];
+        return self::indexForms($this->published());
+    }
+
+    /** No owner configuration, private drafts, history or submitted data in the view model. */
+    public static function indexForms(array $pages): array {
+        $unique = [];
+        $slugs = [];
+        foreach ($pages as $page) {
+            if (($page['status'] ?? '') !== 'published' || !is_string($page['slug'] ?? null)) continue;
+            $slug = $page['slug'];
+            $slugs[$slug] = ($slugs[$slug] ?? 0) + 1;
+            $id = $page['id'] ?? null;
+            if (!CmsSectionRegistry::campaignId($id)) continue;
+            $unique[$id] = array_key_exists($id, $unique) ? null : $page;
+        }
+        $result = [];
+        foreach ($unique as $page) {
+            if (!$page || $slugs[$page['slug']] !== 1 || !preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $page['slug'])
+                || !is_string($page['title'] ?? null) || trim($page['title']) === '') continue;
+            foreach (array_keys(self::FORM_DEFAULTS) as $field) {
+                if (isset($page[$field]) && !is_string($page[$field])) continue 2;
+            }
+            try {
+                $definition = self::formDefinition($page);
+            } catch (\DomainException) {
+                continue;
+            }
+            $keys = ['id','slug','title','form_title','form_intro','form_button','form_phone','form_message',
+                'form_require_otp','form_fields','payment_enabled','payment_fee_paise'];
+            $result[$page['id']] = array_intersect_key($page, array_flip($keys)) + ['questions'=>$definition['fields']];
+        }
+        return $result;
     }
 
     public function findPublished(string $slug): ?array {

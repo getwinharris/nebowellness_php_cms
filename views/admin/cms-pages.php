@@ -1,7 +1,7 @@
 <?php use App\Services\{CmsPageService,CmsSectionRegistry}; ?>
 <div class="admin-card cms-index">
     <h2><?= $schemaReady && !$pages && $pageError==='' ? 'Create your first page' : 'Your pages' ?></h2>
-    <p>Build a page with text, photos, FAQs and live service information. Drafts stay private until you publish.</p>
+    <p>Build a page with text, photos, FAQs, live service information and programme enquiry forms. Drafts stay private until you publish.</p>
     <?php if ($pageError!==''): ?><p class="flash flash--error" role="alert"><?= e($pageError) ?></p><?php endif; ?>
     <?php if ($schemaReady===false): ?>
         <p role="status">Page storage is not yet initialized. Existing website content and media remain available. Initialize only the new page collection to enable authoring.</p>
@@ -55,6 +55,26 @@
                     <input type="hidden" name="<?= e($prefix) ?>[type]" value="<?= e($type) ?>">
                     <label>Visibility<select name="<?= e($prefix) ?>[visible]"><option value="1" <?= $section['visible']?'selected':'' ?>>Visible</option><option value="0" <?= !$section['visible']?'selected':'' ?>>Hidden</option></select></label>
                     <?php foreach (CmsSectionRegistry::TYPES[$type]['fields'] as $field=>$label): ?>
+                        <?php if ($field==='campaign_id'): $chosen=$section['content']['campaign_id']; ?>
+                        <label><?= e($label) ?>
+                            <select name="<?= e($prefix) ?>[content][campaign_id]" aria-describedby="form-help-<?= e($section['id']) ?>">
+                                <option value="">Choose a programme</option>
+                                <?php if ($chosen!=='' && !isset($pageForms[$chosen])): ?>
+                                    <option value="<?= e($chosen) ?>" selected>Saved programme unavailable</option>
+                                <?php endif; ?>
+                                <?php foreach ($pageForms??[] as $source): ?>
+                                    <option value="<?= e($source['id']) ?>" <?= $source['id']===$chosen?'selected':'' ?>><?= e($source['title']) ?> (<?= e($source['slug']) ?>)</option>
+                                <?php endforeach; ?>
+                            </select>
+                        </label>
+                        <p class="cms-form-help" id="form-help-<?= e($section['id']) ?>">
+                            <?php if (($pageForms??null)===null): ?>Forms could not load. Reload to check the saved selection.
+                            <?php elseif (!$pageForms): ?>No forms available. Enable Campaigns and publish a programme first.
+                            <?php else: ?>Questions, verification and fees follow the published programme. Changes apply everywhere you use this form.
+                            <?php endif; ?>
+                            <a href="/admin/campaigns" target="_blank" rel="noopener">Manage programmes</a>
+                        </p>
+                        <?php continue; endif; ?>
                         <?php if ($field==='image_url'): ?>
                         <div class="cms-image-field">
                             <label><?= e($label) ?>

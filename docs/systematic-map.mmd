@@ -7,11 +7,11 @@ flowchart LR
   classDef arch fill:#f1f5f9,stroke:#475569,color:#1e293b
   classDef nav fill:#fff7ed,stroke:#c2410c,color:#7c2d12
 
-  subgraph ARCH["Architecture Overview — 127 routes, 14 controllers, 78 services, 69 views, 0 data files, 22 tools"]
+  subgraph ARCH["Architecture Overview — 127 routes, 14 controllers, 78 services, 70 views, 0 data files, 22 tools"]
     arch_routes["> Routes: 127 (Public + Auth + Payment + Admin + Support)"]:::arch
     arch_ctrl["> Controllers: 14"]:::arch
     arch_svc["> Services: 78"]:::arch
-    arch_views["> Views: 69"]:::arch
+    arch_views["> Views: 70"]:::arch
     arch_data["> Collections: 27 schema | 0 files"]:::arch
     arch_tools["> Tools: 22"]:::arch
     arch_gaps["> Gaps: 23"]:::arch
@@ -304,6 +304,7 @@ flowchart LR
     view_admin_therapy["admin/therapy"]:::code
     view_layouts_admin["layouts/admin"]:::code
     view_layouts_app["layouts/app"]:::code
+    view_partials_campaign_enquiry["partials/campaign-enquiry"]:::code
     view_partials_campaign_overview["partials/campaign-overview"]:::code
     view_partials_care_icon["partials/care-icon"]:::code
     view_partials_cms_dynamic_section["partials/cms-dynamic-section"]:::code
@@ -442,6 +443,7 @@ flowchart LR
   route_get_pages_slug --> controller_publiccontroller
   controller_publiccontroller --> service_cmspageservice
   controller_publiccontroller --> service_cmssectionregistry
+  controller_publiccontroller --> service_campaignpageservice
   controller_publiccontroller --> service_cmsdynamicsectionservice
   controller_publiccontroller --> service_nativeabilityregistry
   controller_publiccontroller --> service_markdownrenderer
@@ -874,6 +876,7 @@ flowchart LR
   route_get_admin_pages --> controller_admincontroller
   controller_admincontroller --> service_cmspageservice
   controller_admincontroller --> service_cmssectionregistry
+  controller_admincontroller --> service_campaignpageservice
   controller_admincontroller --> service_mediaservice
   controller_admincontroller --> service_cmsdynamicsectionservice
   controller_admincontroller --> service_nativeabilityregistry
@@ -883,6 +886,7 @@ flowchart LR
   route_post_admin_pages_save --> controller_admincontroller
   controller_admincontroller --> service_cmspageservice
   controller_admincontroller --> service_cmssectionregistry
+  controller_admincontroller --> service_campaignpageservice
   controller_admincontroller --> service_auditlogservice
   controller_admincontroller --> service_databaseservice
   controller_admincontroller --> service_mediaservice
@@ -1133,6 +1137,9 @@ flowchart LR
   view_layouts_app -. support contact .-> service_cliniccontactservice
   service_smtpmailer -. sender name .-> service_siteprofileservice
   view_layouts_app -. published .-> service_sitenavigationservice
+  view_public_campaign -. includes .-> view_partials_campaign_enquiry
+  view_partials_cms_page_document -. includes .-> view_partials_campaign_enquiry
+  view_partials_campaign_enquiry -. submits .-> controller_publiccontroller
   view_public_campaign -. includes .-> view_partials_campaign_overview
   view_partials_campaign_overview -. includes .-> view_partials_cms_text_section
   view_partials_cms_page_document -. includes .-> view_partials_cms_text_section

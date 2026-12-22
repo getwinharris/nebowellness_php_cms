@@ -30,6 +30,23 @@ The picker lists available local JPEG, PNG, WebP and GIF images. If a
 managed upload has been archived, restore it or choose another image.
 If the library cannot load, existing image paths remain in the form.
 
+## Reuse a programme form
+
+1. In **Campaign pages**, edit the programme’s questions, verification and optional fee. Publish the programme.
+2. In **Pages**, open a draft and add **Programme enquiry form**. Choose the published programme, then select **Save draft**.
+3. Review the questions, choices and fee in the saved preview. This preview cannot send email or create a request. Confirm and publish when ready.
+
+You can use the same form on several pages. Change it once in Campaign pages
+to update every placement. A visitor who opened an older version must review
+changed questions or prices before sending. Validation and confirmation appear
+on the programme page. The enquiry does not take payment.
+
+Renaming the programme address keeps the link. A different programme using
+its old address cannot take over. If a programme becomes unavailable, visitors
+see a contact link and your saved selection stays in the editor. Choose
+another published programme or hide the section before publishing again.
+A page restore recovers its programme selection and uses the current questions.
+
 ## Edit the public menu
 
 1. In **Site profile**, choose **Edit the primary menu**. The published list

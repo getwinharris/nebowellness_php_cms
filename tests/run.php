@@ -2957,7 +2957,7 @@ $tests['campaign custom forms and module controls are wired through schema and U
     assertTrue(substr_count($publicController, "requireModule('shop')") >= 5, 'Public ecommerce pages reject direct access while disabled');
     assertTrue(str_contains($publicController, "\$submission['custom'] = \$customValues"), 'Campaign validation retains custom answers');
     assertTrue(str_contains($publicController, "!in_array(\$value, \$options, true)"), 'Campaign select answers are checked against configured options');
-    $campaignView = file_get_contents(app_path('views/public/campaign.php'));
+    $campaignView = file_get_contents(app_path('views/partials/campaign-enquiry.php'));
     assertTrue(str_contains($campaignView, "\$formValues['custom'][\$key]"), 'Campaign custom fields restore retained values');
     $adminController = file_get_contents(app_path('app/Controllers/AdminController.php'));
     assertTrue(str_contains($adminController, "requireModule('campaigns')"), 'Campaign admin routes respect the module toggle');
@@ -3091,7 +3091,7 @@ $tests['campaign custom answers are length checked instead of silently truncated
     $controller = file_get_contents(app_path('app/Controllers/PublicController.php'));
     assertTrue(!str_contains($controller, 'mb_substr($value, 0, 2000)'), 'Over-long custom answers are never silently truncated');
     assertTrue(str_contains($controller, 'under 2,000 characters'), 'Over-long custom answers produce a clear validation error');
-    $view = file_get_contents(app_path('views/public/campaign.php'));
+    $view = file_get_contents(app_path('views/partials/campaign-enquiry.php'));
     assertSame(2, substr_count($view, 'maxlength="2000"'), 'Custom text and textarea controls cap input at 2000 characters');
 };
 
@@ -3146,7 +3146,7 @@ $tests['signed-in customers can reach therapy status independently of commerce']
     assertSame('/admin', App\Services\AuthService::landingPage(['role'=>'admin']), 'Owner sign-in lands in the admin workspace');
     $controller = file_get_contents(app_path('app/Controllers/PublicController.php'));
     assertTrue(str_contains($controller, 'AuthService::landingPage('), 'An already signed-in visitor uses the same landing path');
-    foreach (['views/public/campaign.php', 'views/layouts/app.php', 'views/account/_nav.php'] as $template) {
+    foreach (['views/partials/campaign-enquiry.php', 'views/layouts/app.php', 'views/account/_nav.php'] as $template) {
         assertTrue(str_contains(file_get_contents(app_path($template)), 'href="/account/therapy"'), 'Customer navigation and receipt must expose therapy requests');
     }
 };

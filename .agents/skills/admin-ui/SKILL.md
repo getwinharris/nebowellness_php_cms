@@ -191,3 +191,9 @@ never overrides a manual edit. Check two image sections, search,
 pagination, cancellation, keyboard focus, no-script path entry and an
 unavailable library. Test archived uploads at save and publication through
 the existing CMS/media lock. Keep production free of sample pages.
+
+Run `node tests/browser/cms-forms.cjs` for shared programme enquiries.
+Verify a single programme on two pages and two forms in one document,
+including no-script rendering and an unavailable source. Keep previews
+free of tokens, live inputs, answers and email requests. Confirm a saved
+selection survives a temporary outage without selecting a replacement.

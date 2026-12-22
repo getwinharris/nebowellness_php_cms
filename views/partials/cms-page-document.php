@@ -2,6 +2,7 @@
 $headingTag=($preview??false)?'h3':'h2';
 $titleTag=($preview??false)?'h2':'h1';
 $markdown=new \App\Services\MarkdownRenderer();
+$needsCampaignOtp=false;
 $dynamicService=null;$itemTag=($preview??false)?'h4':'h3';
 ?>
 <article class="cms-document">
@@ -10,6 +11,37 @@ $dynamicService=null;$itemTag=($preview??false)?'h4':'h3';
     <?php foreach ($document['sections'] as $section): if (!$section['visible']) continue; $c=$section['content'];
         if (in_array($section['type'], ['rich_text', 'faq'], true)) {
             require __DIR__ . '/cms-text-section.php';
+            continue;
+        }
+        if ($section['type']==='enquiry_form') {
+            $source = $pageForms[$c['campaign_id']] ?? null;
+            if ($source === null) { ?>
+                <section class="cms-section cms-form-unavailable" id="section-<?= e($section['id']) ?>">
+                    <?php if ($preview): ?><p role="status"><?= $c['campaign_id']==='' ? 'Choose a programme and save the draft to preview its form.' : 'This form is unavailable. Choose another published programme or hide the section.' ?></p>
+                    <?php else: ?><p>Enquiries are unavailable here. <a href="/contact">Contact our team</a> for help.</p><?php endif; ?>
+                </section>
+            <?php } elseif ($preview) { ?>
+                <section class="cms-section cms-form-preview" id="section-<?= e($section['id']) ?>">
+                    <h3><?= e($source['title']) ?></h3>
+                    <p><?= e(trim($source['form_title']??'') ?: \App\Services\CampaignPageService::FORM_DEFAULTS['form_title']) ?></p>
+                    <p><?= e(trim($source['form_intro']??'') ?: \App\Services\CampaignPageService::FORM_DEFAULTS['form_intro']) ?></p>
+                    <dl><?php foreach ($source['questions'] as $question): ?>
+                        <div><dt><?= e($question['label']) ?></dt>
+                        <dd><?= e(\App\Services\CampaignPageService::FIELD_TYPES[$question['type']]) ?> · <?= $question['required']?'Required':'Optional' ?>
+                            <?php if ($question['type']==='select'): ?><br><?= e(implode(' · ', $question['options'])) ?><?php endif; ?>
+                        </dd></div>
+                    <?php endforeach; ?></dl>
+                    <?php if (!empty($source['form_require_otp'])): ?><p>Email verification required</p><?php endif; ?>
+                    <?php if ($fee=\App\Services\CampaignPageService::paymentFee($source)): ?><p>Fee after approval · <?= e(\App\Services\ConsultationFeeService::price(['amount_minor'=>$fee,'currency'=>'INR'], currencyCode: true)) ?></p><?php endif; ?>
+                    <p>Button · <?= e(trim($source['form_button']??'') ?: \App\Services\CampaignPageService::FORM_DEFAULTS['form_button']) ?></p>
+                    <small>Preview only. Enquiries go to this programme when the page is published.</small>
+                </section>
+            <?php } else {
+                $needsCampaignOtp = $needsCampaignOtp || !empty($source['form_require_otp']);
+                (static function (array $campaign, string $formPrefix): void {
+                    require __DIR__.'/campaign-enquiry.php';
+                })($source, 'section-'.$section['id']);
+            }
             continue;
         }
         $dynamic=null;
@@ -29,3 +61,4 @@ $dynamicService=null;$itemTag=($preview??false)?'h4':'h3';
         </section>
     <?php endforeach; ?>
 </article>
+<?php if ($needsCampaignOtp): ?><script src="/assets/email-otp.js?v=<?= filemtime(app_path('assets/email-otp.js')) ?>" defer></script><?php endif; ?>

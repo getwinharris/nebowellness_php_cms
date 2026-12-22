@@ -178,9 +178,9 @@ async function viewport(width){
  await go(other,campaigns);await edit(other);
  stage=width+' public price';const guest=await browser.newPage({viewport:{width,height:844},serviceWorkers:'block',reducedMotion:'reduce'});
  await guest.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
- guest.on('pageerror',err=>errors.push(err.message));await go(guest,'/campaigns/'+slug);await dim(guest);assert.match(await guest.locator('.campaign-hero').innerText(),/₹1,234.05/);assert.match(await guest.locator('.campaign-enquiry__card').innerText(),/after approval/i);
+ guest.on('pageerror',err=>errors.push(err.message));await go(guest,'/campaigns/'+slug);await dim(guest);assert.match(await guest.locator('.campaign-hero').innerText(),/INR 1,234\.05/);assert.match(await guest.locator('.campaign-enquiry__card').innerText(),/after approval/i);
  stage=width+' disable and reload';await toggle.uncheck();await submit();await p.reload();await edit(p);assert.equal(record().payment_enabled,false);assert.equal(record().payment_fee_paise,0);assert.equal(await fee.isVisible(),false);assert.equal(await toggle.isChecked(),false);
- await guest.reload();assert.doesNotMatch(await guest.locator('.campaign-page').innerText(),/pay online|₹1,234.05|after approval/i);
+ await guest.reload();assert.doesNotMatch(await guest.locator('.campaign-page').innerText(),/pay online|INR 1,234\.05|after approval/i);
  await guest.close();
  stage=width+' campaign conflict';await other.fill('#campaign-payment-fee','999.01');await submit(other,409);assert.equal(record().payment_enabled,false);assert.equal(record().payment_fee_paise,0);assert.match(await other.locator('#campaign-save-error').innerText(),/changed|reload/i);
  console.log(width,'PASS programme off/on, keyboard and decimal validation, save/reload, preview, public price, disable, stale conflict');

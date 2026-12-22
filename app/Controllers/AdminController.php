@@ -609,6 +609,10 @@ final class AdminController extends BaseController {
             if ($schemaReady && isset($_GET['slug'])) $editor=$service->editor(\App\Services\CmsPageService::slug($_GET['slug']));
         } catch (\DomainException | \InvalidArgumentException $e) {$pageError=$e->getMessage();}
         catch (\Throwable $e) {$pageError='Page storage is unavailable. Reload before editing.';error_log('CMS pages: '.get_class($e));}
+        $pageForms = [];
+        if ($editor !== null && in_array('enquiry_form', array_column(\App\Services\CmsPageService::editDocument($editor['state'])['sections'], 'type'), true)) {
+            $pageForms = $service->availableForms();
+        }
         $pageImages = [];
         if ($editor !== null && in_array('image_text', array_column(\App\Services\CmsPageService::editDocument($editor['state'])['sections'], 'type'), true)) {
             try { $pageImages = (new MediaService())->pageImages(); }
@@ -619,7 +623,7 @@ final class AdminController extends BaseController {
         }
         header('Cache-Control: private, no-store');
         $this->render('admin/cms-pages',['pageTitle'=>'Pages','pages'=>$pages,'editor'=>$editor,'pageError'=>$pageError,
-            'schemaReady'=>$schemaReady,'pageImages'=>$pageImages]);
+            'schemaReady'=>$schemaReady,'pageImages'=>$pageImages,'pageForms'=>$pageForms]);
     }
 
     public function saveCmsPage(): void {

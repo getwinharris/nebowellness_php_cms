@@ -102,6 +102,32 @@ final class CmsPageService {
         $row['draft']=self::document($doc);
         return $row;
     }
+    /** Only visible sections need a live source. Hidden ones can be kept for later repair. */
+    public static function formReferences(array $document): array {
+        $ids = [];
+        foreach ($document['sections'] as $section) {
+            if ($section['type'] === 'enquiry_form' && $section['visible']) $ids[] = $section['content']['campaign_id'];
+        }
+        return array_unique($ids);
+    }
+
+    public function availableForms(): ?array {
+        try {
+            return (new CampaignPageService($this->store))->pageForms();
+        } catch (\Throwable $error) {
+            error_log('Page enquiry forms unavailable: '.get_class($error));
+            return null;
+        }
+    }
+
+    public function checkPublishedForms(?array $document): void {
+        if (!$document || !($ids = self::formReferences($document))) return;
+        $forms = (new CampaignPageService($this->store))->pageForms();
+        foreach ($ids as $id) {
+            if (!isset($forms[$id])) throw new \DomainException('Choose an available published programme for each visible enquiry form or hide the section.');
+        }
+    }
+
     public function ready(): bool {return $this->store->collectionExists('cms_pages');}
 
     /** Explicit owner setup on the serving installation; never run from public reads. */
