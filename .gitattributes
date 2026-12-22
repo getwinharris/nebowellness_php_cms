@@ -1,1 +1,6 @@
 .agents/REA/reference/** -text -whitespace
+
+# Distribute source without host credentials, test accounts or operator files.
+/.env export-ignore
+/.env.* export-ignore
+/.env.example -export-ignore

@@ -7,7 +7,7 @@ final class CampaignPageService {
         'form_intro' => 'Tell us how to reach you so we can discuss the program with you.',
         'form_button' => 'Request a call back',
     ];
-    public const FORM_NOTE = 'Submitting this form sends an enquiry. A session is arranged separately with the clinic.';
+    public const FORM_NOTE = 'Submitting this form sends an enquiry. A session is arranged separately with our team.';
     public const FIELD_TYPES = [
         'text' => 'Short text',
         'email' => 'Email',
@@ -30,6 +30,8 @@ final class CampaignPageService {
         if (!$missingBundledAsset && !in_array($configured, ['', $default, '/assets/images/nebo-programs.png'], true)) {
             return $configured;
         }
+
+        if (!SiteProfileService::referenceEnabled()) return '';
 
         // These three campaigns used the former generic listing and detail artwork.
         return match ($campaign['slug'] ?? '') {

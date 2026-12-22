@@ -10,6 +10,10 @@ category: docs
 Start with the root [`README.md`](../README.md) for human navigation and
 [`AGENTS.md`](../AGENTS.md) for the binding agent contract.
 
+For a separate installation, start with the [source archive and setup steps](../README.md#prepare-an-independent-installation).
+Review [host configuration and rollback](deployment-hostinger.md#protect-installation-configuration)
+before distributing code or changing how a live host receives its settings.
+
 ## Generated navigation
 
 - [`project-index.json`](project-index.json): exact routes, controllers, services,
@@ -65,10 +69,10 @@ for tagging and production verification.
 
 - [`modules/admin.md`](modules/admin.md)
 - [`modules/auth.md`](modules/auth.md)
-- [`modules/catalog.md`](modules/catalog.md)
+- [`modules/catalog.md`](modules/catalog.md) — historical retail catalogue
 - [`modules/booking.md`](modules/booking.md)
 - [`modules/consultations.md`](modules/consultations.md)
-- [`modules/orders.md`](modules/orders.md)
+- [`modules/orders.md`](modules/orders.md) — historical orders and receipts
 - [`modules/remote-db.md`](modules/remote-db.md)
 - [`modules/razorpay.md`](modules/razorpay.md)
 - [`modules/google-oauth.md`](modules/google-oauth.md)

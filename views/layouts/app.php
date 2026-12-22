@@ -1,12 +1,13 @@
 <?php
 $__settings=(new \App\Services\SettingsService())->public();
 $__profile=(new \App\Services\SiteProfileService())->published();
+$__referenceSite = \App\Services\SiteProfileService::referenceEnabled();
 $__logo=$__profile['logo_url'];
 $__favicon=$__profile['favicon_url'];
 $__faviconMime=\App\Services\SiteProfileService::faviconMime($__favicon);
 ?>
 <!doctype html>
-<html lang="en" class="public-site">
+<html lang="en" class="public-site<?= $__referenceSite ? ' reference-site' : '' ?>">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -34,7 +35,7 @@ $__clinicChannels = (new \App\Services\ClinicContactService())->channels();
 <meta property="og:description" content="<?= e($seo['og_description'] ?? $metaDescription) ?>">
 <meta property="og:url" content="<?= e($seo['og_url'] ?? \App\Services\SeoService::publicUrl(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/')) ?>">
 <?php $__shareImage=$seo['og_image']??($__profile['mode']==='reference'?\App\Services\SeoService::publicUrl('/assets/images/nebo-clinic-hero.webp'):''); if ($__shareImage!==''): ?><meta property="og:image" content="<?= e($__shareImage) ?>"><?php endif; ?>
-<meta property="og:locale" content="en_IN">
+<?php if ($__referenceSite): ?><meta property="og:locale" content="en_IN"><?php endif; ?>
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="<?= e($seo['twitter_title'] ?? $seo['og_title'] ?? $pageTitle) ?>">
 <meta name="twitter:description" content="<?= e($seo['twitter_description'] ?? $seo['og_description'] ?? $metaDescription) ?>">
@@ -116,25 +117,25 @@ if (parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) === '/' && preg_matc
         <nav id="primary-nav" aria-label="Main navigation">
             <div class="navigation-drawer__primary">
                 <p class="nav-section-label">Explore <?= e($__profile['short_name']) ?></p>
+                <?php if ($__modules['campaigns']): ?>
                 <details class="nav-branch">
                     <summary class="nav-item"><span class="nav-item__label"><?php $careIcon='program'; require __DIR__.'/../partials/care-icon.php'; ?> Programs</span> <span aria-hidden="true">›</span></summary>
                     <div class="nav-branch__links" id="menu-programs">
                         <a class="nav-item" href="/#programs" data-programs-nav>Our Programs</a>
                         <?php
                         $__programNav = [];
-                        if ($__modules['campaigns']) {
-                            try {
-                                $__programNav = \App\Services\CampaignPageService::programAreas($programs ?? \App\Services\CampaignPageService::homepagePrograms((new \App\Services\CampaignPageService())->newestPublished()));
-                            } catch (\Throwable $error) { error_log('Programme navigation unavailable: '.$error->getMessage()); }
-                        }
+                        try {
+                            $__programNav = \App\Services\CampaignPageService::programAreas($programs ?? \App\Services\CampaignPageService::homepagePrograms((new \App\Services\CampaignPageService())->newestPublished()));
+                        } catch (\Throwable $error) { error_log('Programme navigation unavailable: '.$error->getMessage()); }
                         foreach ($__programNav as $__area => $__label): ?>
                             <a class="nav-item" href="/#programs-<?= e($__area) ?>" data-programs-nav><?= e($__label) ?></a>
                         <?php endforeach; ?>
                     </div>
                 </details>
-                <a class="nav-item" href="/#focus-areas"><span class="nav-item__label"><?php $careIcon='focus'; require __DIR__.'/../partials/care-icon.php'; ?> Our Focus Areas</span></a>
+                <?php endif; ?>
+                <?php if ($__referenceSite): ?><a class="nav-item" href="/#focus-areas"><span class="nav-item__label"><?php $careIcon='focus'; require __DIR__.'/../partials/care-icon.php'; ?> Our Focus Areas</span></a><?php endif; ?>
                 <?php if ($__modules['campaigns']): ?><a class="nav-item" href="/campaigns"<?= ($currentPath === '/campaigns' || str_starts_with($currentPath, '/campaigns/')) ? ' aria-current="page"' : '' ?>><span class="nav-item__label"><?php $careIcon='clinician'; require __DIR__.'/../partials/care-icon.php'; ?> Services</span></a><?php endif; ?>
-                <a class="nav-item" href="/#movement-and-sound"><span class="nav-item__label"><?php $careIcon='workplace'; require __DIR__.'/../partials/care-icon.php'; ?> Workplace wellness</span></a>
+                <?php if ($__referenceSite): ?><a class="nav-item" href="/#movement-and-sound"><span class="nav-item__label"><?php $careIcon='workplace'; require __DIR__.'/../partials/care-icon.php'; ?> Workplace wellness</span></a><?php endif; ?>
                 <a class="nav-item" href="/about"<?= str_starts_with($currentPath, '/about') ? ' aria-current="page"' : '' ?>><span class="nav-item__label"><?php $careIcon='leaf'; require __DIR__.'/../partials/care-icon.php'; ?> About <?= e($__profile['short_name']) ?></span></a>
                 <?php if ($__modules['blog']): ?>
                 <?php if ($__blogCats !== []): ?>
@@ -168,7 +169,7 @@ if (parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) === '/' && preg_matc
                 </div>
             </div>
             <div class="navigation-drawer__footer">
-                <a class="btn btn-primary" href="/contact#contact-form">Book a consultation <span aria-hidden="true">↗</span></a>
+                <a class="btn btn-primary" href="/contact#contact-form">Request a consultation <span aria-hidden="true">↗</span></a>
             </div>
         </nav>
     </details>
@@ -187,8 +188,8 @@ if (parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) === '/' && preg_matc
     <div class="header-actions">
         <?php if ($__clinicChannels['phones']): ?>
         <details class="header-contact-details header-call-details">
-            <summary aria-label="Call the clinic"><?php $careIcon='phone'; require __DIR__.'/../partials/care-icon.php'; ?><span aria-hidden="true">⌄</span></summary>
-            <div class="header-contact-details__links"><p>Call the clinic</p>
+            <summary aria-label="Call us"><?php $careIcon='phone'; require __DIR__.'/../partials/care-icon.php'; ?><span aria-hidden="true">⌄</span></summary>
+            <div class="header-contact-details__links"><p>Call us</p>
                 <?php foreach ($__clinicChannels['phones'] as $number): ?><a href="tel:<?= e($number) ?>"><?= e($number) ?></a><?php endforeach; ?>
             </div>
         </details>
@@ -202,7 +203,7 @@ if (parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) === '/' && preg_matc
         </details>
         <?php endif; ?>
         <a href="/contact" class="header-contact">Contact</a>
-        <a href="/contact#contact-form" class="header-book">Book a consultation</a>
+        <a href="/contact#contact-form" class="header-book">Enquire now</a>
         <?php if ($__modules['shop']): ?><a href="/cart" class="cart-btn" aria-label="Cart">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/></svg>
             <?php $cartCount = 0; if(!empty($_SESSION['cart'])){foreach($_SESSION['cart'] as $c){$cartCount += $c['qty'] ?? 1;}} ?><span class="cart-count"><?= $cartCount ?></span>
@@ -241,7 +242,7 @@ if ($__flash):
     <div class="support-panel__head">
         <div class="support-panel__identity">
             <span class="support-panel__mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/><path d="M8 9h8m-8 4h5"/></svg></span>
-            <div><strong id="support-title"><?= e($__profile['short_name']) ?> Support</strong><span>Clinic information assistant</span></div>
+            <div><strong id="support-title"><?= e($__profile['short_name']) ?> Support</strong><span>Information assistant</span></div>
         </div>
         <button type="button" class="btn btn-outline btn-sm" id="support-clear" hidden>New chat</button>
         <button type="button" class="support-panel__close" aria-label="Close support">×</button>
@@ -266,13 +267,13 @@ if ($__flash):
             <textarea id="support-message" name="message" rows="2" maxlength="2000" required></textarea>
             <button class="btn btn-primary" type="submit">Send</button>
         </div>
-        <label class="support-archive-consent"><input type="checkbox" name="archive_session" value="1"> Save this conversation for clinic follow-up</label>
-        <small class="support-archive-hint">Sending a ticket shares this chat and tool activity with clinic staff. <a href="/privacy#support-privacy">Privacy</a>.</small>
+        <label class="support-archive-consent"><input type="checkbox" name="archive_session" value="1"> Save this conversation for follow-up</label>
+        <small class="support-archive-hint">Sending a ticket shares this chat and tool activity with our team. <a href="/privacy#support-privacy">Privacy</a>.</small>
         <div class="support-panel__links">
-            <a href="/contact#contact-form">Contact the clinic</a>
+            <a href="/contact#contact-form">Contact us</a>
             <?php if ($__clinicChannels['whatsapp']): ?><a href="<?= e(\App\Services\ClinicContactService::whatsappUrl($__clinicChannels['whatsapp'][0])) ?>">WhatsApp</a><?php endif; ?>
             <?php if (!empty($_SESSION['user']['email'])): ?>
-                <button class="support-panel__handoff" type="submit" value="ticket" title="Share this conversation and request with clinic staff">Send to clinic</button>
+                <button class="support-panel__handoff" type="submit" value="ticket" title="Share this conversation and request with our team">Send to team</button>
             <?php else: ?>
                 <a href="/login">Sign in to track tickets</a>
             <?php endif; ?>
@@ -289,7 +290,7 @@ if ($__flash):
                 <h2><?= e($__profile['name']) ?></h2>
                 <?php if ($__profile['footer_description']!==''): ?><p class="footer-desc"><?= e($__profile['footer_description']) ?></p><?php endif; ?>
             </div>
-            <a class="footer-contact__action" href="/contact#contact-form">Contact the clinic <span aria-hidden="true">↗</span></a>
+            <a class="footer-contact__action" href="/contact#contact-form">Contact us <span aria-hidden="true">↗</span></a>
         </div>
         <div class="footer-grid">
             <?php if ($__profile['instagram_url']!==''||$__profile['facebook_url']!==''||$__profile['youtube_url']!==''): ?>
@@ -303,10 +304,10 @@ if ($__flash):
             </div>
             <?php endif; ?>
             <div>
-                <h3 class="footer-heading">Clinic</h3>
+                <h3 class="footer-heading">Explore</h3>
                 <ul class="footer-links">
                     <?php if ($__modules['shop']): ?><li><a href="/shop">Shop</a></li><?php endif; ?>
-                    <li><a href="/#programs">Programs</a></li>
+                    <?php if ($__modules['campaigns']): ?><li><a href="/#programs">Programs</a></li><?php endif; ?>
                     <?php if ($__modules['campaigns']): ?><li><a href="/campaigns">Services</a></li><?php endif; ?>
                     <li><a href="/about">About <?= e($__profile['short_name']) ?></a></li>
                     <?php if ($__modules['blog']): ?><li><a href="/blog">Blog</a></li><?php endif; ?>
@@ -322,14 +323,16 @@ if ($__flash):
                 </ul>
             </div>
             <?php endif; ?>
+            <?php if ($__clinicChannels['phones'] || $__profile['public_email'] !== '' || $__profile['address'] !== ''): ?>
             <div class="footer-details">
-                <h3 class="footer-heading">Visit or call</h3>
+                <h3 class="footer-heading">Get in touch</h3>
                 <ul class="footer-links">
                     <?php foreach (($__clinicChannels['phones']??[]) as $number): ?><li><a href="tel:<?= e($number) ?>"><?= e($number) ?></a></li><?php endforeach; ?>
                     <?php if ($__profile['public_email']!==''): ?><li><a href="mailto:<?= e($__profile['public_email']) ?>"><?= e($__profile['public_email']) ?></a></li><?php endif; ?>
                     <?php if ($__profile['address']!==''): ?><li><?= e($__profile['address']) ?></li><?php endif; ?>
                 </ul>
             </div>
+            <?php endif; ?>
         </div>
         <div class="footer-bottom">
             <span>&copy; <?= date('Y') ?> <?= e($__profile['name']) ?></span>
@@ -337,7 +340,7 @@ if ($__flash):
                 <a href="/terms">Terms</a>
                 <a href="/privacy">Privacy</a>
             </div>
-            <span>Developed with ♥️ by <a href="https://mediahub.bapx.in/" target="_blank" rel="noopener noreferrer">@bapxmediahub</a></span>
+            <?php if ($__referenceSite): ?><span>Developed with ♥️ by <a href="https://mediahub.bapx.in/" target="_blank" rel="noopener noreferrer">@bapxmediahub</a></span><?php endif; ?>
         </div>
     </div>
 </footer>

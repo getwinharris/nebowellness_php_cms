@@ -121,9 +121,11 @@ test('blog:image hashes the encoded crop and never overwrites an existing histor
  const {copyFile,symlink,readdir}=require('node:fs/promises');
  const dir=await mkdtemp(path.join(os.tmpdir(),'bapxcms-blog-crop-'));
  try{
-  const app=path.join(dir,'site'),posts=path.join(app,'content/blog/posts'),source=path.join(dir,'source.png');
+  const app=path.join(dir,'site'),posts=path.join(app,'content/site/blog/posts'),source=path.join(dir,'source.png');
   await mkdir(posts,{recursive:true});
   await mkdir(path.join(app,'app'));
+  await mkdir(path.join(app,'config'));
+  await copyFile(path.join(root,'config/database.php'),path.join(app,'config/database.php'));
   await copyFile(path.join(root,'app/bootstrap.php'),path.join(app,'app/bootstrap.php'));
   await symlink(path.join(root,'app/Services'),path.join(app,'app/Services'),'dir');
   await writeFile(path.join(posts,'fixture.md'),'---\nslug: fixture\ntitle: Fixture\npublished: false\n---\n\nFixture article');
@@ -131,7 +133,7 @@ test('blog:image hashes the encoded crop and never overwrites an existing histor
   const crop=(...args)=>execFileSync('php',[path.join(root,'cli/blog-image.php'),app,'fixture',source,...args],{cwd:dir,env,encoding:'utf8',stdio:'pipe'});
   const preview=crop('--dry-run');
   assert.match(preview,/DRY RUN/);
-  assert.deepEqual((await readdir(app)).sort(),['app','content']);
+  assert.deepEqual((await readdir(app)).sort(),['app','config','content']);
   const relative=preview.match(/Target: (\/assets\/images\/blog\/fixture-[a-f0-9]{64}\.webp)/)[1];
   const target=path.join(app,relative);
   assert.ok(crop().includes(relative));

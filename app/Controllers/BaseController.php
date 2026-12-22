@@ -39,14 +39,7 @@ abstract class BaseController {
      * from it came out with no origin, which broke them in email.
      */
     protected function siteUrl(string $path = '/'): string {
-        $config = require app_path('config/database.php');
-        $base = rtrim((string)($config['app_url'] ?? ''), '/');
-        if ($base === '') {
-            $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-            $host = (string)($_SERVER['HTTP_HOST'] ?? 'nebowellness.com');
-            $base = $scheme . '://' . $host;
-        }
-        return $base . '/' . ltrim($path, '/');
+        return SeoService::publicUrl($path);
     }
 
     protected function validateCsrf(): void {
@@ -182,7 +175,7 @@ abstract class BaseController {
         if (\App\Services\PublicDiscoveryService::prefersMarkdown($_SERVER['HTTP_ACCEPT'] ?? '')) {
             header('Content-Type: text/markdown; charset=utf-8');
             header('X-Robots-Tag: noindex, follow');
-            echo "# Page not found\n\n[Return to Nebo Lifestyle Clinic](" . SeoService::publicUrl('/') . ")\n";
+            echo "# Page not found\n\n[Return home](" . SeoService::publicUrl('/') . ")\n";
             exit;
         }
         $secrets = (new \App\Services\SecretService())->all();

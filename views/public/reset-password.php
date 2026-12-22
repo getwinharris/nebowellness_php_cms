@@ -1,7 +1,7 @@
 <div class="auth-page">
     <div class="auth-visual">
-        <h2>Secure Your Account</h2>
-        <p>Set a strong password to protect your Nebo account and saved order information.</p>
+        <h2>Secure your account</h2>
+        <p>Choose a password you do not use on other sites.</p>
     </div>
     <div class="auth-form-container">
         <div class="auth-card">
@@ -12,12 +12,12 @@
                 <input type="hidden" name="_csrf" value="<?= $csrf ?>">
                 <input type="hidden" name="token" value="<?= e($token ?? '') ?>">
                 <div class="form-group">
-                    <label>New Password</label>
-                    <input type="password" name="password" required placeholder="••••••••" minlength="6">
+                    <label for="new-password">New password</label>
+                    <input id="new-password" autocomplete="new-password" type="password" name="password" required placeholder="••••••••" minlength="6">
                 </div>
                 <div class="form-group">
-                    <label>Confirm Password</label>
-                    <input type="password" name="password_confirm" required placeholder="••••••••" minlength="6">
+                    <label for="confirm-password">Confirm password</label>
+                    <input id="confirm-password" autocomplete="new-password" type="password" name="password_confirm" required placeholder="••••••••" minlength="6">
                 </div>
                 <button class="btn btn-primary btn-block">Update Password</button>
             </form>

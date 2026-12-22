@@ -176,19 +176,21 @@ for env_file in "$ROOT/.env" "$ROOT/.env.mysql" "$ROOT/.env.test-user"; do
   done < "$env_file"
 done
 
-MYSQL_HOST="${BAPX_MYSQL_HOST:-srv1877.hstgr.io}"
-MYSQL_PORT="${BAPX_MYSQL_PORT:-3306}"
-MYSQL_DB="${BAPX_MYSQL_DB:-u907253411_db_name_sps}"
-MYSQL_USER="${BAPX_MYSQL_USER:-u907253411_db_user_sps}"
 MYSQL_PASS="${BAPX_MYSQL_PASS:-}"
 SCHEMA_FILE="$ROOT/storage/schema/collections.php"
-APP_URL="${APP_URL:-https://www.nebowellness.com}"
-REMOTE_DB_URL="${BAPX_REMOTE_DB_URL:-${APP_URL%/}/remotedb}"
+REMOTE_DB_URL="${BAPX_REMOTE_DB_URL:-}"
+if [ -z "$REMOTE_DB_URL" ] && [ -n "${APP_URL:-}" ]; then
+  REMOTE_DB_URL="${APP_URL%/}/remotedb"
+fi
+
+require_remote_target() {
+  [ -n "$REMOTE_DB_URL" ] || die "Configure APP_URL or BAPX_REMOTE_DB_URL for this installation first."
+  [ -n "$MYSQL_PASS" ] || die "Configure BAPX_MYSQL_PASS for this installation first."
+}
 
 remote_db_curl() {
-  local auth=()
-  [ -n "$MYSQL_PASS" ] && auth=(-H "Authorization: Bearer $MYSQL_PASS")
-  curl "${auth[@]}" "$@" "$REMOTE_DB_URL"
+  require_remote_target
+  curl -H "Authorization: Bearer $MYSQL_PASS" "$@" -- "$REMOTE_DB_URL"
 }
 
 # ── Colors ─────────────────────────────────────────────────────
@@ -885,7 +887,8 @@ cmd_db() {
   local action="${1:-help}"
   shift 2>/dev/null || true
   case "$action" in
-    tables|list)      cmd_db_tables "$@" ;;
+    tables)           cmd_db_tables "$@" ;;
+    list)             cmd_db_list "$@" ;;
     describe|desc)    cmd_db_describe "$1" ;;
     show)             cmd_db_show "$1" ;;
     query)            cmd_db_query "$@" ;;
@@ -914,23 +917,27 @@ cmd_db_help() {
   echo "  bapXcms db upsert <collection> <json> — upsert record via remote endpoint"
   echo "  bapXcms db delete <collection> <id>   — delete record via remote endpoint"
   echo "  bapXcms db status              — verify DB paths and integration readiness"
-  echo "  bapXcms db pma <sql>           — execute SQL via phpMyAdmin web proxy"
   echo "  bapXcms db hosted <sql>        — execute SQL on hosted MySQL through SSH"
   echo "  bapXcms db init                — create MySQL tables from collections.php"
   echo "  bapXcms db sync                — compatibility alias for db init"
   echo ""
   echo "Config env vars: BAPX_MYSQL_HOST, BAPX_MYSQL_DB, BAPX_MYSQL_USER, BAPX_MYSQL_PASS"
-  echo "Remote endpoint: $REMOTE_DB_URL"
+  echo "Remote endpoint: ${REMOTE_DB_URL:-unconfigured}"
 }
 
 cmd_db_remote_status() {
   require_php
+  require_remote_target
   echo "Runtime data store: remote MySQL"
-  echo "Remote endpoint: $REMOTE_DB_URL"
+  echo "Remote endpoint: ${REMOTE_DB_URL:-unconfigured}"
   php -r '
     require $argv[1] . "/app/bootstrap.php";
     $cfg = require $argv[1] . "/config/database.php";
-    try {
+    if ($cfg["mode"] === "remote") {
+      echo "Direct MySQL: skipped in remote mode\n";
+    } elseif (empty($cfg["host"]) || empty($cfg["dbname"]) || empty($cfg["user"])) {
+      echo "Direct MySQL: unconfigured\n";
+    } else try {
       $dsn = "mysql:host={$cfg["host"]};port={$cfg["port"]};dbname={$cfg["dbname"]};charset=utf8mb4";
       new PDO($dsn, $cfg["user"], $cfg["pass"], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 4]);
       echo "Direct MySQL: connected\n";
@@ -982,14 +989,8 @@ cmd_db_delete() {
 # ── db tables — List MySQL tables ───────────────────────────────
 # Connects to MySQL and runs SHOW TABLES.
 cmd_db_tables() {
-  cmd_db_raw "SHOW TABLES" 2>/dev/null || {
-    warn "MySQL not reachable, trying phpMyAdmin proxy..."
-    cmd_db_pma "SHOW TABLES" 2>/dev/null || {
-      warn "phpMyAdmin also unavailable. Showing schema collections:"
-      cmd_schema_list
-      return 1
-    }
-  }
+  require_remote_target
+  cmd_db_raw "SHOW TABLES"
 }
 
 # ── db describe <table> — Describe MySQL table columns ─────────
@@ -1018,7 +1019,7 @@ cmd_db_show() {
 
 # ── db query <collection> [--where "field=value"] [--limit N] [--id id] [--owner email]
 # ────────────────────────────────────────────────────────────────
-# Queries a collection. Tries MySQL first, falls back to reading JSON file.
+# Queries the configured remoteDB endpoint. No local customer data fallback.
 #   --where "field=value"   — filter records where _data->>"$.field" matches value
 #   --id <id>               — shorthand: find by id column
 #   --owner <email>         — shorthand: find by _owner column
@@ -1091,6 +1092,7 @@ cmd_db_find() {
 # POSTs the SQL to the remote DB endpoint and outputs JSON lines.
 cmd_db_raw() {
   local sql="$*"
+  require_remote_target
   [ -z "$sql" ] && die "Usage: bapXcms db raw \"SELECT ...\""
 
   remote_db_curl -s --max-time 15 -X POST \
@@ -1156,48 +1158,8 @@ cmd_db_init() {
 }
 
 # ── db sync — Compatibility alias for db init ─────────────────
-# Reads every JSON data file defined in collections.php and inserts
-# records into the corresponding MySQL table (INSERT IGNORE).
 cmd_db_sync() {
-  require_php
-
-  # Test connection
-  php -r "
-    \$dsn = 'mysql:host=$MYSQL_HOST;port=$MYSQL_PORT;dbname=$MYSQL_DB;charset=utf8mb4';
-    try { new PDO(\$dsn, '$MYSQL_USER', '$MYSQL_PASS', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 5]); echo \"OK\n\"; exit(0); } catch (Exception \$e) {}
-    echo \"FAIL\n\"; exit(1);
-  " 2>/dev/null || die "Cannot connect to MySQL. Check config/database.php."
-
-  echo "Pushing JSON collections into MySQL..."
-  php -r "
-    \$schema = require '$SCHEMA_FILE';
-
-    \$dsn = 'mysql:host=$MYSQL_HOST;port=$MYSQL_PORT;dbname=$MYSQL_DB;charset=utf8mb4';
-    \$pdo = new PDO(\$dsn, '$MYSQL_USER', '$MYSQL_PASS', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 5]);
-
-    \$total = 0;
-    foreach (\$schema['collections'] as \$name => \$col) {
-      \$table = preg_replace('/[^a-z_]/', '', \$name);
-
-      // Ensure table exists
-      \$pdo->exec(\"CREATE TABLE IF NOT EXISTS {\$table} (
-        id VARCHAR(36) PRIMARY KEY,
-        _data JSON NOT NULL,
-        _owner VARCHAR(255) DEFAULT NULL,
-        _status VARCHAR(50) DEFAULT NULL,
-        _created_at DATETIME DEFAULT NULL,
-        _updated_at DATETIME DEFAULT NULL
-      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4\");
-
-      echo \"  CREATED \$table (no JSON files — data is in MySQL)\n\";
-      if (\$name === 'consultation_signals') {
-        try { \$pdo->exec(\"ALTER TABLE consultation_signals ADD COLUMN appointment_id VARCHAR(36) GENERATED ALWAYS AS (JSON_UNQUOTE(JSON_EXTRACT(_data, '$.appointment_id'))) STORED\"); } catch (\PDOException \$e) {}
-        try { \$pdo->exec(\"CREATE INDEX idx_signals_appointment_id ON consultation_signals (appointment_id)\"); } catch (\PDOException \$e) {}
-      }
-      \$total++;
-    }
-    echo \"Done. \$total tables created.\n\";
-  "
+  cmd_db_init
 }
 
 # ═══════════════════════════════════════════════════════════════

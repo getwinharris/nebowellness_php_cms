@@ -31,9 +31,11 @@ $overview = trim((new \App\Services\MarkdownRenderer())->render((string)($campai
         <?php if ($overview !== ''): ?><a class="campaign-text-link" href="#campaign-overview">Program details <span aria-hidden="true">↓</span></a><?php endif; ?>
       </div>
     </div>
+    <?php $campaignImage = CampaignPageService::editorialImage($campaign); if ($campaignImage !== ''): ?>
     <div class="campaign-hero__media">
-      <img class="campaign-hero__image" src="<?= e(CampaignPageService::editorialImage($campaign)) ?>" alt="" loading="eager" fetchpriority="high" data-therapy-image>
+      <img class="campaign-hero__image" src="<?= e($campaignImage) ?>" alt="" loading="eager" fetchpriority="high" data-therapy-image>
     </div>
+    <?php endif; ?>
   </header>
   <nav class="container campaign-outline" data-program-outline aria-label="Explore this program" hidden>
     <p class="campaign-outline__label">Explore this program</p>
@@ -44,7 +46,7 @@ $overview = trim((new \App\Services\MarkdownRenderer())->render((string)($campai
     <aside class="campaign-page__aside" aria-labelledby="campaign-steps-title">
       <h2 id="campaign-steps-title">What happens next</h2>
       <ol class="campaign-steps">
-        <li><strong>Send your enquiry</strong><span>Share your contact details with the clinic.</span></li>
+        <li><strong>Send your enquiry</strong><span>Share your contact details with our team.</span></li>
         <li><strong>Talk with the team</strong><span>Ask about availability, fees and whether the program fits your needs.</span></li>
       </ol>
       <div class="campaign-page__actions">
@@ -58,7 +60,7 @@ $overview = trim((new \App\Services\MarkdownRenderer())->render((string)($campai
       <div class="campaign-enquiry__intro"><h2 id="campaign-form-title"><?= e($copy('form_title', CampaignPageService::FORM_DEFAULTS['form_title'])) ?></h2><p><?= e($copy('form_intro', CampaignPageService::FORM_DEFAULTS['form_intro'])) ?></p><p class="campaign-enquiry__note"><?= e(CampaignPageService::FORM_NOTE) ?></p></div>
       <div class="campaign-enquiry__card">
       <?php if (!empty($formState['success'])): ?>
-        <p class="campaign-form-success" role="status"><?= e($copy('form_success', 'Thank you. Your enquiry has reached Nebo and our team will contact you soon.')) ?></p>
+        <p class="campaign-form-success" role="status"><?= e($copy('form_success', 'Thank you. Our team has received your enquiry and will contact you soon.')) ?></p>
         <?php if (($_SESSION['user']['role'] ?? '') === 'customer'): ?><a class="campaign-text-link" href="/account/therapy">View my therapy requests</a><?php endif; ?>
       <?php else: ?>
         <?php if (!empty($formState['errors'])): ?><div role="alert" class="campaign-form-errors"><?php foreach ($formState['errors'] as $error): ?><p><?= e($error) ?></p><?php endforeach; ?></div><?php endif; ?>

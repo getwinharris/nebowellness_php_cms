@@ -20,13 +20,12 @@
                 'image' => $schemaImage,
                 'datePublished' => $meta['published_at'] ?? '',
                 'dateModified' => $meta['updated_at'] ?? $meta['published_at'] ?? '',
-                'author' => [
-                    '@type' => 'Person',
-                    'name' => $meta['author'] ?? 'Nebo Wellness',
-                ],
+                'author' => !empty($meta['author'])
+                    ? ['@type' => 'Person', 'name' => $meta['author']]
+                    : ['@type' => 'Organization', 'name' => $__profile['name']],
                 'publisher' => [
                     '@type' => 'Organization',
-                    'name' => 'Nebo Wellness',
+                    'name' => $__profile['name'],
                 ],
                 'mainEntityOfPage' => $schemaUrl,
             ],
@@ -56,8 +55,9 @@
         </div>
       </header>
 
-      <?php $articleImage = $meta['image'] ?? $meta['og_image'] ?? '/assets/images/nebo-programs.webp'; ?>
+      <?php $articleImage = $meta['image'] ?? $meta['og_image'] ?? ($__referenceSite ? '/assets/images/nebo-programs.webp' : ''); if ($articleImage !== ''): ?>
       <figure class="blog-post__featured"><img src="<?= e($articleImage) ?>" alt="<?= e($meta['image_alt'] ?? '') ?>" loading="eager"></figure>
+      <?php endif; ?>
 
       <div class="blog-post__content">
         <?= $content ?>
@@ -68,9 +68,11 @@
       <?php endif; ?>
     </article>
 
+    <?php if ($__modules['campaigns']): ?>
     <aside class="blog-post__cta">
-      <div><span class="eyebrow">Nebo programs</span><h2>Explore your next step</h2><p>Learn about our clinic programs and ask the team which approach fits your goals.</p></div>
+      <div><span class="eyebrow"><?= e($__profile['short_name']) ?> programs</span><h2>Explore your next step</h2><p>Explore our services and ask the team which option fits your goals.</p></div>
       <a href="/#programs" class="btn btn-primary">Explore programs</a>
     </aside>
+    <?php endif; ?>
   </div>
 </section>

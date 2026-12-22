@@ -1,6 +1,6 @@
 <?php
 namespace App\Controllers;
-use App\Services\{AuthService,BlogService,CampaignPageService,ConsultantService,ProductService,CategoryService,SecretService,SeoService,ContactService,ReviewService,MarkdownRenderer,PublicDiscoveryService,SettingsService};
+use App\Services\{AuthService,BlogService,CampaignPageService,ConsultantService,ProductService,CategoryService,SecretService,SeoService,ContactService,ReviewService,MarkdownRenderer,PublicDiscoveryService,SettingsService,SiteProfileService};
 final class PublicController extends BaseController {
     
     public function home(): void {
@@ -49,13 +49,13 @@ final class PublicController extends BaseController {
     public function terms(): void { 
         $this->detectApiRequest();
         $this->seoKey = 'terms';
-        $this->render('public/terms', ['document' => $this->markdownDocument('content/legal/terms.md')]);
+        $this->render('public/terms', ['document' => $this->markdownDocument(SiteProfileService::contentPath('legal/terms.md'))]);
     }
     
     public function privacy(): void { 
         $this->detectApiRequest();
         $this->seoKey = 'privacy';
-        $this->render('public/privacy', ['document' => $this->markdownDocument('content/legal/privacy.md')]);
+        $this->render('public/privacy', ['document' => $this->markdownDocument(SiteProfileService::contentPath('legal/privacy.md'))]);
     }
     
     public function consult(): void {
@@ -86,9 +86,9 @@ final class PublicController extends BaseController {
         if ($page === null) $this->renderNotFound();
         $this->seoKey = 'campaign';
         $this->seoOverrides = [
-            'title' => trim((string)($page['seo_title'] ?? '')) ?: $page['title'] . ' – Nebo Lifestyle Clinic',
+            'title' => trim((string)($page['seo_title'] ?? '')) ?: $page['title'] . ' – ' . (new SiteProfileService())->published()['name'],
             'description' => trim((string)($page['seo_description'] ?? '')) ?: (string)($page['summary'] ?? ''),
-            'og_image' => trim((string)($page['image_url'] ?? '')) ?: '/assets/images/nebo-programs.webp',
+            'og_image' => CampaignPageService::editorialImage($page),
             'canonical' => $this->siteUrl('/campaigns/' . $page['slug']),
         ];
         $this->render('public/campaign', ['campaign' => $page]);
@@ -511,7 +511,7 @@ final class PublicController extends BaseController {
         $otpService = new \App\Services\EmailOtpService();
         if (!$otpService->available()) {
             error_log('Email OTP unavailable: SMTP is not configured or recently failed. Configure SMTP in Admin → Integrations.');
-            $this->jsonResponse(['error'=>'Email verification is temporarily unavailable. Please call +91 72001 82025 or email nebolifestyleclinic@gmail.com and our team will help you directly.'],503);
+            $this->jsonResponse(['error'=>'Email verification is temporarily unavailable. Please try again later or use the contact page.'],503);
         }
         try {
             $otpService->send($context, $email);
@@ -519,7 +519,7 @@ final class PublicController extends BaseController {
         } catch (\DomainException|\InvalidArgumentException $error) {
             $this->jsonResponse(['error'=>$error->getMessage()],422);
         } catch (\Throwable) {
-            $this->jsonResponse(['error'=>'The verification email could not be sent. Please try again, call +91 72001 82025, or email nebolifestyleclinic@gmail.com.'],503);
+            $this->jsonResponse(['error'=>'The verification email could not be sent. Please try again later or use the contact page.'],503);
         }
     }
     
@@ -591,9 +591,14 @@ final class PublicController extends BaseController {
      * with "title: Terms & Conditions description: ... category: legal". Frontmatter is
      * metadata and must never reach the page.
      */
-    private function markdownDocument(string $relativePath): array
+    private function markdownDocument(string $path): array
     {
-        $raw = (string)@file_get_contents(app_path($relativePath));
+        $raw = is_file($path) && !is_link($path) ? (string)@file_get_contents($path) : '';
+        if (trim($raw) === '') {
+            http_response_code(503);
+            header('X-Robots-Tag: noindex');
+            return ['title'=>'Document unavailable', 'description'=>'', 'html'=>'<p>Please contact our team for a copy.</p>'];
+        }
         $meta = [];
         $body = $raw;
 

@@ -1,12 +1,12 @@
 <div class="auth-page">
     <div class="auth-visual">
-        <h2>Begin Your Journey</h2>
-        <p>Create your Nebo account to manage product orders, delivery addresses, and account preferences.</p>
+        <h2>Stay connected</h2>
+        <p>Keep track of your requests and support conversations.</p>
     </div>
     <div class="auth-form-container">
         <div class="auth-card">
             <h1>Create Account</h1>
-            <p>Join Nebo Wellness today</p>
+            <p>Create your <?= e($__profile['short_name']) ?> account.</p>
             <form method="post" action="/register" class="auth-form">
                 <?php $csrf = $_SESSION['csrf_token'] ??= bin2hex(random_bytes(16)); ?>
                 <input type="hidden" name="_csrf" value="<?= $csrf ?>">
@@ -20,15 +20,15 @@
                 </div>
                 <div class="form-group">
                     <label for="register-phone">Phone</label>
-                    <input type="tel" id="register-phone" name="phone" autocomplete="tel" required placeholder="+91 XXXXX XXXXX">
+                    <input type="tel" id="register-phone" name="phone" autocomplete="tel" required placeholder="Phone number">
                 </div>
                 <div class="form-group">
-                    <label for="register-address">Default delivery address</label>
+                    <label for="register-address">Street address</label>
                     <textarea id="register-address" name="address" autocomplete="street-address" required rows="2" placeholder="Door no, street, area"></textarea>
                 </div>
                 <div class="auth-form__row">
                     <div class="form-group"><label for="register-city">City</label><input type="text" id="register-city" name="city" autocomplete="address-level2" required placeholder="City"></div>
-                    <div class="form-group"><label for="register-pincode">PIN code</label><input type="text" id="register-pincode" name="pincode" autocomplete="postal-code" required inputmode="numeric" placeholder="600001"></div>
+                    <div class="form-group"><label for="register-pincode">Postal code</label><input type="text" id="register-pincode" name="pincode" autocomplete="postal-code" required placeholder="Postal code"></div>
                 </div>
                 <div class="form-group">
                     <label for="register-password">Password</label>

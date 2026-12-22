@@ -5,8 +5,9 @@ final class BlogService {
     private string $postsDir;
     private string $categoriesFile;
     public function __construct(?string $postsDir=null) {
-        $this->postsDir = $postsDir??app_path('content/blog/posts');
-        $this->categoriesFile = app_path('content/blog/categories.yaml');
+        $root = SiteProfileService::contentPath('blog');
+        $this->postsDir = $postsDir ?? $root . '/posts';
+        $this->categoriesFile = $root . '/categories.yaml';
     }
     /** Categories that disappear with their module, so their posts disappear too. */
     private const MODULE_CATEGORIES = [

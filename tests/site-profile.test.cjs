@@ -93,3 +93,43 @@ test('two independent synthetic identities render actual templates and public pr
     assert.equal(noProfile.name,'Service website');
     assert.deepEqual(noProfile.icons,[]);
 });
+
+test('transactional mail uses only published identity and an installation contact fallback',()=>{
+    for (const profile of [alpha,{...beta,public_email:''}]) {
+        const result=evaluate(String.raw`
+            $cache=new ReflectionProperty(App\Services\SettingsService::class,'cache');
+            $cache->setValue(null,$in);
+            $mail=new App\Services\MailQueueService();
+            $wrap=new ReflectionMethod($mail,'wrapHtml');
+            echo json_encode([$wrap->invoke($mail,'<p>Message</p>'),$wrap->invoke($mail,'<p>Owner</p>','admin')]);
+        `,{id:'app_settings',site_profile:state(profile,{...beta,name:'Private draft'})});
+        for (const html of result) {
+            assert.ok(html.includes(profile.name));
+            assert.doesNotMatch(html,/nebo|Private draft|<img\b/i);
+        }
+        assert.ok(result[0].includes(profile.public_email?'mailto:'+profile.public_email:'http://profile-fixture.test/contact'));
+        assert.match(result[1],/http:\/\/profile-fixture\.test\/admin/);
+    }
+});
+
+test('only the configured reference host can select the bundled articles and legal documents',()=>{
+    const result=evaluate(String.raw`
+        $out=[];
+        $_SERVER['HTTP_HOST']='www.nebowellness.com';
+        foreach (['https://studio.example.test','https://www.nebowellness.com','https://nebowellness.com.example.test'] as $url) {
+            $_SERVER['APP_URL']=$url;
+            $blog=new App\Services\BlogService();
+            $posts=(new ReflectionProperty($blog,'postsDir'))->getValue($blog);
+            $history=new App\Services\BlogRevisionStore($posts);
+            $out[]=[str_replace(app_path(),'', $posts),
+                str_replace(app_path(),'', App\Services\SiteProfileService::contentPath('legal/terms.md')),
+                (new ReflectionProperty($history,'root'))->getValue($history)];
+        }
+        echo json_encode($out);
+    `);
+    assert.deepEqual(result[0].slice(0,2),['/content/site/blog/posts','/content/site/legal/terms.md']);
+    assert.deepEqual(result[1].slice(0,2),['/content/blog/posts','/content/legal/terms.md']);
+    assert.notEqual(result[0][2],result[1][2]);
+    assert.deepEqual(result[0],result[2]);
+    assert.equal(path.dirname(result[0][2]),path.dirname(root));
+});

@@ -45,9 +45,15 @@ git commit -m "fix: describe the change"
 git push -u origin HEAD
 ```
 
-Pushing `bapX/**`, `codex/**`, `fix/**`, or `feat/**` lets `branch-pr.yml` create a PR when
-repository permissions allow it. Validation runs for pull requests and pushes to
-`main`; verify the actual Action result.
+In the canonical repository, pushing `bapX/**`, `codex/**`, `fix/**` or `feat/**`
+lets `branch-pr.yml` open a PR when permissions allow it. In an independent
+repository, open its own PR. Read-only validation runs for PRs, manual runs and
+eligible pushes including `main`. Check both validation and the actual target
+before merging. Keep the canonical PR automation guard in place.
+
+For source handoff, follow README.md. Check the archive file list and confirm
+only `.env.example` ships among private environment files. A Git fork carries
+historical objects. Check host cutover readiness before untracking a live file.
 
 Follow `docs/releases.md` for commit subjects, changelog entries, and release tags.
 

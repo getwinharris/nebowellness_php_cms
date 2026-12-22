@@ -546,10 +546,43 @@ $tests['customer installation is an account menu workflow'] = function (): void 
     assertTrue(is_string($page), 'Installation page fixture should be readable');
     assertTrue(is_string($layout), 'Public layout fixture should be readable');
     assertTrue(str_contains($nav, '/account/dashboard/install') && str_contains($nav, 'Install App'), 'Account navigation should expose installation');
-    foreach (['beforeinstallprompt', 'appinstalled', 'display-mode: standalone', 'Add to Home Screen', 'pwa-install-action'] as $needle) {
+    $script = fileRead('assets/account-install.js');
+    foreach (['/assets/account-install.js', 'data-app-name', 'pwa-install-action', 'Add to Home Screen'] as $needle) {
         assertTrue(str_contains($page, $needle), "Installation page should include {$needle}");
     }
+    foreach (['beforeinstallprompt', 'appinstalled', 'display-mode: standalone', 'status.dataset.appName'] as $needle) {
+        assertTrue(str_contains($script, $needle), "Installation behaviour should include {$needle}");
+    }
     assertTrue(!str_contains($layout, 'id="pwa-install-btn"') && !str_contains($layout, "closest('#pwa-install-btn')"), 'Public layout should not render or control a floating install button');
+};
+
+$tests['service installations use their public identity and hide reference-only content'] = function (): void {
+    $__referenceSite = false;
+    $__profile = ['name' => 'Oak & Fern', 'short_name' => 'O&F', 'tagline' => 'Teams <together>', 'description' => 'Team coaching', 'public_email' => 'hello@example.test'];
+    $__modules = ['campaigns' => false, 'blog' => false];
+    $__clinicChannels = ['phones' => ['+12025550101'], 'whatsapp' => []];
+    $programsEnabled = false;
+    $consultants = [];
+    foreach (['home', 'support', '404', 'login', 'register', 'forgot-password', 'reset-password'] as $template) {
+        ob_start();
+        require app_path("views/public/{$template}.php");
+        $html = ob_get_clean();
+        assertTrue(!preg_match('/Nebo|Kanyakumari|product orders|delivery address/i', strip_tags($html)), "No inherited identity or retail promises on {$template}");
+        if ($template === 'home') {
+            assertTrue(str_contains($html, 'Oak &amp; Fern') && str_contains($html, 'Teams &lt;together&gt;'), 'Home escapes the published profile');
+            assertTrue(!str_contains($html, 'nebo-arrival') && !str_contains($html, 'movement-and-sound'), 'No deployment artwork or workshops');
+        }
+        if ($template === 'forgot-password' || $template === 'reset-password') {
+            $ids = $template === 'forgot-password' ? ['recovery-email'] : ['new-password', 'confirm-password'];
+            foreach ($ids as $id) {
+                assertTrue(str_contains($html, '<label for="' . $id . '"') && str_contains($html, '<input id="' . $id . '" autocomplete="'), 'Recovery field has a label and autocomplete hint');
+            }
+        }
+        if ($template === 'support') {
+            assertTrue(str_contains($html, 'mailto:hello@example.test') && str_contains($html, 'tel:+12025550101'), 'Support uses published channels');
+            assertTrue(!str_contains($html, 'href="/campaigns"') && !str_contains($html, 'href="/blog"'), 'Support honors disabled modules');
+        }
+    }
 };
 
 $tests['development customer workflow is fixed remote and credential safe'] = function (): void {
@@ -578,11 +611,16 @@ $tests['env defines site and direct database connectivity without application se
     }
     assertTrue(!isset($exampleEnv['ADMIN_USERNAME']), '.env.example should not contain ADMIN_USERNAME');
     $envPath = app_path('.env');
-    assertTrue(is_file($envPath), '.env should exist for small PHP hosting setup');
-    $env = EnvService::readFile($envPath);
-    foreach (['BAPX_MYSQL_HOST', 'BAPX_MYSQL_DB', 'BAPX_MYSQL_USER', 'BAPX_MYSQL_PASS'] as $key) assertTrue(($env[$key] ?? '') !== '', ".env should define {$key} for hosted MySQL");
-    assertTrue(!isset($env['ADMIN_PASSWORD']), '.env should not contain ADMIN_PASSWORD');
-    foreach (['RAZORPAY_KEY_SECRET', 'GOOGLE_CLIENT_SECRET', 'SMTP_PASSWORD'] as $key) assertTrue(!isset($env[$key]), ".env should not contain application secret {$key}");
+    // A source distribution has no private installation file. Validate a
+    // supplied operator file as well as the mandatory, portable example.
+    foreach (['.env.example'=>$exampleEnv] + (is_file($envPath) ? ['.env'=>EnvService::readFile($envPath)] : []) as $file=>$env) {
+        foreach (['BAPX_MYSQL_HOST', 'BAPX_MYSQL_DB', 'BAPX_MYSQL_USER', 'BAPX_MYSQL_PASS'] as $key) {
+            assertTrue(($env[$key] ?? '') !== '', "$file should define {$key} for hosted MySQL");
+        }
+        foreach (['ADMIN_USERNAME', 'ADMIN_PASSWORD', 'RAZORPAY_KEY_SECRET', 'GOOGLE_CLIENT_SECRET', 'SMTP_PASSWORD'] as $key) {
+            assertTrue(!isset($env[$key]), "$file should not contain application secret {$key}");
+        }
+    }
     $auth = file_get_contents(app_path('app/Controllers/AuthController.php'));
     assertTrue(str_contains($auth, 'adminCredentials'), 'Login should check admin credentials from settings');
     assertTrue(str_contains($auth, "'role'=>'admin'"), 'Successful admin login should create an admin session');
@@ -1414,7 +1452,9 @@ $tests['the admin agent attaches documents and drafts into a form it cannot save
     // @terms and @privacy bring the document's text in, without its frontmatter.
     $legal = $attach->resolve('tighten the refund wording in @terms');
     assertSame(['terms'], $legal['resolved'], '@terms should resolve to the legal page');
-    assertTrue(strlen($legal['context']) > 200, '@terms should carry the document text');
+    $terms = file_get_contents(\App\Services\SiteProfileService::contentPath('legal/terms.md'));
+    $body = trim(preg_replace('/\A---\R.*?\R---\R?/s', '', $terms));
+    assertTrue($body !== '' && str_contains($legal['context'], mb_substr($body, 0, 300)), '@terms should carry the active installation’s document text');
     assertTrue(!str_contains($legal['context'], "\ntitle:"), 'Frontmatter is never content');
 
     // An unknown name is reported rather than silently dropped.
@@ -1970,19 +2010,22 @@ $tests['the database bridge never calls the host it is running on'] = function (
     // Live: remote_url points at the host serving the request, so the bridge must not
     // be taken. Taking it produced "Remote database request failed with HTTP 500" on
     // production whenever direct MySQL hiccupped, because the server called itself.
-    $previousHost = $_SERVER['HTTP_HOST'] ?? null;
-    $_SERVER['HTTP_HOST'] = 'nebowellness.com';
-    $service = new DatabaseService();
-    $method = (new ReflectionObject($service))->getMethod('isRemote');
-    assertTrue($method->invoke($service) === false, 'A host serving its own remote_url must stay on direct MySQL');
+    $previous = $_SERVER;
+    try {
+        $_SERVER['BAPX_DB_MODE'] = 'auto';
+        $_SERVER['BAPX_REMOTE_DB_URL'] = 'https://www.service.example.test/remotedb';
+        $_SERVER['BAPX_MYSQL_HOST'] = '127.0.0.1';
+        $_SERVER['BAPX_MYSQL_PORT'] = '1';
+        $_SERVER['HTTP_HOST'] = 'service.example.test';
+        $service = new DatabaseService();
+        $method = (new ReflectionObject($service))->getMethod('isRemote');
+        assertTrue($method->invoke($service) === false, 'A host serving its own remote_url must stay on direct MySQL');
 
-    // CLI has no HTTP_HOST, so a dev machine still uses the bridge.
-    unset($_SERVER['HTTP_HOST']);
-    $cliService = new DatabaseService();
-    $cliMethod = (new ReflectionObject($cliService))->getMethod('isRemote');
-    assertTrue($cliMethod->invoke($cliService) === true, 'Without a serving host the bridge must still be available');
-
-    if ($previousHost === null) unset($_SERVER['HTTP_HOST']); else $_SERVER['HTTP_HOST'] = $previousHost;
+        unset($_SERVER['HTTP_HOST']);
+        assertTrue($method->invoke(new DatabaseService()) === true, 'Without a serving host the bridge must still be available');
+    } finally {
+        $_SERVER = $previous;
+    }
 };
 
 $tests['remote database uses password auth via admin UI or env'] = function (): void {
@@ -2176,6 +2219,12 @@ $tests['pull requests use non mutating CI with fresh project and documentation m
     $cli = file_get_contents(app_path('cli/bapXcms'));
     foreach (['pull_request:', 'branches: [main,', "'feat/**'", './bapXcms ci', 'node --test tests/remote-collection-contract.cjs', 'Historical direct-engine integration suites are retained but not run.'] as $needle) assertTrue(str_contains($workflow, $needle), "CI workflow should include {$needle}");
     assertTrue(!preg_match('/^\s*(?:services:|mariadb:)|\bimage:\s*(?:mariadb|mysql):/mi', $workflow), 'Default CI must not provision a SQL engine');
+    foreach (['contents: read', 'persist-credentials: false', 'workflow_dispatch:', 'test ! -e .env', 'http://127.0.0.1:1/remotedb', './bapXcms rea impact'] as $required) {
+        assertTrue(str_contains($workflow, $required), "Portable validation requires {$required}");
+    }
+    foreach (['github.repository ==', 'pull_request_target:', 'secrets.', 'contents: write', 'pull-requests: write'] as $forbidden) {
+        assertTrue(!str_contains($workflow, $forbidden), "Fork validation must exclude {$forbidden}");
+    }
     assertTrue(!str_contains($workflow, './bapXcms db init'), 'Default CI must not initialize a SQL database');
     foreach (['therapy-integration.php','crm-integration.php','identity-media-integration.php','cms-media-boundary-integration.cjs','mcp-read-integration.php'] as $fixture) {
         assertTrue(is_file(app_path('tests/'.$fixture)), 'Retain historical engine-specific evidence: '.$fixture);
@@ -2549,19 +2598,28 @@ $tests['email OTP is scoped, expiring, one time and attempt limited'] = function
 
 $tests['campaign image fallback replaces missing bundled artwork and keeps configured media'] = function (): void {
     $service = \App\Services\CampaignPageService::class;
-    assertSame('/assets/images/editorial/nebo-maternal-care.webp', $service::editorialImage([
-        'slug' => 'maternal-vitality', 'image_url' => '/assets/images/blog/book-consultant.webp',
-    ]), 'A missing bundled image uses the matching maternal artwork');
-    assertSame('/assets/images/blog/gut-health-food.webp', $service::editorialImage([
-        'slug' => 'gut-restoration', 'image_url' => '/assets/images/nebo-programs.webp',
-    ]), 'The previous shared image uses the matching gut artwork');
-    assertSame('/assets/images/nebo-programs.webp', $service::editorialImage(['slug' => 'another-program']), 'An unknown program uses the shared fallback');
-    assertSame('/assets/images/nebo-garden.webp', $service::editorialImage([
-        'slug' => 'maternal-vitality', 'image_url' => '/assets/images/nebo-garden.webp',
-    ]), 'Existing curated bundled artwork is retained');
-    assertSame('/media/program.webp', $service::editorialImage([
-        'slug' => 'gut-restoration', 'image_url' => '/media/program.webp',
-    ]), 'Configured uploaded media is retained');
+    $previous = $_SERVER['APP_URL'] ?? null;
+    try {
+        $_SERVER['APP_URL'] = 'https://www.nebowellness.com';
+        assertSame('/assets/images/editorial/nebo-maternal-care.webp', $service::editorialImage([
+            'slug' => 'maternal-vitality', 'image_url' => '/assets/images/blog/book-consultant.webp',
+        ]), 'A missing bundled image uses the matching maternal artwork');
+        assertSame('/assets/images/blog/gut-health-food.webp', $service::editorialImage([
+            'slug' => 'gut-restoration', 'image_url' => '/assets/images/nebo-programs.webp',
+        ]), 'The previous shared image uses the matching gut artwork');
+        assertSame('/assets/images/nebo-programs.webp', $service::editorialImage(['slug' => 'another-program']), 'An unknown program uses the shared fallback');
+        $_SERVER['APP_URL'] = 'https://installation.example.test';
+        assertSame('', $service::editorialImage(['slug'=>'maternal-vitality']), 'A fork does not inherit campaign artwork');
+        assertSame('/assets/images/nebo-garden.webp', $service::editorialImage([
+            'slug' => 'maternal-vitality', 'image_url' => '/assets/images/nebo-garden.webp',
+        ]), 'Existing curated bundled artwork is retained');
+        assertSame('/media/program.webp', $service::editorialImage([
+            'slug' => 'gut-restoration', 'image_url' => '/media/program.webp',
+        ]), 'Configured uploaded media is retained');
+    } finally {
+        if ($previous === null) unset($_SERVER['APP_URL']);
+        else $_SERVER['APP_URL'] = $previous;
+    }
 };
 
 $tests['homepage programmes are opt-in, published and owner ordered'] = function (): void {
@@ -2663,7 +2721,7 @@ $tests['rate limiter reloads shared counts and rejects storage failure'] = funct
 $tests['contact mail retries are idempotent and do not expose a disabled shop'] = function (): void {
     $mail = file_get_contents(app_path('app/Services/MailQueueService.php'));
     assertTrue(str_contains($mail, "'idempotency_key' => 'contact_customer:'"), 'Customer contact receipts use a stable queue key');
-    assertTrue(str_contains($mail, "module_on('shop') ? '/shop' : '/'"), 'Contact receipt links respect the ecommerce module');
+    assertTrue(str_contains($mail, "self::button('Visit website', \$this->siteUrl('/'))"), 'Contact receipts link to the installation home');
     $controller = file_get_contents(app_path('app/Controllers/PublicController.php'));
     assertTrue(str_contains($controller, "'idempotency_key' => 'contact_admin:'"), 'Owner contact notifications use a stable queue key');
 };
@@ -2726,6 +2784,7 @@ $tests['admin agent suggestions follow the campaigns module'] = function (): voi
 
 $tests['contact form carries the selected practitioner and preserves restored answers'] = function (): void {
     $render = static function (array $values, string $consultant, string $subject = ''): string {
+        $__referenceSite = true;
         $formValues = $values;
         $formErrors = [];
         $otpAvailable = false;

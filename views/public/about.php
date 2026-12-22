@@ -1,4 +1,17 @@
-<?php require app_path('config/nebo-foundation-copy.php'); ?>
+<?php if (!$__referenceSite): ?>
+<section class="section site-introduction">
+    <div class="container">
+        <p class="eyebrow">About us</p>
+        <h1><?= e($__profile['name']) ?></h1>
+        <?php if ($__profile['description'] !== ''): ?><p class="lede"><?= e($__profile['description']) ?></p><?php endif; ?>
+        <div class="hero-actions">
+            <a class="btn btn-primary" href="/contact#contact-form">Contact us</a>
+            <?php if ($__modules['campaigns']): ?><a class="btn btn-outline" href="/campaigns">Explore services</a><?php endif; ?>
+        </div>
+    </div>
+</section>
+<?php else:
+require app_path('config/nebo-foundation-copy.php'); ?>
 <section class="section nebo-about-page">
     <div class="container">
         <header class="nebo-about-intro">
@@ -77,5 +90,6 @@
         </div>
     </div>
 </section>
+<?php endif; ?>
 
 <?= \App\Services\SeoService::jsonLdScript(($__clinicSeo ?? new \App\Services\SeoService())->aboutPageSchema()) ?>

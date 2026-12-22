@@ -7,9 +7,9 @@
                 <div style="text-align:center; padding:var(--space-2xl);">
                     <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--color-gold)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin:0 auto var(--space-md);"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
                     <h3 style="font-family:var(--font-serif); margin:0 0 var(--space-sm);">No historical receipts</h3>
-                    <p style="color:var(--color-text-muted); margin-bottom:var(--space-lg);">Receipts from earlier purchases remain available here. For current service requests, explore our programs or contact the clinic.</p>
-                    <a href="/#programs" class="btn btn-primary">Explore Programs</a>
-                    <a href="/contact" class="btn btn-secondary" style="margin-left:var(--space-sm);">Contact the clinic</a>
+                    <p style="color:var(--color-text-muted); margin-bottom:var(--space-lg);">Receipts from earlier purchases remain available here. For current service requests, explore our programs or contact our team.</p>
+                    <?php if ($__modules['campaigns']): ?><a href="/campaigns" class="btn btn-primary">Explore services</a><?php endif; ?>
+                    <a href="/contact" class="btn btn-secondary" style="margin-left:var(--space-sm);">Contact our team</a>
                 </div>
             <?php else: ?>
                 <div class="table-wrap">

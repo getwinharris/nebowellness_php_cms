@@ -7,10 +7,10 @@
             <div class="not-found-copy">
                 <span class="eyebrow serif-accent">Page not found</span>
                 <h1>The path you opened is not available.</h1>
-                <p class="lede">Return to the wellness clinic, explore programs, or contact Nebo Wellness for help finding the right page.</p>
+                <p class="lede">Return to <?= e($__profile['name']) ?> or contact our team for help finding the right page.</p>
                 <div class="not-found-actions">
                     <a href="/" class="btn btn-primary">Home</a>
-                    <a href="/#programs" class="btn btn-outline">Programs</a>
+                    <?php if ($__modules['campaigns']): ?><a href="/campaigns" class="btn btn-outline">Services</a><?php endif; ?>
                     <a href="/contact" class="btn btn-ghost">Contact</a>
                 </div>
             </div>

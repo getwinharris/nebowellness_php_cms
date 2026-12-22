@@ -253,6 +253,10 @@ Use cool paper and deep blue ink across these surfaces. Blue remains the shared 
 - **Don't** use decorative gradients, oversized pills, or large-radius containers to manufacture hierarchy. Use spacing, typography, borders, and real media.
 - **Do** keep policy, legal, customer, and internal guide content in Markdown/YAML sources and render it through the shared document surface so copy changes do not require template rewrites.
 
+## Installation identity
+
+For service installations, use the published site identity in the introduction, About, contact links, journal, support, authentication and install screens. Display the site name in the header when a logo is absent. Keep a visible fallback at phone widths. Omit unavailable contact channels and empty image frames. The reference deployment owns the clinic artwork, testimonials, care topics, Workplace wellness section and developer credit. A missing logo, photo or profile on a different installation must never select reference content.
+
 ## Verification
 
 - Check the affected flow in the built-in Browser before and after editing. Use 1440×1000, 375px wide, and both sides of any affected breakpoint. Check public pages at 390×844 as well. Include `/`, `/shop`, a product, `/cart`, `/login`, and authenticated account pages when changes touch the shared public layout.

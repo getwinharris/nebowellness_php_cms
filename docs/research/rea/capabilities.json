@@ -3195,6 +3195,20 @@
         "cms-12"
       ],
       "summary": "views/layouts/admin.php, dashboard, media and assets/admin-navigation.js use exact current paths, gated destinations and accessible narrow controls. tests/run.php checks routed destinations and retired links. Synthetic Chromium covered owner GET pages and media states. No media removal, permission change, persistence or capability promotion."
+    },
+    {
+      "id": "121-isolated-installations",
+      "date": "2026-12-22",
+      "issues": [
+        121,
+        125,
+        141
+      ],
+      "components": [
+        "cms-07",
+        "cms-13"
+      ],
+      "summary": "Use rea-blueprint and rea-wp-block-themes for source-only installations. SiteProfileService and public views isolate business identity, documents, article storage, contact and programme fallbacks. Test synthetic profiles, responsive templates and source archive exclusions via tests/run.php and tests/fork-setup.test.cjs. No new database or data migration. Reference installation remains separate and direct Git history distribution is excluded from acceptance."
     }
   ]
 }
