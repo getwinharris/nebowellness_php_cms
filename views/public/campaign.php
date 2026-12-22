@@ -6,9 +6,11 @@ $ctaLabel = trim((string)($campaign['cta_label'] ?? '')) ?: 'Talk to our team';
 $formState = $_SESSION['campaign_form'] ?? [];
 if (($formState['slug'] ?? '') !== $campaign['slug']) $formState = [];
 else unset($_SESSION['campaign_form']);
+$quote = CampaignPageService::paymentSnapshot($campaign);
+$price = $quote['payment_enabled'] ? \App\Services\ConsultationFeeService::price(['amount_minor' => $quote['payment_fee_paise'], 'currency' => 'INR']) : '';
 if (empty($formState['success'])) {
 $submissionToken = bin2hex(random_bytes(16));
-$_SESSION['campaign_tokens'][$campaign['slug']][$submissionToken] = 'pending';
+$_SESSION['campaign_tokens'][$campaign['slug']][$submissionToken] = $quote;
 $_SESSION['campaign_tokens'][$campaign['slug']] = array_slice($_SESSION['campaign_tokens'][$campaign['slug']], -20, null, true);
 }
 $formValues = $formState['values'] ?? [];
@@ -25,6 +27,9 @@ $overview = trim((new \App\Services\MarkdownRenderer())->render((string)($campai
       <?php if ($summary !== ''): ?><p class="campaign-hero__summary"><?= e($summary) ?></p><?php endif; ?>
       <?php if (!empty($campaign['homepage_program']) && trim((string)($campaign['program_duration'] ?? '')) !== ''): ?>
         <p class="campaign-hero__duration"><span>Program duration</span><strong><?= e((string)$campaign['program_duration']) ?></strong></p>
+      <?php endif; ?>
+      <?php if ($price !== ''): ?>
+        <p class="campaign-hero__duration"><span>Programme fee (INR)</span><strong><?= e($price) ?></strong></p>
       <?php endif; ?>
       <div class="campaign-hero__actions">
         <a class="btn btn-primary" href="#campaign-enquiry">Enquire about this program</a>
@@ -64,7 +69,10 @@ $overview = trim((new \App\Services\MarkdownRenderer())->render((string)($campai
         <?php if (($_SESSION['user']['role'] ?? '') === 'customer'): ?><a class="campaign-text-link" href="/account/therapy">View my therapy requests</a><?php endif; ?>
       <?php else: ?>
         <?php if (!empty($formState['errors'])): ?><div role="alert" class="campaign-form-errors"><?php foreach ($formState['errors'] as $error): ?><p><?= e($error) ?></p><?php endforeach; ?></div><?php endif; ?>
-        <?php if (empty($_SESSION['user'])): ?><p class="campaign-enquiry__account">To track your request and pay online if approved, <a href="/login">sign in</a> before sending. You can also enquire as a guest.</p><?php endif; ?>
+        <?php if ($price !== ''): ?>
+          <p class="campaign-enquiry__account">The programme fee is <strong><?= e($price) ?></strong>. No payment is taken now. Signed-in customers can pay online after our team approves their request and proposes a time.</p>
+        <?php endif; ?>
+        <?php if (empty($_SESSION['user'])): ?><p class="campaign-enquiry__account"><a href="/login">Sign in</a> before sending to track your request<?= $price !== '' ? ' and pay online after approval' : '' ?>. Guests can send enquiries only.</p><?php endif; ?>
         <form method="post" action="/campaigns/<?= e(rawurlencode($campaign['slug'])) ?>/enquire" class="contact-form">
           <input type="hidden" name="submission_token" value="<?= e($submissionToken) ?>">
           <input type="hidden" name="_csrf" value="<?= e($_SESSION['csrf_token'] ??= bin2hex(random_bytes(16))) ?>">

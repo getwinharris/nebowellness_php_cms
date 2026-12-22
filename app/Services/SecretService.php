@@ -45,9 +45,17 @@ final class SecretService {
             foreach ($rows as $r) {
                 $stored = array_merge($stored, $this->decodeRecord($r));
             }
+            $envelope = $stored[CashfreeSettings::FIELD] ?? '';
+            $stored = self::withoutCashfree($stored);
+            try {
+                $stored += CashfreeSettings::unseal($envelope);
+                $stored['cashfree_revision'] = $envelope === '' ? 'new' : hash('sha256', $envelope);
+            } catch (\Throwable) {
+                $stored['cashfree_unavailable'] = true;
+            }
             return $this->normalize(array_replace(array_filter($env, fn($value) => $value !== ''), $stored));
         } catch (\Throwable) {
-            return $this->normalize(array_filter($env, fn($value) => $value !== ''));
+            return $this->normalize(['cashfree_unavailable'=>true] + array_filter($env, fn($value) => $value !== ''));
         }
     }
     /**
@@ -57,6 +65,19 @@ final class SecretService {
      * still use payment-key aliases. A failed read cannot become a partial overwrite.
      */
     public function save(array $values): void {
+        $this->mergeAndSave(self::withoutCashfree($values), null);
+    }
+
+    private static function withoutCashfree(array $values): array {
+        return array_filter($values, static fn($key) => !str_starts_with((string)$key, 'cashfree_') && $key !== 'confirm_live', ARRAY_FILTER_USE_KEY);
+    }
+
+    public function saveCashfree(array $input): void {
+        $this->mergeAndSave([], $input);
+    }
+
+    private function mergeAndSave(array $values, ?array $payment): void {
+        $current = null;
         $db = $this->store ?? new DatabaseService();
         unset($values['_csrf']);
         $existing = [];
@@ -67,12 +88,22 @@ final class SecretService {
             $rows = $db->read('secrets');
             usort($rows, fn(array $a, array $b): int => (($a['id'] ?? '') === 'app_secrets' ? 1 : 0) <=> (($b['id'] ?? '') === 'app_secrets' ? 1 : 0));
             foreach ($rows as $row) {
+                if (($row['id'] ?? '') === 'app_secrets') $current = $row;
                 $existing = array_merge($existing, $this->decodeRecord($row));
             }
         } catch (\Throwable) {
             // A read failure must not turn into a wipe: without the current values a
             // merge is impossible, so refuse rather than overwrite with a subset.
             throw new \RuntimeException('Could not read existing settings, so nothing was saved. Try again.');
+        }
+        if ($payment !== null) {
+            $envelope = $existing[CashfreeSettings::FIELD] ?? '';
+            $revision = $envelope === '' ? 'new' : hash('sha256', $envelope);
+            if (($payment['cashfree_revision'] ?? null) !== $revision) {
+                throw new \InvalidArgumentException('Cashfree settings changed. Reload before saving.');
+            }
+            $next = CashfreeSettings::changes($payment, CashfreeSettings::unseal($envelope));
+            $values = [CashfreeSettings::FIELD => CashfreeSettings::seal($next)];
         }
         // Materialize an older stored key pair into its own mode before merging submitted
         // IDs or missing password fields. Derive the active aliases on reads.
@@ -92,7 +123,7 @@ final class SecretService {
             'iv' => base64_encode($iv),
             'ciphertext' => base64_encode($cipher),
         ];
-        $db->upsert('secrets', $record, 'id');
+        $db->upsertIfRevision('secrets', $record, $current === null ? 'absent' : ResourceService::revision($current));
     }
     public function saveSecret(string $key, string $value): void {
         $this->save([$key => $value]);

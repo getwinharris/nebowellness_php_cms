@@ -1,6 +1,8 @@
 <?php
 namespace App\Services;
 
+use App\Integrations\Cashfree\CashfreeClient;
+
 final class TherapySessionService {
     public const TRANSITIONS = [
         'requested' => ['requested','approved','cancelled'], 'approved' => ['approved','confirmed','cancelled'],
@@ -36,9 +38,17 @@ final class TherapySessionService {
             $sessions = array_map($decode, $this->store->query('SELECT _data FROM therapy_sessions WHERE _owner = ?', [$owner]));
         }
         $records = [];
+        $campaigns = [];
         foreach ($contacts as $contact) {
             if (!empty($contact['campaign_slug']) && ($owner === null || ($contact['customer_id'] ?? '') === $owner)) {
                 $records[$contact['id']] = self::fromIntake($contact);
+                $campaignId = $contact['campaign_id'] ?? '';
+                if (is_string($campaignId) && $campaignId !== '' && CampaignPageService::paymentFee($contact) > 0) {
+                    if (!array_key_exists($campaignId, $campaigns)) $campaigns[$campaignId] = $this->store->find('campaign_pages', $campaignId);
+                    if (CampaignPageService::paymentAllowed($contact, $campaigns[$campaignId])) {
+                        $records[$contact['id']]['eligible_fee'] = CampaignPageService::paymentFee($contact);
+                    }
+                }
                 if ($owner === null) $records[$contact['id']]['contact_name'] = $contact['name'] ?? '';
             }
         }
@@ -49,7 +59,7 @@ final class TherapySessionService {
         }
         usort($records, static fn($a, $b) => strcmp($b['created_at'], $a['created_at']));
         if ($owner !== null) {
-            $columns = array_flip(['id','campaign_title','status','starts_at','ends_at','timezone','fee_paise','fee_description','payment_status']);
+            $columns = array_flip(['id','campaign_title','status','starts_at','ends_at','timezone','fee_paise','fee_description','payment_status','payment_provider','eligible_fee']);
             $records = array_map(static fn($r) => array_intersect_key($r, $columns), $records);
         }
         return $records;
@@ -64,14 +74,14 @@ final class TherapySessionService {
         return in_array($tz, \DateTimeZone::listIdentifiers(), true) ? $tz : 'Asia/Kolkata';
     }
 
-    public static function update(array $current, string $action, array $input, callable $available, int $now): array {
+    public static function update(array $current, string $action, array $input, callable $available, int $now, int $eligibleFee = 0): array {
         $session = $current;
         switch ($action) {
             case 'triage':
                 if ((string)$session['revision'] !== (string)($input['revision'] ?? '')) {
                     throw new \DomainException('This request changed. Reload it before saving.');
                 }
-                $session = self::triage($session, $input, $available, $now);
+                $session = self::triage($session, $input, $available, $now, $eligibleFee);
                 break;
             case 'start_order':
                 if (($input['user_id'] ?? '') === '' || $input['user_id'] !== $session['user_id']
@@ -92,13 +102,22 @@ final class TherapySessionService {
                 }
                 $session['checkout_start'] = $session['starts_at'];
                 if (!in_array($input['mode'] ?? '', ['test','live'], true)) throw new \DomainException('Payment mode unavailable.');
+                if ($eligibleFee < 100 || $eligibleFee !== $session['fee_paise']) {
+                    throw new \DomainException('The programme payment offer has changed. Contact our team before continuing.');
+                }
+                $session['payment_provider'] = 'cashfree';
                 $session['payment_status'] = 'ordering';
                 $session['payment_mode'] = $input['mode'];
                 break;
             case 'attach_order':
                 $order = $input['order'] ?? [];
                 if (($session['order_id'] ?? '') !== '' && $session['order_id'] === ($order['id'] ?? '')) return $session;
-                if ($session['payment_status'] !== 'ordering' || !preg_match('/^order_[A-Za-z0-9]+$/D', $order['id'] ?? '')
+                $cashfree = ($session['payment_provider'] ?? 'razorpay') === 'cashfree';
+                $validOrder = $cashfree
+                    ? ($order['id'] ?? '') === CashfreeClient::orderId($session) && ($order['mode'] ?? '') === $session['payment_mode']
+                    : preg_match('/^order_[A-Za-z0-9]+$/D', $order['id'] ?? '');
+                if ($session['payment_status'] !== 'ordering' || $session['status'] !== 'approved' || !$validOrder
+                    || ($order['provider'] ?? 'razorpay') !== ($session['payment_provider'] ?? 'razorpay')
                     || ($order['receipt'] ?? '') !== $session['id'] || ($order['currency'] ?? '') !== 'INR'
                     || ($order['amount'] ?? 0) !== $session['fee_paise']) throw new \DomainException('Order does not match the approved fee.');
                 $session['order_id'] = $order['id'];
@@ -128,13 +147,27 @@ final class TherapySessionService {
     }
 
     public static function matchesCapture(array $session, array $payment): bool {
-        return ($session['order_id'] ?? '') !== '' && ($payment['order_id'] ?? '') === $session['order_id']
-            && preg_match('/^pay_[A-Za-z0-9]+$/D', $payment['id'] ?? '')
+        $provider = $session['payment_provider'] ?? 'razorpay';
+        if (($payment['provider'] ?? 'razorpay') !== $provider) return false;
+        $validId = match ($provider) {
+            'cashfree' => ($payment['mode'] ?? '') === $session['payment_mode']
+                && $session['order_id'] === CashfreeClient::orderId($session)
+                && preg_match('/^[1-9][0-9]{0,31}$/D', $payment['id'] ?? ''),
+            'razorpay' => preg_match('/^pay_[A-Za-z0-9]+$/D', $payment['id'] ?? ''),
+            default => false,
+        };
+        return $validId && ($session['order_id'] ?? '') !== '' && ($payment['order_id'] ?? '') === $session['order_id']
             && ($payment['status'] ?? '') === 'captured' && ($payment['currency'] ?? '') === 'INR'
             && ($payment['amount'] ?? 0) === $session['fee_paise'];
     }
 
-    private static function triage(array $s, array $input, callable $available, int $now): array {
+    /** Disabling new checkout does not waive an existing offer on a later note or schedule edit. */
+    public static function triageFee(array $request, int $eligibleFee): int {
+        return in_array($request['payment_status'], ['offered','ordering','pending','paid'], true)
+            ? $request['fee_paise'] : $eligibleFee;
+    }
+
+    private static function triage(array $s, array $input, callable $available, int $now, int $eligibleFee = 0): array {
         $status = $input['status'] ?? '';
         if (!in_array($status, self::TRANSITIONS[$s['status']], true)) throw new \DomainException('Choose a valid next status.');
         $follow = $input['follow_up'] ?? '';
@@ -174,6 +207,7 @@ final class TherapySessionService {
             if (in_array($s['payment_status'], ['ordering','pending','paid'], true)) {
                 if ($fee !== $s['fee_paise'] || $description !== $s['fee_description']) throw new \DomainException('The fee and description are locked after checkout starts.');
             } else {
+                if ($fee !== self::triageFee($s, $eligibleFee)) throw new \DomainException('Use the programme fee shown for this request. Reload if the payment policy changed.');
                 $s['fee_paise'] = $fee;
                 $s['fee_description'] = $description;
                 $s['payment_status'] = $fee ? 'offered' : 'none';

@@ -1,0 +1,186 @@
+/* From the repository root:
+ * node tests/browser/cashfree-settings.cjs
+ * All data, sessions and the private Cashfree key are disposable. No user environment
+ * secrets are forwarded. PHP's HTTP transport is locked to the loopback DB fixture.
+ */
+'use strict';
+const assert=require('node:assert/strict');
+const {chromium}=require('playwright');
+const {spawn,execFileSync}=require('node:child_process');
+const fs=require('node:fs'),http=require('node:http'),net=require('node:net');
+const {randomBytes}=require('node:crypto'),path=require('node:path');
+const {once}=require('node:events');
+const repo=process.cwd(),random=()=>randomBytes(16).toString('hex');
+const schema=new Set(JSON.parse(execFileSync('php',['-r',"echo json_encode(array_keys((require 'storage/schema/collections.php')['collections']));"],{encoding:'utf8',env:{PATH:process.env.PATH}})));
+const phpRevision=row=>execFileSync('php',['-r',"require 'app/Services/ResourceService.php';echo App\\Services\\ResourceService::revision(json_decode(stream_get_contents(STDIN),true,flags:JSON_THROW_ON_ERROR));"],{input:JSON.stringify(row),encoding:'utf8',env:{PATH:process.env.PATH}});
+const tmp=fs.mkdtempSync('/tmp/payment-editor-'),web=path.join(tmp,'web'),owner=random(),key=random();
+const fixtureAuth=random(), mode=process.argv[2]||'all';
+const material={test:['sandbox_'+random(),'pair_test_'+random()],live:['example_'+random(),'pair_prod_'+random()]};
+const samples=Object.values(material).flat();
+const safe=value=>{for(const literal of samples)assert.ok(!String(value).includes(literal),'write-only credential was exposed')};
+const script=String.raw`<?php
+if (PHP_SAPI !== 'cli-server' || $_SERVER['REMOTE_ADDR']!=='127.0.0.1') exit;
+session_save_path(dirname(__DIR__).'/sessions');
+$path=parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH);
+if(preg_match('~^/assets/[a-zA-Z0-9_./-]+[.](css|js|woff2|svg|png|webp|jpg)$~D',$path) && !str_contains($path,'..')) {
+    if (!is_file(__DIR__.$path)) { http_response_code(404);exit; }
+    return false;
+}
+if (!preg_match('~^/(admin/campaigns|admin/campaign_pages/save|admin/integrations(?:/save)?|campaigns/demo-[0-9]+|login)$~D',$path)) {http_response_code(404);exit;}
+if (getenv('BAPX_DB_MODE')!=='remote'||!preg_match('~^http://localhost:[0-9]+/remotedb$~D',getenv('BAPX_REMOTE_DB_URL'))) exit;
+function curl_exec($handle) {
+    $url=curl_getinfo($handle,CURLINFO_EFFECTIVE_URL);
+    if ($url!==getenv('BAPX_REMOTE_DB_URL')) {
+        file_put_contents(dirname(__DIR__).'/blocked',preg_match('~^https://sandbox[.]cashfree[.]com/pg/orders/probe_[0-9a-f]{32}/payments/12345678$~D',$url)?"probe\n":"outside\n",FILE_APPEND);
+        throw new RuntimeException('Remote calls are disabled in this test.');
+    }
+    $multi=curl_multi_init();
+    curl_multi_add_handle($multi,$handle);
+    do {
+        $status=curl_multi_exec($multi,$running);
+        if ($running) curl_multi_select($multi,1);
+    } while($running && $status===CURLM_OK);
+    $result=curl_multi_getcontent($handle);
+    curl_multi_remove_handle($multi,$handle);
+    return $result;
+}
+require __DIR__.'/app/bootstrap.php';
+if (realpath(app_path())!==__DIR__) exit;
+if (hash_equals(getenv('QA_OWNER_TOKEN'),$_COOKIE['owner_fixture']??'')) {
+    $_SESSION['user']=['role'=>'admin','sub'=>'fixture-owner','name'=>'Fixture owner','email'=>'owner@example.test'];
+}
+(new App\Router(require app_path('app/routes.php')))->dispatch($_SERVER['REQUEST_METHOD'],$_SERVER['REQUEST_URI']);
+`;
+let db={},php,browser,dbServer,base,logs='',stage='boot',revisionWrites=0,unexpected=0;
+const respond=(res,code,body)=>{res.writeHead(code,{'Content-Type':'application/json'});res.end(JSON.stringify(body))};
+function reset(){db={settings:{app_settings:{id:'app_settings',module_campaigns:'1',module_blog:'1'}}};}
+function store(req,res) {
+ let str='';req.on('data',buf=>str+=buf);req.on('end',()=>{
+ const reject=()=>{unexpected++;respond(res,422,{error:'unsupported fixture operation'})};
+ if(req.url!=='/remotedb'||req.method!=='POST')return reject();
+ const body=JSON.parse(str);
+ if(body.password!==fixtureAuth)return reject();
+ const ok=extra=>respond(res,200,{success:true,...extra});
+ if(!body.action){
+  let sql=body.query;
+  if(sql==='SELECT id, _data FROM campaign_pages ORDER BY _created_at DESC, id ASC')sql='SELECT * FROM campaign_pages';
+  const match=/^SELECT \* FROM ([a-z_]+)( WHERE id = \?)?$/.exec(sql);
+  if(!match||!schema.has(match[1]))return reject();
+  const rows=Object.values(db[match[1]]||{}).filter(r=>!match[2]||r.id===body.params[0]);
+  return ok({data:rows.map(r=>({id:r.id,_data:JSON.stringify(r)}))});
+ }
+ const c=body.collection,r=body.record;
+ if(!schema.has(c)||!['secrets','audit_events','campaign_pages'].includes(c)||body.action!=='upsert'||typeof r?.id!=='string')return reject();
+ const old=db[c]?.[r.id];
+ if(c==='secrets'&&body.expected_revision===undefined)return reject();
+ if(body.expected_revision!==undefined) {
+  const firstCreate=c==='secrets'&&r.id==='app_secrets'&&body.expected_revision==='absent'&&!old;
+  if(!firstCreate&&(!old||body.expected_revision!==phpRevision(old)))return respond(res,409,{error:'stale'});
+  if(c==='secrets')revisionWrites++;
+ }
+ db[c]??={};db[c][r.id]={...old,...r};ok({record:db[c][r.id]});
+ });
+}
+async function start() {
+ for(const dir of ['web/app','web/storage','sessions'])fs.mkdirSync(path.join(tmp,dir),{recursive:true,mode:0o700});
+ fs.copyFileSync('app/bootstrap.php',path.join(web,'app/bootstrap.php'));
+ for(const f of ['app/Services','app/Controllers','app/Router.php','app/routes.php','assets','views','integrations','storage/schema','config'])fs.symlinkSync(path.join(repo,f),path.join(web,f));
+ fs.writeFileSync(path.join(web,'fixture.php'),script,{mode:0o600});
+ dbServer=http.createServer(store);dbServer.listen(0,'127.0.0.1');await once(dbServer,'listening');
+ const tmpPort=net.createServer();tmpPort.listen(0,'127.0.0.1');await once(tmpPort,'listening');const port=tmpPort.address().port;await new Promise(resolve=>tmpPort.close(resolve));
+ base='http://127.0.0.1:'+port;
+ php=spawn('php',['-d','disable_functions=curl_exec,mail,fsockopen,pfsockopen,stream_socket_client','-d','allow_url_fopen=0','-d','display_errors=0','-S','127.0.0.1:'+port,'fixture.php'],{cwd:web,env:{PATH:process.env.PATH,QA_OWNER_TOKEN:owner,APP_URL:'https://test-site.example.test',BAPX_DB_MODE:'remote',BAPX_REMOTE_DB_URL:'http://localhost:'+dbServer.address().port+'/remotedb',BAPX_MYSQL_PASS:fixtureAuth,SECRET_STORAGE_KEY:key,ALL_PROXY:'http://127.0.0.1:1',NO_PROXY:'localhost,127.0.0.1'}});
+ php.stderr.on('data',v=>logs+=v);php.stdout.on('data',v=>logs+=v);
+ browser=await chromium.launch({channel:'chrome',headless:true});
+}
+async function viewport(width){
+ reset();
+ const ctx=await browser.newContext({viewport:{width,height:844},hasTouch:width<744,serviceWorkers:'block',reducedMotion:'reduce'});
+ const errors=[];ctx.on('page',page=>page.on('pageerror',err=>errors.push(err.message)));
+ ctx.setDefaultTimeout(18000);
+ await ctx.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+ const p=await ctx.newPage(),other=await ctx.newPage();
+ const go=async(page,uri)=>{const r=await page.goto(base+uri,{waitUntil:'domcontentloaded'});assert.equal(r.status(),200,'page load');await page.waitForLoadState('load')};
+ const cashForm='#cashfree form:has([name=cashfree_revision])',ints='/admin/integrations',campaigns='/admin/campaigns';
+ const dim=async page=>{
+  const dims=await page.evaluate(()=>({page:document.documentElement.scrollWidth-innerWidth,cash:document.querySelector('#cashfree')?.scrollWidth-document.querySelector('#cashfree')?.clientWidth}));
+  assert.ok(dims.page<=1&&(!dims.cash||dims.cash<=1),'unexpected horizontal overflow '+JSON.stringify(dims));
+ };
+ const cashInputs=async page=>{
+  const flags=await page.locator('#cashfree input[type=password]').evaluateAll(els=>els.map(el=>el.value===''&&!el.getAttribute('value')&&el.autocomplete==='new-password'));
+  assert.equal(flags.length,4,'both credential pairs present');assert.ok(flags.every(Boolean),'credential input not write-only');safe(await page.content());safe(JSON.stringify(db));safe(logs);
+ };
+ const toast=async page=>page.locator('#toast-container').innerText();
+ const cashSave=async page=>{
+  const [res]=await Promise.all([page.waitForResponse(r=>r.url().endsWith('/admin/integrations/save')&&r.request().method()==='POST'),page.waitForEvent('load'),page.locator(cashForm+' button[type=submit]').click()]);
+  assert.equal(res.status(),302);await cashInputs(page);await dim(page);return toast(page);
+ };
+ const pair=async (env,page=p)=>{for(const [i,key] of ['app_id','secret_key'].entries())await page.fill('[name=cashfree_'+env+'_'+key+']',material[env][i]);};
+ const revision=page=>page.inputValue('[name=cashfree_revision]');
+ const modeSelect=p.locator('[name=cashfree_mode]');
+ stage=width+' anonymous gate';await go(p,ints);assert.equal(new URL(p.url()).pathname,'/login');
+ await ctx.addCookies([{name:'owner_fixture',value:owner,url:base}]);
+ if(mode!=='campaign'){
+ stage=width+' Cashfree default';await go(p,ints);await cashInputs(p);await dim(p);assert.equal(await revision(p),'new');assert.equal(await modeSelect.inputValue(),'test');
+ assert.equal(await p.locator('#cashfree .cashfree-check button').count(),0);
+ stage=width+' partial pair rejected';await p.fill('[name=cashfree_test_app_id]',material.test[0]);assert.match(await cashSave(p),/both|pair/i);assert.ok(!db.secrets);
+ stage=width+' invalid sandbox origin';await pair('test');await p.fill('[name=cashfree_test_origin]','https://example.test/settings');assert.match(await cashSave(p),/origin/i);assert.ok(!db.secrets);
+ stage=width+' first write';await go(other,ints);await pair('test');await p.fill('[name=cashfree_test_origin]','https://staging.example.test');assert.match(await cashSave(p),/settings saved/i);await p.reload();await cashInputs(p);
+ assert.match(await p.locator('#cashfree legend').first().innerText(),/saved/i);assert.equal(await p.inputValue('[name=cashfree_test_origin]'),'https://staging.example.test');
+ const first=await revision(p);assert.match(first,/^[a-f0-9]{64}$/);assert.ok(db.secrets.app_secrets.ciphertext);
+ stage=width+' stale first write';await other.fill('[name=cashfree_test_origin]','https://stale.example.test');assert.match(await cashSave(other),/changed|reload/i);assert.equal(await revision(other),first);
+ stage=width+' live requires saved pair';await modeSelect.selectOption('live');assert.match(await cashSave(p),/live credentials/i);assert.equal(await modeSelect.inputValue(),'test');
+ stage=width+' live requires opt-in';await pair('live');await modeSelect.selectOption('live');assert.match(await cashSave(p),/confirm/i);assert.equal(await revision(p),first);
+ stage=width+' simulate explicit toggle with synthetic pairs';await pair('live');await modeSelect.selectOption('live');await p.check('[name=confirm_live]');assert.match(await cashSave(p),/settings saved/i);assert.equal(await modeSelect.inputValue(),'live');assert.equal(await p.locator('#cashfree .cashfree-check button').count(),2);
+ stage=width+' switch back to sandbox and retain both';await modeSelect.selectOption('test');assert.match(await cashSave(p),/settings saved/i);assert.equal(await modeSelect.inputValue(),'test');const latest=await revision(p);
+ await p.reload();await cashInputs(p);assert.equal(await p.locator('#cashfree .cashfree-check button').count(),2);assert.equal(await p.locator('[name=confirm_live]').isChecked(),false);
+ stage=width+' stale existing update';await pair('test',other);assert.match(await cashSave(other),/changed|reload/i);assert.equal(await revision(other),latest);
+ stage=width+' verify no gateway traffic and safe failure';await Promise.all([p.waitForEvent('load'),p.getByRole('button',{name:'Check saved sandbox connection'}).click()]);assert.match(await toast(p),/could not confirm|unavailable/i);assert.equal(await revision(p),latest);await cashInputs(p);
+ const privateDir=fs.readdirSync(tmp).find(name=>name.startsWith('.bapxcms-payments-'));assert.ok(privateDir);const keyfile=path.join(tmp,privateDir,'settings.key');
+ assert.equal(fs.statSync(keyfile).mode&0o077,0);
+ stage=width+' missing key fails closed';fs.renameSync(keyfile,keyfile+'.hold');try{await p.reload();assert.equal(await p.locator('#cashfree form').count(),0);assert.match(await p.locator('#cashfree [role=alert]').innerText(),/unavailable/i);safe(await p.content());}finally{fs.renameSync(keyfile+'.hold',keyfile);}
+ await p.reload();assert.equal(await revision(p),latest);
+ console.log(width,'PASS write-only credentials, invalid pair/origin, explicit activation, sandbox restore, stale saves, blocked probe, missing key');
+ }
+ if(mode!=='cash'){
+ stage=width+' campaign default';await go(p,campaigns);await dim(p);
+ const slug='demo-'+width;
+ const edit=page=>page.locator('tr').filter({hasText:slug}).locator('.edit-item').click();
+ const toggle=p.locator('#campaign-payment-enabled'),fee=p.locator('#campaign-payment-fee'),saveButton=p.locator('#save-btn');
+ const submit=async(page=p,expected=200)=>{
+   const [response]=await Promise.all([page.waitForResponse(r=>r.url().endsWith('/admin/campaign_pages/save')),page.locator('#save-btn').click()]);
+   assert.equal(response.status(),expected);
+   if(expected===200)await page.waitForFunction(()=>document.querySelector('#resource-id')?.value===''&&document.querySelector('#field-title')?.value==='');
+   else await page.locator('#campaign-save-error').waitFor({state:'visible'});
+ };
+ const record=()=>Object.values(db.campaign_pages||{}).find(r=>r.slug===slug);
+ assert.equal(await toggle.isChecked(),false);assert.equal(await fee.isVisible(),false);assert.equal(await fee.isDisabled(),true);
+ await p.fill('#field-title','Trial programme '+width);await p.fill('#field-slug',slug);await p.selectOption('#field-status','published');
+ await toggle.focus();await p.keyboard.press('Space');assert.ok(await fee.isVisible());await saveButton.click();
+ assert.ok(await fee.evaluate(el=>el===document.activeElement));
+ stage=width+' price invalid';for(const bad of ['0','0.99','-1','1e2','1.023','1000000','1,234']){await fee.fill(bad);assert.ok(await fee.evaluate(el=>!el.checkValidity()));}
+ const invalid=await p.evaluate(async()=>{const form=document.getElementById('resource-form');const res=await fetch(form.action,{method:'POST',headers:{Accept:'application/json'},body:new FormData(form)});return res.status});assert.equal(invalid,422);assert.equal(record(),undefined);
+ stage=width+' price save';await fee.fill('1234.05');await p.locator('#campaign-form-preview summary').click();assert.match(await p.locator('#campaign-payment-preview').innerText(),/1234.05/);await submit();await p.reload();await edit(p);assert.equal(record().payment_fee_paise,123405);assert.ok(await toggle.isChecked());assert.equal(await fee.inputValue(),'1234.05');
+ await p.getByRole('button',{name:'Clear',exact:true}).click();await fee.waitFor({state:'hidden'});assert.equal(await toggle.isChecked(),false);await edit(p);
+ await go(other,campaigns);await edit(other);
+ stage=width+' public price';const guest=await browser.newPage({viewport:{width,height:844},serviceWorkers:'block',reducedMotion:'reduce'});
+ await guest.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+ guest.on('pageerror',err=>errors.push(err.message));await go(guest,'/campaigns/'+slug);await dim(guest);assert.match(await guest.locator('.campaign-hero').innerText(),/₹1,234.05/);assert.match(await guest.locator('.campaign-enquiry__card').innerText(),/after approval/i);
+ stage=width+' disable and reload';await toggle.uncheck();await submit();await p.reload();await edit(p);assert.equal(record().payment_enabled,false);assert.equal(record().payment_fee_paise,0);assert.equal(await fee.isVisible(),false);assert.equal(await toggle.isChecked(),false);
+ await guest.reload();assert.doesNotMatch(await guest.locator('.campaign-page').innerText(),/pay online|₹1,234.05|after approval/i);
+ await guest.close();
+ stage=width+' campaign conflict';await other.fill('#campaign-payment-fee','999.01');await submit(other,409);assert.equal(record().payment_enabled,false);assert.equal(record().payment_fee_paise,0);assert.match(await other.locator('#campaign-save-error').innerText(),/changed|reload/i);
+ console.log(width,'PASS programme off/on, keyboard and decimal validation, save/reload, preview, public price, disable, stale conflict');
+ }
+ assert.equal(errors.length,0,'browser script errors');safe(JSON.stringify(db));await ctx.close();
+}
+(async()=>{
+ try{
+  await start();for(const width of [375,390,1440])await viewport(width);
+  assert.equal(unexpected,0,'unhandled remoteDB calls');
+  if(mode!=='campaign'){assert.ok(revisionWrites>=6);assert.equal(fs.readFileSync(path.join(tmp,'blocked'),'utf8'),'probe\n'.repeat(3),'unexpected external operation requested');}
+  safe(logs);assert.ok(!/PHP (Warning|Fatal|Parse error)|\[unhandled\]/.test(logs),'PHP warning or error');
+  console.log('PASS isolated real Router, no PHP/JS errors, no external provider request completed');
+ }catch(err){let report=String(err.stack).slice(0,650);for(const v of samples)report=report.replaceAll(v,'[redacted]');console.error('FAIL',stage,report);if(/PHP (Warning|Fatal|Parse error)|\[unhandled\]/.test(logs))console.error(logs.split('\n').filter(x=>/PHP (Warning|Fatal|Parse error)|\[unhandled\]/.test(x)).slice(-2).map(x=>x.replace(/:.+?in /,' in ')));process.exitCode=1}
+ finally{if(browser)await browser.close();if(php){php.kill();if(php.exitCode===null)await once(php,'exit')}if(dbServer)dbServer.close();fs.rmSync(tmp,{force:true,recursive:true});}
+})();

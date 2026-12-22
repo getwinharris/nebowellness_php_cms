@@ -145,7 +145,7 @@ final class AdminController extends BaseController {
     }
     public function appointments(): void{$this->list('Sessions','appointments');}
     public function consultationAnalytics(): void{$this->render('admin/consultation-analytics',['pageTitle'=>'Consultation Analytics','metrics'=>(new ConsultationService())->analytics()]);}
-    public function campaigns(): void{$this->requireModule('campaigns');$this->resource('Campaign Pages','campaign_pages',$this->schemaFields('campaign_pages',['title','slug','summary','body','image_url','cta_label','cta_url','form_title','form_intro','form_button','form_success','form_phone','form_message','form_fields','form_require_otp','seo_title','seo_description','status']));}
+    public function campaigns(): void{$this->requireModule('campaigns');$this->resource('Campaign Pages','campaign_pages',$this->schemaFields('campaign_pages',['title','slug','summary','body','payment_enabled','payment_fee_paise','image_url','cta_label','cta_url','form_title','form_intro','form_button','form_success','form_phone','form_message','form_fields','form_require_otp','seo_title','seo_description','status']));}
     public function saveCampaign(): void{
         $this->requireModule('campaigns');
         $title = trim((string)($_POST['title'] ?? ''));
@@ -171,7 +171,12 @@ final class AdminController extends BaseController {
         foreach (['form_phone', 'form_message'] as $field) {
             $data[$field] = in_array($_POST[$field] ?? '', ['optional','required','hidden'], true) ? $_POST[$field] : 'optional';
         }
-        try { $data += CampaignPageService::programFields($_POST); } catch (\InvalidArgumentException $error) { $this->campaignSaveError($error->getMessage()); }
+        try {
+            $data += CampaignPageService::programFields($_POST);
+            $data += CampaignPageService::paymentFields($_POST);
+        } catch (\InvalidArgumentException $error) {
+            $this->campaignSaveError($error->getMessage());
+        }
         $data['form_require_otp'] = !empty($_POST['form_require_otp']);
         $fieldsJson = $_POST['form_fields'] ?? '';
         $decodedFields = is_string($fieldsJson) ? (trim($fieldsJson) === '' ? [] : json_decode($fieldsJson)) : null;
@@ -285,7 +290,45 @@ final class AdminController extends BaseController {
             'probeTargets'=>\App\Services\AiClient::probeTargets($config),
             'googleCallbackUri'=>\App\Services\GoogleCustomerAuthService::callbackUri()]);
     }
+    private function cashfreeSettings(string $action): void {
+        $service = new SecretService();
+        $outcome = 'unavailable';
+        try {
+            if ($action === 'save') {
+                $service->saveCashfree($_POST);
+                $outcome = 'saved';
+                $this->flash('Cashfree settings saved. Check the saved connection before enabling payments.', 'success');
+            } elseif (in_array($action, ['check_test','check_live'], true)) {
+                $mode = substr($action, 6);
+                $settings = $service->all();
+                $prefix = 'cashfree_'.$mode.'_';
+                $client = new \App\Integrations\Cashfree\CashfreeClient(
+                    $mode, $settings[$prefix.'app_id'] ?? '', $settings[$prefix.'secret_key'] ?? ''
+                );
+                $outcome = $client->probe();
+                $message = match ($outcome) {
+                    'reachable' => 'Cashfree is reachable. This check does not verify settlement. No order was created or payment taken.',
+                    'unauthorized' => 'Cashfree rejected the saved credentials. Check the environment and key pair.',
+                    default => 'Cashfree could not confirm the connection. Check network access and the merchant dashboard.',
+                };
+                $this->flash($message, $outcome === 'reachable' ? 'success' : 'error');
+            } else {
+                throw new \InvalidArgumentException('Choose a Cashfree settings action.');
+            }
+        } catch (\InvalidArgumentException $error) {
+            $this->flash($error->getMessage(), 'error');
+        } catch (\Throwable) {
+            $this->flash('Cashfree settings unavailable. Reload and check the private storage configuration.', 'error');
+        }
+        (new AuditLogService())->record($action==='save'?'save':'test','integrations','cashfree',['result'=>$outcome]);
+        $this->redirect('/admin/integrations#cashfree');
+    }
+
     public function saveIntegrations(): void {
+        if (isset($_POST['cashfree_revision']) || isset($_POST['cashfree_action'])) {
+            $this->cashfreeSettings(is_string($_POST['cashfree_action'] ?? null) ? $_POST['cashfree_action'] : '');
+            return;
+        }
         try {
             $values = \App\Integrations\GoogleSiteKit\GoogleSiteKitClient::settings($_POST);
             (new SecretService())->save(SecretService::integrationChanges($values));

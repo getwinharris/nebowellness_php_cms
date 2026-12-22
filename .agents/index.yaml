@@ -42,16 +42,16 @@ query_examples:
   - "rg -n -B4 -A12 'type: \"skill\"' .agents/index.yaml"
   - "rg -n '<term>' docs/project-index.json .agents/map.mmd .agents/index.yaml"
 summary:
-  concepts: 366
-  relationships: 316
+  concepts: 370
+  relationships: 321
   by_type:
     blog: 5
     controller: 14
-    doc: 56
+    doc: 57
     image: 40
-    route: 116
+    route: 118
     schema: 27
-    service: 76
+    service: 77
     skill: 32
 concepts:
   - id: "blog:gut-friendly-meals"
@@ -325,6 +325,14 @@ concepts:
     resource: "docs/research/rea/contracts/brand-asset-safety.md"
     tags: []
     filename: "brand-asset-safety.md"
+    header_image: ""
+  - id: "doc:cashfree-service-payments"
+    type: "doc"
+    title: "cashfree-service-payments"
+    description: ""
+    resource: "docs/research/rea/contracts/cashfree-service-payments.md"
+    tags: []
+    filename: "cashfree-service-payments.md"
     header_image: ""
   - id: "doc:catalog"
     type: "doc"
@@ -1396,6 +1404,21 @@ concepts:
       - "TherapySessionService"
       - "AuthService"
     view: "account/therapy"
+  - id: "route:get__account_therapy__id__cashfree_return"
+    type: "route"
+    title: "GET /account/therapy/{id}/cashfree-return"
+    description: "account.therapy.cashfree-return"
+    resource: "app/routes.php"
+    tags:
+      - "code"
+      - "route"
+    method: "GET"
+    path: "/account/therapy/{id}/cashfree-return"
+    controller: "TherapyController@cashfreeReturn"
+    services:
+      - "TherapySessionService"
+      - "AuthService"
+    view: "account/therapy"
   - id: "route:get__admin"
     type: "route"
     title: "GET /admin"
@@ -1630,6 +1653,7 @@ concepts:
     path: "/admin/integrations"
     controller: "AdminController@integrations"
     services:
+      - "CashfreeSettings"
       - "SettingsService"
       - "PaymentService"
       - "SecretService"
@@ -2652,6 +2676,7 @@ concepts:
     path: "/admin/integrations/save"
     controller: "AdminController@saveIntegrations"
     services:
+      - "CashfreeSettings"
       - "SecretService"
       - "AuditLogService"
       - "AuthService"
@@ -2969,6 +2994,21 @@ concepts:
       - "RateLimiter"
       - "DatabaseService"
     view: "public/404"
+  - id: "route:post__payment_therapy_cashfree_webhook__mode"
+    type: "route"
+    title: "POST /payment/therapy/cashfree/webhook/{mode}"
+    description: "therapy.cashfree.webhook"
+    resource: "app/routes.php"
+    tags:
+      - "code"
+      - "route"
+    method: "POST"
+    path: "/payment/therapy/cashfree/webhook/{mode}"
+    controller: "TherapyController@cashfreeWebhook"
+    services:
+      - "TherapySessionService"
+      - "SecretService"
+    view: "account/therapy"
   - id: "route:post__payment_therapy_webhook__mode"
     type: "route"
     title: "POST /payment/therapy/webhook/{mode}"
@@ -3524,6 +3564,14 @@ concepts:
     title: "CartService"
     description: "Service: CartService"
     resource: "app/Services/CartService.php"
+    tags:
+      - "code"
+      - "service"
+  - id: "service:CashfreeSettings"
+    type: "service"
+    title: "CashfreeSettings"
+    description: "Service: CashfreeSettings"
+    resource: "app/Services/CashfreeSettings.php"
     tags:
       - "code"
       - "service"
@@ -4260,6 +4308,9 @@ relationships:
     to: "service:CampaignPageService"
     relation: "uses"
   - from: "controller:AdminController"
+    to: "service:CashfreeSettings"
+    relation: "uses"
+  - from: "controller:AdminController"
     to: "service:ClinicContactService"
     relation: "uses"
   - from: "controller:AdminController"
@@ -4592,6 +4643,9 @@ relationships:
   - from: "route:get__account_therapy"
     to: "controller:TherapyController"
     relation: "handled_by"
+  - from: "route:get__account_therapy__id__cashfree_return"
+    to: "controller:TherapyController"
+    relation: "handled_by"
   - from: "route:get__admin"
     to: "controller:AdminController"
     relation: "handled_by"
@@ -4886,6 +4940,9 @@ relationships:
   - from: "route:post__mcp"
     to: "controller:McpController"
     relation: "handled_by"
+  - from: "route:post__payment_therapy_cashfree_webhook__mode"
+    to: "controller:TherapyController"
+    relation: "handled_by"
   - from: "route:post__payment_therapy_webhook__mode"
     to: "controller:TherapyController"
     relation: "handled_by"
@@ -5125,6 +5182,12 @@ relationships:
     relation: "stores"
   - from: "service:SupportTicketService"
     to: "schema:support_tickets"
+    relation: "stores"
+  - from: "service:TherapySessionService"
+    to: "schema:campaign_pages"
+    relation: "stores"
+  - from: "service:TherapySessionService"
+    to: "schema:contact_submissions"
     relation: "stores"
   - from: "service:TherapySessionService"
     to: "schema:therapy_sessions"

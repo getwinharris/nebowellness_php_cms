@@ -406,8 +406,22 @@ final class DatabaseService {
 
     /** Lock the row and compare the same revision shown by the editor before saving. */
     public function upsertIfRevision(string $table, array $record, string $expectedRevision): array {
+        if ($this->isTestMode()) throw new \RuntimeException("Revision writes require an isolated database.");
         if (!preg_match('/^[a-z_]+$/', $table) || empty($record['id'])) throw new \InvalidArgumentException('Record id is required.');
         if ($this->isRemote()) return $this->remoteMutation('upsert', $table, ['record'=>$record, 'expected_revision'=>$expectedRevision])['record'];
+        if ($table === 'secrets' && $record['id'] === 'app_secrets' && $expectedRevision === 'absent') {
+            // Insert only. A concurrent first save must never become an update.
+            $now = $this->sqlTimestamp(null);
+            $insert = $this->db()->prepare('INSERT INTO secrets (id, _data, _created_at, _updated_at) VALUES (?, ?, ?, ?)');
+            try {
+                $insert->execute([$record['id'], json_encode($record, JSON_THROW_ON_ERROR), $now, $now]);
+            } catch (\PDOException $error) {
+                if (($error->errorInfo[1] ?? 0) === 1062) throw new \DomainException('Settings changed. Reload before saving.');
+                throw $error;
+            }
+            self::$remoteQueryCache = [];
+            return $record;
+        }
         $pdo = $this->db();
         $pdo->beginTransaction();
         try {
@@ -508,7 +522,32 @@ final class DatabaseService {
                 $check->execute([$session['id'], $session['assignee_id'] ?? 'clinic', $session['user_id'], $session['ends_at'], $session['starts_at']]);
                 return !$check->fetchColumn();
             };
-            $result = TherapySessionService::update($current, $action, $values, $available, time());
+            // A staging client must never settle a sandbox order against a production remoteDB.
+            $newOrder = $action === 'start_order' && $current['payment_status'] === 'offered';
+            if ($newOrder || (($current['payment_provider'] ?? '') === 'cashfree' && in_array($action, ['start_order','attach_order','capture'], true))) {
+                $mode = $newOrder ? ($values['mode'] ?? '') : ($current['payment_mode'] ?? '');
+                $secrets = (new SecretService($this))->all();
+                \App\Integrations\Cashfree\CashfreeClient::siteOrigin($this->cfg['app_url'], $mode, $secrets['cashfree_test_origin'] ?? '');
+            }
+            // The serving database owns price authority. Never trust values supplied by a remote caller.
+            $eligibleFee = 0;
+            if (($action === 'triage' || $action === 'start_order') && !in_array($current['payment_status'], ['ordering','pending','paid'], true)) {
+                $lookup = $pdo->prepare('SELECT id, _data FROM contact_submissions WHERE id = ? FOR UPDATE');
+                $lookup->execute([$id]);
+                $row = $lookup->fetch(\PDO::FETCH_ASSOC);
+                $contact = $row ? self::remoteRecord($row) : [];
+                if (CampaignPageService::paymentFee($contact) > 0 && is_string($contact['campaign_id'] ?? null)) {
+                    $lookup = $pdo->prepare('SELECT id, _data FROM campaign_pages WHERE id = ? FOR UPDATE');
+                    $lookup->execute([$contact['campaign_id']]);
+                    $row = $lookup->fetch(\PDO::FETCH_ASSOC);
+                    $campaign = $row ? self::remoteRecord($row) : null;
+                    if (CampaignPageService::paymentAllowed($contact, $campaign)) {
+                        if (($contact['customer_id'] ?? '') !== $current['user_id']) throw new \DomainException('Customer identity has changed.');
+                        $eligibleFee = CampaignPageService::paymentFee($contact);
+                    }
+                }
+            }
+            $result = TherapySessionService::update($current, $action, $values, $available, time(), $eligibleFee);
             if ($result !== $current) $this->upsert('therapy_sessions', $result);
             $pdo->commit();
             return $result;

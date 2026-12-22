@@ -451,6 +451,13 @@ the configured program details distinct from the next steps, and repeat the form
 link there after the visitor has read the details. The enquiry band pairs brief
 guidance with a light form card, stacked on phones. The in-page links use the
 shared header offset and the configured form fields stay in their saved order.
+Online payment defaults to off for each programme. When enabled, show the
+INR price beside the programme details and repeat it by the enquiry form.
+Explain that guests can enquire, signed-in customers can pay after approval,
+and submitting an enquiry takes no payment. Keep payment prompts and prices
+out of enquiry-only programmes. The editor shows the price range and preview
+when payment is enabled and clears the saved fee when disabled.
+
 The Services index opens each program at its overview. Its latest published
 program leads in a wide feature, followed by smaller program cards below. Use
 the configured campaign image when supplied, with subject-specific Nebo artwork
