@@ -203,7 +203,7 @@ final class TherapySessionService {
             if (!preg_match('/^(\d{1,6})(?:\.(\d{1,2}))?$/D', $rupees, $parts)) throw new \DomainException('Enter a fee in rupees, including zero for a free session.');
             $fee = 100*(int)$parts[1] + (int)str_pad($parts[2] ?? '', 2, '0');
             $description = self::textValue($input, 'fee_description', 180);
-            if ($fee && (empty($s['user_id']) || $description === '' || $fee < 100)) throw new \DomainException('Paid sessions require a signed-in customer request, a fee description and at least ₹1.');
+            if ($fee && (empty($s['user_id']) || $description === '' || $fee < 100)) throw new \DomainException('Paid sessions require a signed-in customer request, a fee description and at least INR 1.');
             if (in_array($s['payment_status'], ['ordering','pending','paid'], true)) {
                 if ($fee !== $s['fee_paise'] || $description !== $s['fee_description']) throw new \DomainException('The fee and description are locked after checkout starts.');
             } else {

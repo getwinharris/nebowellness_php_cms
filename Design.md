@@ -674,3 +674,10 @@ Keep the selected programme visible as a link above the sign-in and registration
 forms. Return customers to its canonical enquiry section after authentication.
 Use ordinary links and form submissions so the journey works without scripts.
 Keep customer answers and payment information out of navigation URLs.
+
+### Consultation and programme prices
+
+Use the published three-letter currency code with the amount in Contact cards,
+selected fees, page sections and owner summaries. Keep the selected amount on
+one line. Programme prices use INR. A consultation selection starts an enquiry
+and makes no charge. An enquiry-only programme has no visible payment price.

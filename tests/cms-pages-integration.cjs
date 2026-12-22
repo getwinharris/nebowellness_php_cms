@@ -110,7 +110,7 @@ const revision=()=>php('echo json_encode(App\\Services\\ResourceService::revisio
         assert.equal((await post('publish',revision())).flash.type,'success');
         const dynamicRevision=revision();
         let dynamicHtml=await (await live()).text();
-        for(const value of ['First visible practitioner','Public programme Alpha','Published fee fixture','₹123.45','30 minutes','Shared published inclusion','Showing 1 of 2 published entries','An enquiry does not confirm an appointment']){
+        for(const value of ['First visible practitioner','Public programme Alpha','Published fee fixture','INR 123.45','30 minutes','Shared published inclusion','Showing 1 of 2 published entries','An enquiry does not confirm an appointment']){
             assert.ok(dynamicHtml.includes(value),value);
         }
         for(const value of ['Second visible practitioner','Public programme Beta','Hidden practitioner fixture','Private programme fixture','Private fee fixture','private team note','private campaign note']){

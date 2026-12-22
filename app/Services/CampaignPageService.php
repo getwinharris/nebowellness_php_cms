@@ -131,7 +131,7 @@ final class CampaignPageService {
         if (!in_array($enabled, ['0', '1'], true)) throw new \InvalidArgumentException('Choose whether to enable online payment.');
         if ($enabled === '0') return ['payment_enabled' => false, 'payment_fee_paise' => 0];
         $fee = ConsultationFeeService::minorUnits($input['payment_fee'] ?? null);
-        if ($fee < 100 || $fee > 99999999) throw new \InvalidArgumentException('Enter a programme price between ₹1 and ₹999,999.99.');
+        if ($fee < 100 || $fee > 99999999) throw new \InvalidArgumentException('Enter a programme price between INR 1 and INR 999,999.99.');
         return ['payment_enabled' => true, 'payment_fee_paise' => $fee];
     }
 

@@ -44,21 +44,82 @@ final class ConsultationFeeService {
             'display_order'=>self::whole($input['display_order']??0,0,9999),'status'=>$status,'inclusions'=>self::lines($input['inclusions']??'')];
     }
     public static function isFeeQuestion(string $question): bool {
-        return (bool)preg_match('/\b(fees?|prices?|pricing|cost|charges?|included|inclusions?|how much|how long|duration|minutes)\b/i',$question)
-            && (bool)preg_match('/\b(consultations?|follow[ -]?up|initial|online|fees?)\b/i',$question);
+        return (bool)preg_match('/\b(fees?|prices?|pricing|costs?|charges?|included|inclusions?|how much|how long|duration|minutes)\b/i',$question)
+            && (bool)preg_match('/\b(consultations?|follow[ ‐‑–—-]?up|initial|online|fees?)\b/iu',$question);
     }
+    /** Check currency and amount together, using only the published fee evidence. */
     public static function matchesNamedPrice(string $question,string $answer,array $catalogue): bool {
-        if (!preg_match('/\b(fees?|prices?|pricing|cost|charges?|how much)\b/i',$question)) return true;
-        $question=mb_strtolower($question);
-        $answer=preg_replace('/(?<=\d),(?=\d)/','',$answer)??$answer;
-        foreach ($catalogue['fees']??[] as $fee) {
-            $title=mb_strtolower((string)$fee['title']);
-            if ($title===''||!str_contains($question,$title)) continue;
-            $minor=(int)$fee['amount_minor'];
-            $whole=(string)intdiv($minor,100);
-            $fraction=$minor%100;
-            $pattern=preg_quote($whole,'/').($fraction?'\.'.preg_quote(rtrim(str_pad((string)$fraction,2,'0',STR_PAD_LEFT),'0'),'/').($fraction%10===0?'0?':''):'(?:\.0{1,2})?');
-            if (!preg_match('/(?<![0-9.])'.$pattern.'(?![0-9]|\.[0-9])/',$answer)) return false;
+        $fees=$catalogue['fees']??[];
+        if (!$fees) return true;
+        $asksPrice=(bool)preg_match('/\b(fees?|prices?|pricing|costs?|charges?|how much)\b/i',$question);
+        $normalize=static fn(string $text): string => preg_replace(
+            ['/(?<=\pL)[\h‐‑–—-]+(?=\pL)/u','/\bfollow ?ups?\b/','/\bconsultations\b/'],
+            [' ','follow up','consultation'],mb_strtolower(str_replace(['**','__','`'],'',$text))
+        );
+        $question=$normalize($question);
+        $answer=$normalize($answer);
+        $byTitle=[];
+        foreach ($fees as $fee) {
+            $title=$normalize(trim((string)($fee['title']??'')));
+            if ($title!=='') $byTitle[$title][]=$fee;
+        }
+        if (!$byTitle) return true;
+
+        // Match longer titles first so "consultation" cannot steal "initial consultation".
+        $titles=array_keys($byTitle);
+        usort($titles,static fn($a,$b)=>strlen((string)$b)<=>strlen((string)$a));
+        $names='~(?<![\pL\pN])('.implode('|',array_map(static fn($s)=>preg_quote((string)$s,'~'),$titles)).')(?![\pL\pN])~u';
+        preg_match_all($names,$question,$requested);
+        $required=array_fill_keys($requested[0],true);
+        $parts=preg_split($names,$answer,-1,PREG_SPLIT_DELIM_CAPTURE);
+        if ($parts===false) return false;
+        if (count($parts)===1) {
+            $matched=self::matchesFeeAmount($answer,$required ? $byTitle[array_key_first($required)] : $fees);
+            if ($matched===null) return !$asksPrice || !$required;
+            return $matched && count($required)<=1;
+        }
+        // Accept label-first or amount-first lists. Ambiguous mixed orders fail closed.
+        $leading=self::matchesFeeAmount($parts[0],$byTitle[$parts[1]]);
+        if ($leading===false) return false;
+        for ($i=1;$i<count($parts);$i+=2) {
+            $title=$parts[$i];
+            $claim=$parts[$leading ? $i-1 : $i+1];
+            $matched=self::matchesFeeAmount($claim,$byTitle[$title]);
+            if ($matched===false) return false;
+            if ($matched) unset($required[$title]);
+        }
+        if ($leading && self::matchesFeeAmount(end($parts),$fees)!==null) return false;
+        return !$asksPrice || !$required;
+    }
+
+    /** Null means no monetary claim. Every explicit price must match a candidate fee. */
+    private static function matchesFeeAmount(string $text,array $fees): ?bool {
+        $units=['₹'=>'INR','€'=>'EUR','£'=>'GBP','rs.'=>'INR','rs'=>'INR','rupees'=>'INR','rupee'=>'INR'];
+        $currency='(?:₹|€|£|rs\.?|rupees?|'.strtolower(implode('|',array_keys(self::CURRENCIES))).')';
+        $number='(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?';
+        $pattern='~(?<![\pL\pN.,])(?:('.$currency.')\h*('.$number.')|('.$number.')\h*('.$currency.'))(?![\pL\pN]|[.,]\d)~u';
+        preg_match_all($pattern,$text,$matches,PREG_SET_ORDER);
+        // A stray symbol, malformed amount or open-ended range is not a verified price.
+        $rest=preg_replace($pattern,'#',$text);
+        if ($rest===null || preg_match('~\p{Sc}|(?<!\pL)'.$currency.'(?!\pL)|#\h*(?:[-‐‑–—]|to|or)\h*\d|\d\h*[-‐‑–—]\h*#~u',$rest)) return false;
+        if (!$matches) {
+            if (preg_match('/\b(?:is free|no charge|free of charge)\b/',$text)) {
+                return in_array(0,array_column($fees,'amount_minor'),true);
+            }
+            return null;
+        }
+        foreach ($matches as $match) {
+            $unit=$match[1]!==''?$match[1]:$match[4];
+            $currencyCode=$units[$unit]??strtoupper($unit);
+            try {
+                $minor=self::minorUnits(str_replace(',','',$match[2]!==''?$match[2]:$match[3]));
+            } catch (\InvalidArgumentException) {
+                return false;
+            }
+            foreach ($fees as $fee) {
+                if ($currencyCode===$fee['currency'] && $minor===$fee['amount_minor']) continue 2;
+            }
+            return false;
         }
         return true;
     }

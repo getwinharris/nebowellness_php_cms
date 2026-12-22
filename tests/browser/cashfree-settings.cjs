@@ -217,6 +217,38 @@ async function viewport(width){
  console.log(width,'PASS write-only credentials, invalid pair/origin, explicit activation, sandbox restore, stale saves, blocked probe, missing key');
  }
  if(!['cash','navigation','handoff'].includes(mode)){
+ stage=width+' consultation currencies';
+ const fees = [
+  {id:'initial',title:'Initial visit',amount_minor:50000,currency:'INR',status:'published'},
+  {id:'follow',title:'Follow-up',amount_minor:123405,currency:'EUR',status:'published'},
+  {id:'draft',title:'Private draft',amount_minor:350,currency:'GBP',status:'draft'}
+ ].map((row,i)=>({...row,display_order:i,min_minutes:30,max_minutes:30,description:'',inclusions:[]}));
+ db.settings.app_settings.consultation_fees=fees;
+ const beforeFees=writes;
+ await go(p,'/admin/settings#consultation-catalogue');await dim(p);
+ assert.deepEqual((await p.locator('.fee-editor summary').allTextContents()).slice(0,3),[
+  'Initial visit · INR 500 · Published','Follow-up · EUR 1,234.05 · Published','Private draft · GBP 3.50 · Draft'
+ ]);
+ assert.equal(await p.inputValue('#fee-amount-follow'),'1234.05');
+ const visitor=await browser.newPage({viewport:{width,height:844},serviceWorkers:'block',reducedMotion:'reduce',javaScriptEnabled:false});
+ await visitor.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+ await go(visitor,'/contact#consultation-fees');await dim(visitor);
+ const cards=visitor.locator('.consultation-fee');
+ assert.deepEqual(await cards.locator('.consultation-fee__price').allInnerTexts(),['INR 500','EUR 1,234.05']);
+ assert.ok(await cards.locator('.consultation-fee__price').evaluateAll(prices=>prices.every(el=>{
+  const rect=el.getBoundingClientRect();
+  return rect.width>0 && rect.left>=0 && rect.right<=innerWidth+1 && el.scrollWidth<=el.clientWidth+1;
+ })));
+ for(const [index,price] of ['INR 500','EUR 1,234.05'].entries()){
+  const expected=base+'/contact?fee='+fees[index].id+'#contact-form';
+  await Promise.all([visitor.waitForURL(expected),cards.nth(index).locator('a').press('Enter')]);
+  assert.equal(await visitor.locator('.consultation-selection p').innerText(),fees[index].title+' · 30 minutes · '+price);
+  assert.ok(await visitor.locator('.consultation-selection__price').evaluate(el=>el.getClientRects().length===1));
+  await dim(visitor);
+ }
+ await visitor.close();assert.equal(writes,beforeFees);
+ delete db.settings.app_settings.consultation_fees;
+ console.log(width,'PASS owner and public currency codes, decimal price, draft isolation and native fee selection');
  stage=width+' campaign default';await go(p,campaigns);await dim(p);
  let slug='demo-'+width;
  const edit=page=>page.locator('tr').filter({hasText:slug}).locator('.edit-item').click();
@@ -233,14 +265,25 @@ async function viewport(width){
  await toggle.focus();await p.keyboard.press('Space');assert.ok(await fee.isVisible());await saveButton.click();
  assert.ok(await fee.evaluate(el=>el===document.activeElement));
  stage=width+' price invalid';for(const bad of ['0','0.99','-1','1e2','1.023','1000000','1,234']){await fee.fill(bad);assert.ok(await fee.evaluate(el=>!el.checkValidity()));}
- const invalid=await p.evaluate(async()=>{const form=document.getElementById('resource-form');const res=await fetch(form.action,{method:'POST',headers:{Accept:'application/json'},body:new FormData(form)});return res.status});assert.equal(invalid,422);assert.equal(record(),undefined);
- stage=width+' price save';await fee.fill('1234.05');await p.locator('#campaign-form-preview summary').click();assert.match(await p.locator('#campaign-payment-preview').innerText(),/1234.05/);await submit();await p.reload();await edit(p);assert.equal(record().payment_fee_paise,123405);assert.ok(await toggle.isChecked());assert.equal(await fee.inputValue(),'1234.05');
+ assert.match(await p.locator('#campaign-payment-range').innerText(),/INR 1 to INR 999999\.99/);
+ for (const bad of ['1,234','0.99']) {
+  await fee.fill(bad);
+  const [status,error]=await p.evaluate(async()=>{
+   const form=document.getElementById('resource-form');
+   const res=await fetch(form.action,{method:'POST',headers:{Accept:'application/json'},body:new FormData(form)});
+   return [res.status,(await res.json()).error];
+  });
+  assert.equal(status,422);assert.equal(record(),undefined);
+  if(bad==='0.99')assert.match(error,/INR 1 and INR 999,999\.99/);
+ }
+ stage=width+' price save';await fee.fill('1234.05');await p.locator('#campaign-form-preview summary').click();assert.match(await p.locator('#campaign-payment-preview').innerText(),/Programme fee INR 1234\.05/);await submit();await p.reload();
+ assert.equal(await p.locator('#record-list').getByText('INR 1,234.05',{exact:true}).count(),1);await edit(p);assert.equal(record().payment_fee_paise,123405);assert.ok(await toggle.isChecked());assert.equal(await fee.inputValue(),'1234.05');
  await p.getByRole('button',{name:'Clear',exact:true}).click();await fee.waitFor({state:'hidden'});assert.equal(await toggle.isChecked(),false);await edit(p);
  await go(other,campaigns);await edit(other);
  stage=width+' public price';const guest=await browser.newPage({viewport:{width,height:844},serviceWorkers:'block',reducedMotion:'reduce'});
  await guest.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
  guest.on('pageerror',err=>errors.push(err.message));await go(guest,'/campaigns/'+slug);await dim(guest);assert.match(await guest.locator('.campaign-hero').innerText(),/INR 1,234\.05/);assert.match(await guest.locator('.campaign-enquiry__card').innerText(),/after approval/i);
- stage=width+' disable and reload';await toggle.uncheck();await submit();await p.reload();await edit(p);assert.equal(record().payment_enabled,false);assert.equal(record().payment_fee_paise,0);assert.equal(await fee.isVisible(),false);assert.equal(await toggle.isChecked(),false);
+ stage=width+' disable and reload';await toggle.uncheck();await submit();await p.reload();await edit(p);assert.ok(await p.locator('#record-list').getByText('Off',{exact:true}).count());assert.equal(record().payment_enabled,false);assert.equal(record().payment_fee_paise,0);assert.equal(await fee.isVisible(),false);assert.equal(await toggle.isChecked(),false);
  await guest.reload();assert.doesNotMatch(await guest.locator('.campaign-page').innerText(),/pay online|INR 1,234\.05|after approval/i);
  await guest.close();
  stage=width+' campaign conflict';await other.fill('#campaign-payment-fee','999.01');await submit(other,409);assert.equal(record().payment_enabled,false);assert.equal(record().payment_fee_paise,0);assert.match(await other.locator('#campaign-save-error').innerText(),/changed|reload/i);

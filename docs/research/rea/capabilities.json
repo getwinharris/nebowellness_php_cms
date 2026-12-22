@@ -3649,6 +3649,19 @@
         "service-05"
       ],
       "summary": "Return customers to a unique published programme via the existing authentication routes and one-time OAuth transaction. Tests cover script-free sign-in, retries, two tabs, module and publication changes and owner defaults. No change to submission, settlement or Google identity approval."
+    },
+    {
+      "id": "239-currency-and-named-fee-checks",
+      "date": "2026-12-22",
+      "issues": [
+        239,
+        128
+      ],
+      "components": [
+        "service-04",
+        "harness-03"
+      ],
+      "summary": "Render explicit currencies in Contact, CMS and programme editors. ConsultationFeeService and tests/run.php check named fees on both agent paths. tests/browser/cashfree-settings.cjs campaign exercises price selection and toggles. No settlement or provider reliability claim."
     }
   ]
 }

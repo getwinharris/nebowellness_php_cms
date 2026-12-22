@@ -23,7 +23,7 @@
                 <a href="<?= e($entry['url']) ?>">View programme <span class="action-arrow" aria-hidden="true"></span><span class="sr-only">: <?= e($entry['title']) ?></span></a>
             <?php elseif ($section['type']==='fee_table'): ?>
                 <<?= $itemTag ?>><?= e($entry['title']) ?></<?= $itemTag ?>>
-                <p class="cms-live-price"><?= e($entry['display_price']) ?></p>
+                <p class="cms-live-price"><?= e(\App\Services\ConsultationFeeService::price($entry, currencyCode: true)) ?></p>
                 <p class="cms-live-detail"><?= e($entry['duration']) ?></p>
                 <?php if ($entry['description']!==''): ?><p><?= e($entry['description']) ?></p><?php endif; ?>
                 <?php if ($entry['inclusions']): ?><ul><?php foreach ($entry['inclusions'] as $inclusion): ?><li><?= e($inclusion) ?></li><?php endforeach; ?></ul><?php endif; ?>
