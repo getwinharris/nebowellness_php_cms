@@ -149,6 +149,12 @@ Update when an admin route, sidebar group, or CRUD form contract changes. The si
   fixtures. Exercise both payment states in Campaigns, an invalid price,
   a reloaded price, and a disabled offer with a previously approved fee.
 
+- Check the saved environment separately from the two credential states
+  after a fresh load. Confirm no credential text reaches the DOM. Use
+  `node tests/browser/cashfree-settings.cjs cash` for mode changes, missing
+  private storage and the separate connection forms. Never activate a
+  production checkout to test a status display.
+
 - Before entering Cashfree credentials on a new host, run Check private
   storage. Verify a fresh read after saving and a separate read-only gateway
   connection check. A successful local encryption check proves neither

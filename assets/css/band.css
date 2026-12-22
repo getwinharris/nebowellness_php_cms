@@ -7455,9 +7455,19 @@ main:has(> :is(.campaign-index, .campaign-page)) { padding-block-start: 0; paddi
 #cashfree .cashfree-pair { min-width: 0; margin: 0 0 var(--space-md); padding: var(--space-md); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
 #cashfree legend { font-weight: 600; padding-inline: .4rem; }
 #cashfree .admin-form__row > * { min-width: 0; }
-#cashfree .cashfree-confirm { display: flex; gap: .6rem; align-items: center; margin-block: var(--space-md); }
+#cashfree .cashfree-confirm { display: flex; flex-direction: row; text-transform: none; letter-spacing: normal; gap: .6rem; align-items: center; margin-block: var(--space-md); }
 #cashfree .cashfree-confirm input { width: 1.1rem; height: 1.1rem; flex-shrink: 0; }
-#cashfree .cashfree-check { display: inline-block; margin: var(--space-md) .5rem 0 0; }
+#cashfree .cashfree-status { display: flex; flex-wrap: wrap; border: 1px solid var(--color-border); border-radius: var(--radius-md); overflow: hidden; background: var(--color-border); gap: 1px; }
+#cashfree .cashfree-status > div { flex: 1 1 17rem; min-width: 0; display: grid; align-content: start; justify-items: start; gap: .5rem; background: var(--color-bg); padding: var(--space-md); overflow-wrap: anywhere; }
+#cashfree .cashfree-status .cashfree-mode { background: var(--color-bg-alt); }
+#cashfree .cashfree-status strong { display: flex; align-items: center; gap: .5rem; font-size: 1rem; line-height: 1.4; color: var(--color-ink); }
+#cashfree .cashfree-status svg { flex-shrink: 0; color: #276542; }
+#cashfree .cashfree-status span { color: var(--color-text-muted); font-size: .9rem; }
+#cashfree .cashfree-check { margin: 0; min-width: 0; }
+#cashfree .cashfree-check .btn { min-height: 44px; height: auto; padding: .55rem .85rem; line-height: 1.4; color: var(--color-ink); background: var(--color-bg); border-color: currentColor; }
+#cashfree .cashfree-check .btn:hover { background: var(--color-bg-alt); }
+#cashfree .cashfree-storage { border-top: 1px solid var(--color-border); margin-top: var(--space-md); }
+#cashfree a { color: inherit; text-decoration: underline; text-underline-offset: .16em; }
 #cashfree .btn { max-width: 100%; white-space: normal; }
 @media (max-width: 740px) {
     #cashfree .admin-form__row { display: grid; grid-template-columns: minmax(0, 1fr); }

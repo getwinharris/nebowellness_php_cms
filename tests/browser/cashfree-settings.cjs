@@ -130,8 +130,28 @@ async function viewport(width){
  }else if(mode==='navigation'){
   await require('./site-navigation.cjs')({browser,ctx,p,base,width,go,dim,db,errors,writes:()=>writes,stage:label=>{stage=width+' '+label;}});
  }else if(mode!=='campaign'){
+ const savedStatus=async(live,sandbox,real)=>{
+  const box=p.locator('#cashfree .cashfree-status');
+  assert.deepEqual(await box.locator('strong').allTextContents().then(xs=>xs.map(x=>x.trim())),[
+   real?'Live checkout selected':'Sandbox selected',
+   'Live credentials '+(live?'saved':'not configured'),
+   'Sandbox credentials '+(sandbox?'saved':'not configured')
+  ]);
+  assert.equal(await box.getByText('Live Cashfree payments are off.').count(),real?0:1);
+  assert.equal(await box.locator('form').count(),Number(live)+Number(sandbox));
+  assert.equal(await p.locator('#cashfree input[placeholder^="Saved"]').count(),2*(Number(live)+Number(sandbox)));
+  await dim(p);
+ };
  stage=width+' Cashfree default';await go(p,ints);await cashInputs(p);await dim(p);assert.equal(await revision(p),'new');assert.equal(await modeSelect.inputValue(),'test');
  assert.equal(await p.locator('#cashfree .cashfree-check button').count(),0);
+ await savedStatus(false,false,false);
+ assert.equal(await p.locator('#cashfree a[href="/admin/campaigns"]').count(),1);
+ db.settings.app_settings.module_campaigns='0';
+ await p.reload();
+ assert.equal(await p.locator('#cashfree a[href="/admin/campaigns"]').count(),0);
+ assert.equal(await p.locator('#cashfree a[href="/admin/settings"]').count(),1);
+ db.settings.app_settings.module_campaigns='1';
+ await p.reload();
  stage=width+' private storage preflight';
  await Promise.all([p.waitForEvent('load'),p.getByRole('button',{name:'Check private storage'}).click()]);
  assert.match(await toast(p),/passed the encryption and read-back check/);
@@ -139,19 +159,22 @@ async function viewport(width){
  stage=width+' partial pair rejected';await p.fill('[name=cashfree_test_app_id]',material.test[0]);assert.match(await cashSave(p),/both|pair/i);assert.ok(!db.secrets);
  stage=width+' invalid sandbox origin';await pair('test');await p.fill('[name=cashfree_test_origin]','https://example.test/settings');assert.match(await cashSave(p),/origin/i);assert.ok(!db.secrets);
  stage=width+' first write';await go(other,ints);await pair('test');await p.fill('[name=cashfree_test_origin]','https://staging.example.test');assert.match(await cashSave(p),/settings saved/i);await p.reload();await cashInputs(p);
+ await savedStatus(false,true,false);
  assert.match(await p.locator('#cashfree legend').first().innerText(),/saved/i);assert.equal(await p.inputValue('[name=cashfree_test_origin]'),'https://staging.example.test');
  const first=await revision(p);assert.match(first,/^[a-f0-9]{64}$/);assert.ok(db.secrets.app_secrets.ciphertext);
  stage=width+' stale first write';await other.fill('[name=cashfree_test_origin]','https://stale.example.test');assert.match(await cashSave(other),/changed|reload/i);assert.equal(await revision(other),first);
  stage=width+' live requires saved pair';await modeSelect.selectOption('live');assert.match(await cashSave(p),/live credentials/i);assert.equal(await modeSelect.inputValue(),'test');
  stage=width+' live requires opt-in';await pair('live');await modeSelect.selectOption('live');assert.match(await cashSave(p),/confirm/i);assert.equal(await revision(p),first);
  stage=width+' simulate explicit toggle with synthetic pairs';await pair('live');await modeSelect.selectOption('live');await p.check('[name=confirm_live]');assert.match(await cashSave(p),/settings saved/i);assert.equal(await modeSelect.inputValue(),'live');assert.equal(await p.locator('#cashfree .cashfree-check button').count(),2);
+ await savedStatus(true,true,true);
  stage=width+' switch back to sandbox and retain both';await modeSelect.selectOption('test');assert.match(await cashSave(p),/settings saved/i);assert.equal(await modeSelect.inputValue(),'test');const latest=await revision(p);
  await p.reload();await cashInputs(p);assert.equal(await p.locator('#cashfree .cashfree-check button').count(),2);assert.equal(await p.locator('[name=confirm_live]').isChecked(),false);
+ await savedStatus(true,true,false);
  stage=width+' stale existing update';await pair('test',other);assert.match(await cashSave(other),/changed|reload/i);assert.equal(await revision(other),latest);
  stage=width+' verify no gateway traffic and safe failure';await Promise.all([p.waitForEvent('load'),p.getByRole('button',{name:'Check saved sandbox connection'}).click()]);assert.match(await toast(p),/could not confirm|unavailable/i);assert.equal(await revision(p),latest);await cashInputs(p);
  const privateDir=fs.readdirSync(tmp).find(name=>name.startsWith('.bapxcms-payments-'));assert.ok(privateDir);const keyfile=path.join(tmp,privateDir,'settings.key');
  assert.equal(fs.statSync(keyfile).mode&0o077,0);
- stage=width+' missing key fails closed';fs.renameSync(keyfile,keyfile+'.hold');try{await p.reload();assert.equal(await p.locator('#cashfree form').count(),0);assert.match(await p.locator('#cashfree [role=alert]').innerText(),/unavailable/i);safe(await p.content());}finally{fs.renameSync(keyfile+'.hold',keyfile);}
+ stage=width+' missing key fails closed';fs.renameSync(keyfile,keyfile+'.hold');try{await p.reload();assert.equal(await p.locator('#cashfree form, #cashfree .cashfree-status').count(),0);assert.match(await p.locator('#cashfree [role=alert]').innerText(),/unavailable/i);safe(await p.content());}finally{fs.renameSync(keyfile+'.hold',keyfile);}
  await p.reload();assert.equal(await revision(p),latest);
  console.log(width,'PASS write-only credentials, invalid pair/origin, explicit activation, sandbox restore, stale saves, blocked probe, missing key');
  }

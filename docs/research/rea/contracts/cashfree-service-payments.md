@@ -28,3 +28,12 @@ Admin → Integrations → Cashfree Payments accepts independent write-only pair
 The existing encrypted secrets row contains a second authenticated envelope. The application creates a 0600 key on first save in a private 0700 sibling of the project named `.bapxcms-payments-<first 24 hex characters of SHA-256 of the resolved project path>/settings.key`. New pairs use PHP OpenSSL AES-256-GCM. Existing Sodium envelopes still need Sodium to open. The host needs write access to this private location. Run Check private storage before entering a pair. It creates the key on first use and verifies an authenticated round trip without saving credentials or contacting a provider. A settings save also checks the revision read back from storage. Back up this key to independent protected storage alongside the recovery plan for the encrypted record. Never include it in a repository, web root, database, log or exported installation. Restore the same key before enabling checkout after a move. The application fails closed if it cannot read a previously used key. A separate serving node that validates the sandbox origin requires the same authorized private provisioning. Use independent keys, credentials and data for independent installations.
 
 The secrets mutation uses the current row revision or an insert-only `absent` precondition. Deploy both ends of the protocol before attempting setup. Verify that a second stale tab cannot replace a newer save. Switching environments blocks launching a checkout for the previous environment. Continue verifying returns and notifications with the original credentials. Disabling an offer leaves previously approved amounts intact.
+
+### Reading saved settings
+
+In **Integrations → Cashfree Payments**, **Live credentials saved** means the
+server can read both encrypted values. They stay hidden after reload. The
+checkout summary shows the last saved environment, even while editing. A
+connection check uses that pair without creating an order. It cannot prove
+webhook delivery or settlement. If storage fails, suppress the summary and
+all actions. Verify each state in `node tests/browser/cashfree-settings.cjs cash`.

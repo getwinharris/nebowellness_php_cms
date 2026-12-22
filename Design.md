@@ -613,3 +613,10 @@ When no topics are configured, lead with a direct contact option. Show
 available service links and account actions for the current visitor.
 Allow long business names, contact addresses and topic labels to wrap
 inside the cards. Keep empty groups out of the keyboard sequence.
+
+## Cashfree in owner settings
+
+Show the saved checkout environment and both credential states above the
+replacement fields. Text conveys the state without relying on colour or icons.
+Keep connection checks beside the saved pair. On small screens the three
+states stack in reading order. Private values never appear in the markup.

@@ -3562,6 +3562,18 @@
         "cms-11"
       ],
       "summary": "Isolate Support navigation by installation, honour live module and role gates, expose page-specific social metadata and remove inherited reference logo/favicon paths on independent sites. Exercise fresh, draft, published, custom and reference profiles in tests/site-profile.test.cjs. No settings migration or private data copied."
+    },
+    {
+      "id": "199-cashfree-owner-status",
+      "date": "2026-12-22",
+      "issues": [
+        199
+      ],
+      "components": [
+        "service-06",
+        "service-07"
+      ],
+      "summary": "Show saved environment and both write-only credential states separately. Exercise each status, replacement hints, explicit activation, rollback to Sandbox, and unavailable storage in tests/browser/cashfree-settings.cjs. Connection checks remain owner initiated. Merchant checkout, receipt delivery and settlement remain unverified."
     }
   ]
 }
