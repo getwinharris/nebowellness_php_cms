@@ -1,6 +1,6 @@
 <?php use App\Services\TherapySessionService; ?>
 <div class="admin-card">
-    <h1>Therapy requests</h1>
+    <h2>Incoming requests</h2>
     <p>Review incoming enquiries, offer a session and follow up with the customer. Clinic times use <?= e($timezone) ?>.</p>
     <?php if ($requests): ?>
         <label class="therapy-filter" data-therapy-filter hidden>Show requests

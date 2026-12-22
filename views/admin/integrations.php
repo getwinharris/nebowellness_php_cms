@@ -5,10 +5,7 @@ $configuredCredentials = array_filter($credentialFields, static fn(string $key):
     ARRAY_FILTER_USE_KEY
 );
 ?>
-<div class="admin-card" style="border-left:4px solid var(--color-gold); margin-bottom:var(--space-lg);">
-    <h2 style="font-size:1rem; margin:0 0 var(--space-sm);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg> API Setup</h2>
-    <p style="margin:0; color:var(--color-text-muted); font-size:0.9rem;">These settings are for the website owner only. Visitors use program, campaign, journal, account, and enquiry pages. All site secrets for payments, email, analytics, and AI are stored encrypted in the project secret store and managed here &mdash; they are never kept in <code>.env</code>.</p>
-</div>
+<p class="integration-guidance">Only owners can manage these connections. Saved keys stay hidden.</p>
 <?php require __DIR__ . '/_cashfree.php'; ?>
 <div class="admin-card">
     <form method="post" action="/admin/integrations/save" class="admin-form">
@@ -75,7 +72,7 @@ $configuredCredentials = array_filter($credentialFields, static fn(string $key):
         </div>
         <p style="margin:var(--space-xs) 0 0; color:var(--color-text-muted); font-size:0.8rem;">Only sign-in permissions are used. Calendar and Google Meet are not used for this platform.</p>
 
-        <h2 style="font-size:1rem; margin:var(--space-xl) 0 var(--space-sm);">AI Model (Agent + Support Bot)</h2>
+        <h2 id="model-settings" tabindex="-1" style="font-size:1rem; margin:var(--space-xl) 0 var(--space-sm);">AI Model (Agent + Support Bot)</h2>
         <p style="margin:0 0 var(--space-md); color:var(--color-text-muted); font-size:0.85rem;">
             Configure an OpenAI-compatible API for the site AI agent and the support bot.
             Works with OpenAI, OpenRouter, or any OpenAI-compatible provider.
@@ -108,7 +105,7 @@ $configuredCredentials = array_filter($credentialFields, static fn(string $key):
         </div>
         <p style="margin:var(--space-xs) 0 0; color:var(--color-text-muted); font-size:0.8rem;">When configured, the TURN server is added to ICE servers for all WebRTC calls. Leave blank to use STUN only.</p>
 
-        <h2 id="google-reporting">Google reporting</h2>
+        <h2 id="google-reporting" tabindex="-1">Google reporting</h2>
         <p>Share the selected GA4 property with a dedicated service account as a Viewer. Add the same account as a restricted user of the Search Console property. Enable both reporting APIs in its Google Cloud project. <a href="/admin/search-performance">View reports</a></p>
         <div class="admin-form__row">
             <label>GA4 reporting property ID<input name="google_reporting_property" inputmode="numeric" pattern="[0-9]+" value="<?= e($secrets['google_reporting_property'] ?? '') ?>" placeholder="123456789"></label>
@@ -123,7 +120,7 @@ $configuredCredentials = array_filter($credentialFields, static fn(string $key):
         <p>Use the exact property shown in Search Console. Domain properties use DNS verification. URL-prefix properties can use the HTML verification token on the homepage. Submit <a href="/sitemap.xml">the XML sitemap</a> in Search Console.</p>
         <label>HTML verification token<input name="google_site_verification" value="<?= e($secrets['google_site_verification'] ?? '') ?>" placeholder="Token from the verification meta tag"></label>
 
-        <h2>PageSpeed Insights</h2>
+        <h2 id="pagespeed-settings" tabindex="-1">PageSpeed Insights</h2>
         <p>Optional Google API key for owner-requested Lighthouse and available real-user metrics. <a href="/admin/pagespeed">Run PageSpeed report</a>. No automatic collection or analysis of private routes.</p>
         <label>PageSpeed API key<input type="password" name="google_pagespeed_key" autocomplete="new-password" placeholder="<?= empty($secrets['google_pagespeed_key'])?'Optional API key':'Saved · leave blank to keep' ?>"></label>
 
@@ -154,7 +151,7 @@ $configuredCredentials = array_filter($credentialFields, static fn(string $key):
         </div>
         <p style="margin:var(--space-xs) 0 0; color:var(--color-text-muted); font-size:0.8rem;">Each public page automatically gets a unique title, description, and OG tags. Site Name is used in JSON-LD structured data and page titles.</p>
 
-        <h2 style="font-size:1rem; margin:var(--space-xl) 0 var(--space-sm);">Outbound Email (SMTP)</h2>
+        <h2 id="mail-settings" tabindex="-1" style="font-size:1rem; margin:var(--space-xl) 0 var(--space-sm);">Outbound Email (SMTP)</h2>
         <p style="margin:0 0 var(--space-md); color:var(--color-text-muted); font-size:0.85rem;">
             Enter the SMTP settings from your email provider. You can review and retry failed messages in Email Outbox.
         </p>

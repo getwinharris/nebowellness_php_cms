@@ -633,3 +633,13 @@ and link contrast and sample action against the chosen background. Keep
 the colour reset separate from the artwork save. Palette-backed primary
 buttons use a foreground with at least 4.5:1 contrast. If custom artwork
 is missing, preserve a readable home link and omit unavailable metadata.
+
+## Owner page navigation
+
+Keep each workspace’s existing hierarchy. Pair the breadcrumb with compact, named
+links to its sections and related tasks. In-page links must point to visible,
+focusable sections. Record selection opens the corresponding detail or editor
+and preserves the search when returning to the list. Keep post-save feedback
+visible. On narrow screens let links wrap and keep their targets at least 44px
+high. Paginate long email and session lists after filtering the loaded records.
+Keep all rows available when scripts are off.

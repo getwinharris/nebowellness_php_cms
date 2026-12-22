@@ -49,10 +49,12 @@
 
     <div class="admin-blog-editor__grid">
         <div class="admin-blog-editor__wide">
-            <div class="be-tabs" role="tablist">
-                <button type="button" class="be-tab is-active" data-mode="document" role="tab">Edit as document</button>
-                <button type="button" class="be-tab" data-mode="markdown" role="tab">Edit Markdown</button>
-                <button type="button" class="be-tab" data-mode="preview" role="tab">Preview</button>
+            <div class="be-tabs">
+                <div role="tablist" aria-label="Editor view">
+                    <button type="button" class="be-tab is-active" data-mode="document" role="tab" aria-selected="true" aria-controls="be-document" tabindex="0">Edit as document</button>
+                    <button type="button" class="be-tab" data-mode="markdown" role="tab" aria-selected="false" aria-controls="edit-content" tabindex="-1">Edit Markdown</button>
+                    <button type="button" class="be-tab" data-mode="preview" role="tab" aria-selected="false" aria-controls="be-preview" tabindex="-1">Preview</button>
+                </div>
                 <button type="button" class="btn btn-sm btn-outline" id="generate-draft">AI draft</button>
                 <button type="button" class="btn btn-sm btn-outline be-enhance" id="enhance-content">Enhance content</button>
             </div>
@@ -78,13 +80,13 @@
             </div>
 
             <!-- Document mode. Edits HTML for familiarity, but only Markdown is ever saved. -->
-            <div id="be-document" class="be-surface" contenteditable="true" role="textbox" aria-multiline="true"></div>
+            <div id="be-document" aria-label="Document" class="be-surface" contenteditable="true" role="textbox" aria-multiline="true"></div>
 
             <!-- Markdown mode. This is the exact text written to content/blog/posts/{slug}.md -->
-            <textarea name="content" id="edit-content" class="be-surface be-code" rows="18" hidden></textarea>
+            <textarea name="content" id="edit-content" aria-label="Markdown" class="be-surface be-code" rows="18" hidden></textarea>
 
             <!-- Preview mode. Same renderer and article styles as the public page. -->
-            <div id="be-preview" class="be-surface be-preview blog-post__body" hidden></div>
+            <div id="be-preview" aria-label="Preview" role="tabpanel" tabindex="0" class="be-surface be-preview blog-post__body" hidden></div>
 
             <p id="blog-ai-status" class="be-hint" role="status" aria-live="polite"></p>
             <div id="blog-ai-review" hidden>

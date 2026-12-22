@@ -227,3 +227,14 @@ bodies. Use synthetic artwork only. On production, change swatches without
 saving and reload to verify persisted values. Never reset a live palette as
 a test. Recheck the home link and social metadata after a missing-file test
 on an independent installation.
+
+### Page shortcuts, queues and long lists
+
+When changing the admin shell, compare the HTML routes in the project index
+with the page shortcuts in `views/layouts/admin.php`. Check each destination
+with empty and populated data. Test keyboard focus, disabled modules and both
+sides of the 768px breakpoint. Read form IDs with `getAttribute('id')` because
+a child control named `id` can shadow the property. Run
+`node tests/browser/admin-secondary.cjs` for queue return links, UTF-8 email
+previews and paging across filtered rows. Run `node tests/browser/blog-editorial.cjs`
+for editor mode selection and draft preservation. Never use customer data for fixtures.

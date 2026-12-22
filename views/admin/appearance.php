@@ -24,7 +24,7 @@ $swatches = ['palette_primary'=>'Primary', 'palette_secondary'=>'Accent', 'palet
         <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
         <input type="hidden" name="appearance_revision" value="<?= e($appearance_revision ?? '') ?>">
         <section class="admin-card" aria-labelledby="artwork-title">
-            <h2 id="artwork-title">Brand artwork</h2>
+            <h2 id="artwork-title" tabindex="-1">Brand artwork</h2>
             <?php foreach ($assets as $kind=>[$label,$hint,$accept,$raw]):
                 $saved = \App\Services\SiteProfileService::imagePath($raw);
                 $fallback = $defaults[$kind.'_url'] ?? '';
@@ -52,7 +52,7 @@ $swatches = ['palette_primary'=>'Primary', 'palette_secondary'=>'Accent', 'palet
             <?php endforeach; ?>
         </section>
         <section class="admin-card" aria-labelledby="colours-title">
-            <h2 id="colours-title">Brand colours</h2>
+            <h2 id="colours-title" tabindex="-1">Brand colours</h2>
             <p>Choose a swatch to change its colour. Text and links need at least 4.5:1 contrast with the background.</p>
             <div class="appearance-colours">
                 <?php foreach ($swatches as $key=>$label): ?>

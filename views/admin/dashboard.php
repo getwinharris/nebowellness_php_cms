@@ -7,7 +7,7 @@
         <a href="/admin/agent" class="btn btn-sm btn-outline">Enterprise Agent</a>
     </nav>
 </div>
-<section class="admin-card" id="agent-insights" aria-labelledby="agent-insights-title">
+<section class="admin-card" id="agent-insights" tabindex="-1" aria-labelledby="agent-insights-title">
     <div class="dashboard-heading">
         <div><h2 id="agent-insights-title">Agent health</h2><p>Recorded activity by UTC day, including today.</p></div>
         <nav class="dashboard-period" aria-label="Agent date range">
@@ -141,7 +141,7 @@
 <div class="admin-card dashboard-sessions">
     <div class="dashboard-heading">
         <div>
-            <h2>Recent Sessions</h2>
+            <h2 id="recent-sessions" tabindex="-1">Recent Sessions</h2>
             <p>Historical appointment requests are retained here for follow-up.</p>
         </div>
         <a href="/admin/appointments" class="btn btn-sm btn-ghost">View all sessions</a>

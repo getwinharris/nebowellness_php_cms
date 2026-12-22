@@ -1,4 +1,4 @@
-<section class="admin-card" id="site-navigation" aria-labelledby="navigation-title">
+<section class="admin-card" id="site-navigation" tabindex="-1" aria-labelledby="navigation-title">
     <h2 id="navigation-title">Primary menu</h2>
     <?= $__feedback['site-navigation'] ?? '' ?>
     <?php if (!empty($navigationError)): ?><p class="flash flash--error" role="alert"><?= e($navigationError) ?></p><?php endif; ?>

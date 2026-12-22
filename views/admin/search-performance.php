@@ -25,7 +25,7 @@ foreach (['analytics'=>'Google Analytics 4', 'search'=>'Search Console'] as $key
     $report = $reports[$key];
 ?>
 <section class="admin-card search-report">
-    <h2><?= e($title) ?></h2>
+    <h2 id="report-<?= e($key) ?>" tabindex="-1"><?= e($title) ?></h2>
     <?php if ($report['property'] !== ''): ?><p class="report-property"><?= e($report['property']) ?></p><?php endif; ?>
     <p><?= e($report['dates']['startDate']) ?> to <?= e($report['dates']['endDate']) ?> · <?= e($states[$report['state']]) ?></p>
     <?php if ($report['fetched'] !== null): ?><p>Retrieved <?= e(gmdate('Y-m-d H:i', $report['fetched'])) ?> UTC</p><?php endif; ?>

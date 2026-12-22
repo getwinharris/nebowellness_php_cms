@@ -25,7 +25,7 @@
 
 <div class="admin-card">
     <div class="admin-media-picker__head admin-media-library-heading">
-        <h2><?= $archived ? 'Archived uploads' : 'Media Library' ?></h2>
+        <h2 id="media-library" tabindex="-1"><?= $archived ? 'Archived uploads' : 'Media Library' ?></h2>
         <span><?= count($items) ?> file<?= count($items) === 1 ? '' : 's' ?> · newest first</span>
         <a class="btn btn-sm btn-ghost" href="<?= $archived ? '/admin/media' : '/admin/media?view=archive' ?>"><?= $archived ? 'Back to library' : 'View archived uploads' ?></a>
     </div>

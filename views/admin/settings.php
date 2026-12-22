@@ -9,17 +9,17 @@
         <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
         <div class="admin-form__row">
             <div class="form-group">
-                <label>Admin Username</label>
-                <input type="text" name="admin_username" value="<?= e($adminCredentials['username'] ?? '') ?>" autocomplete="username" required>
+                <label for="admin-username">Admin Username</label>
+                <input type="text" id="admin-username" name="admin_username" value="<?= e($adminCredentials['username'] ?? '') ?>" autocomplete="username" required>
             </div>
             <div class="form-group">
-                <label>Admin Email</label>
-                <input type="email" name="admin_email" value="<?= e($adminCredentials['email'] ?? '') ?>" autocomplete="email" required>
+                <label for="admin-email">Admin Email</label>
+                <input type="email" id="admin-email" name="admin_email" value="<?= e($adminCredentials['email'] ?? '') ?>" autocomplete="email" required>
             </div>
         </div>
         <div class="form-group">
-            <label>Admin Password</label>
-            <input type="password" name="admin_password" placeholder="Leave blank to keep current password" autocomplete="new-password">
+            <label for="admin-password">Admin Password</label>
+            <input type="password" id="admin-password" name="admin_password" placeholder="Leave blank to keep current password" autocomplete="new-password">
         </div>
         <button class="btn btn-primary btn-sm">Save Admin Login</button>
     </form>
@@ -30,7 +30,7 @@ $contactNumbers = \App\Services\ClinicContactService::channelsFromSettings($sett
 $supportNumber = \App\Services\ClinicContactService::supportNumber($settings);
 $invalidHandoff = array_key_exists('support_whatsapp', $settings) && $settings['support_whatsapp'] !== '' && $supportNumber === '';
 ?>
-<section class="admin-card" id="contact-channels" aria-labelledby="contact-channels-title">
+<section class="admin-card" id="contact-channels" tabindex="-1" aria-labelledby="contact-channels-title">
     <h2 id="contact-channels-title">Public contact channels</h2>
     <?= $__feedback['contact-channels'] ?? '' ?>
     <p id="channel-instructions">Enter up to four confirmed numbers per channel, one per line. Include + and the country code. Leave a channel blank to hide it.</p>
@@ -65,7 +65,7 @@ $invalidHandoff = array_key_exists('support_whatsapp', $settings) && $settings['
 try { $feeCatalogue=\App\Services\ConsultationFeeService::fromSettings($settings,false); }
 catch (\Throwable) { $feeCatalogue=null; }
 ?>
-<section class="admin-card" id="consultation-catalogue" aria-labelledby="fee-catalogue-title">
+<section class="admin-card" id="consultation-catalogue" tabindex="-1" aria-labelledby="fee-catalogue-title">
     <h2 id="fee-catalogue-title">Consultation fee catalogue</h2>
     <?= $__feedback['consultation-catalogue'] ?? '' ?>
     <p>Manage the fees shown on Contact and available to both agents. Save a draft to preview or choose Published to display it. These are informational fees only, not session charges or bookings.</p>
