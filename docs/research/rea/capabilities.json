@@ -2549,11 +2549,12 @@
       "title": "Task budget and interrupted recovery",
       "status": "partial",
       "acceptance": "Bounded loop, durable cancellation/checkpoints and safe resume.",
-      "finding": "Round/deadline bounds exist; persistent task recovery missing.",
+      "finding": "Round and deadline bounds exist. Accepted-turn replay can retry a failed private archive write without new inference. A rollback starts a fresh conversation for file-backed sessions. Durable task checkpoints, cancellation and interrupted inference recovery remain missing.",
       "issues": [
         82,
         134,
-        128
+        128,
+        192
       ],
       "references": [
         {
@@ -2565,9 +2566,26 @@
         {
           "path": "app/Services/AiClient.php",
           "anchor": "tool execution budget exhausted"
+        },
+        {
+          "path": "app/Services/AgentConversation.php",
+          "anchor": "function archiveRetrySnapshot("
+        },
+        {
+          "path": "app/Controllers/BaseController.php",
+          "anchor": "$chat->archiveRetrySnapshot($turnId)"
         }
       ],
-      "tests": [],
+      "tests": [
+        {
+          "path": "tests/agent-session.test.cjs",
+          "anchor": "Force a real filesystem failure"
+        },
+        {
+          "path": "tests/private-agent-journal.test.cjs",
+          "anchor": "new sessions cannot be resumed"
+        }
+      ],
       "production": null
     }
   ],
@@ -3074,6 +3092,20 @@
         "harness-08"
       ],
       "summary": "Address Codex review: private journal listing and confirmed cleanup classify records by validated updated_at rather than filesystem mtime, including restored backups. Candidate scan is bounded and completes before cleanup deletes any; expired copied record and current backdated-mtime fixture verify behavior. Very large inventory pagination remains separate."
+    },
+    {
+      "id": "192-journal-cleanup-rollback",
+      "date": "2026-12-22",
+      "issues": [
+        192,
+        134
+      ],
+      "components": [
+        "harness-05",
+        "harness-08",
+        "harness-10"
+      ],
+      "summary": "Separate the PHP session format for new file-backed conversations so a pre-file rollback cannot rearchive their messages in remoteDB. Preserve active v1 identity. Audit the actual removal count and completion flag after a partially failed owner cleanup. Synthetic route coverage includes authorization, confirmation, CSRF, interruption and retry. No coverage promotion, remote deletion or claim of hosted acceptance."
     }
   ]
 }

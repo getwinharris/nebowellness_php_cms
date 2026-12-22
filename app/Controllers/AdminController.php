@@ -701,9 +701,14 @@ final class AdminController extends BaseController {
     public function purgeAgentSessions(): void {
         try {
             if (($_POST['confirm']??null)!=='1') throw new \InvalidArgumentException('Confirm cleanup first.');
-            $count=(new \App\Services\AgentSessionService())->purgeExpired();
-            (new AuditLogService())->record('purge','private_agent_journals','expired',['count'=>$count]);
-            $this->flash($count.' expired private journal files removed. Historical remote records retained.','success');
+            $result = (new \App\Services\AgentSessionService())->purgeExpired();
+            (new AuditLogService())->record('purge', 'private_agent_journals', 'expired', $result);
+            $message = $result['count'].' expired private journal files removed. Historical remote records retained.';
+            if (!$result['complete']) {
+                $this->flash($message.' Cleanup stopped before it finished. Check file permissions and try again.', 'error');
+            } else {
+                $this->flash($message, 'success');
+            }
         } catch (\Throwable) { $this->flash('Could not remove expired sessions.','error'); }
         $this->redirect('/admin/agent-sessions');
     }

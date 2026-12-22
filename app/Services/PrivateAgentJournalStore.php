@@ -24,7 +24,11 @@ final class PrivateAgentJournalStore {
         $name=basename($directory);
         if ($parent===false||$name===''||$name==='.'||$name==='..'||!str_starts_with($directory,DIRECTORY_SEPARATOR)) throw new \RuntimeException('Private journal location unavailable.');
         $this->root=$parent.DIRECTORY_SEPARATOR.$name;
-        $documentRoot=realpath((string)($_SERVER['DOCUMENT_ROOT']??''));
+        $documentRoot = (string)($_SERVER['DOCUMENT_ROOT'] ?? '');
+        if ($documentRoot !== '') {
+            $documentRoot = realpath($documentRoot);
+            if ($documentRoot === false) throw new \RuntimeException('Unable to verify the web root.');
+        }
         foreach ([$app,$documentRoot] as $web) {
             if (is_string($web)&&$web!==''&&($this->root===$web||str_starts_with($this->root,rtrim($web,DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR))) {
                 throw new \RuntimeException('Private journals must be outside the public web root.');
@@ -233,10 +237,12 @@ final class PrivateAgentJournalStore {
     }
     /** Explicit owner cleanup only; never touches legacy remoteDB records.
      * Select validated candidates before deleting any. mtime is only a scan
-     * ordering hint, never the retention authority. */
-    public function purgeExpired(): int {
-        if(!$this->root(false))return 0;
-        return $this->lock(true,function():int{
+     * ordering hint, never the retention authority.
+     * @return array{count:int,complete:bool} Actual removals, even on partial failure.
+     */
+    public function purgeExpired(): array {
+        if (!$this->root(false)) return ['count'=>0, 'complete'=>true];
+        return $this->lock(true,function():array{
             $expired=[];$remaining=self::MAX_SCAN_BYTES;$deadline=microtime(true)+self::SCAN_SECONDS;
             $cutoff=$this->cutoff();
             foreach(array_reverse($this->files(),true) as $id=>$mtime){
@@ -248,10 +254,12 @@ final class PrivateAgentJournalStore {
             }
             $count=0;
             foreach($expired as $id){
-                if(!unlink($this->path($id)))throw new \RuntimeException('Private journal cleanup failed after '.$count.' removals.');
+                // Deletions cannot be rolled back. Stop and preserve the
+                // actual count for the owner and the audit trail.
+                if (!@unlink($this->path($id))) return ['count'=>$count, 'complete'=>false];
                 $count++;
             }
-            return $count;
+            return ['count'=>$count, 'complete'=>true];
         });
     }
 }

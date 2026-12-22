@@ -108,5 +108,5 @@ final class AgentSessionService {
     }
 
     /** New flat-file retention only. Historical remoteDB records are not deleted by this migration. */
-    public function purgeExpired(): int {return $this->files()->purgeExpired();}
+    public function purgeExpired(): array {return $this->files()->purgeExpired();}
 }

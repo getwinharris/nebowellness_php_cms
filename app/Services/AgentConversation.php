@@ -6,7 +6,10 @@ namespace App\Services;
 /** Short-lived conversation memory. Provider calls, tickets and draft forms have their own lifecycles. */
 final class AgentConversation
 {
-    private const VERSION = 2;
+    // A pre-file rollback only accepts version 2. Give new conversations
+    // their own version so that rollback cannot copy a private file to v1.
+    private const VERSION = 3;
+    private const LEGACY_VERSION = 2;
     private const MAX_TURNS = 12;
     private const IDLE_SECONDS = 3600;
     private array $state;
@@ -20,7 +23,12 @@ final class AgentConversation
             $_SESSION['agent_conversations'] = ['owner' => $owner];
         }
         $saved = json_decode($_SESSION['agent_conversations'][$surface] ?? 'null', true);
-        if (is_array($saved) && ($saved['version'] ?? null) === self::VERSION && ($saved['updated'] ?? 0) > time() - self::IDLE_SECONDS) {
+        $compatible = is_array($saved) && match ($saved['version'] ?? null) {
+            self::LEGACY_VERSION => ($saved['archive_version'] ?? 1) === 1,
+            self::VERSION => ($saved['archive_version'] ?? null) === PrivateAgentJournalStore::VERSION,
+            default => false,
+        };
+        if ($compatible && ($saved['updated'] ?? 0) > time() - self::IDLE_SECONDS) {
             $this->state = $saved;
         } else {
             $this->clear();

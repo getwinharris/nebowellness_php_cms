@@ -84,8 +84,60 @@ test('expiry is explicit, does not revive a stale archive, and cleanup deletes o
   const before=php('$s=new App\\Services\\AgentSessionService(privateStore:new App\\Services\\PrivateAgentJournalStore($argv[1]));echo json_encode(["expired"=>$s->get($argv[2]),"report"=>$s->recentReport()]);',[dir,id]);
   assert.equal(before.expired,null);assert.deepEqual(before.report.items.map(r=>r.id),[current]);
   assert.equal(php('$s=new App\\Services\\PrivateAgentJournalStore($argv[1]);try{$s->persist(json_decode($argv[2],true,flags:JSON_THROW_ON_ERROR));echo "false";}catch(DomainException){echo "true";}',[dir,JSON.stringify(old)]),true);
-  assert.equal(php('$s=new App\\Services\\AgentSessionService(privateStore:new App\\Services\\PrivateAgentJournalStore($argv[1]));echo json_encode($s->purgeExpired());',[dir]),1);
+  assert.deepEqual(php('$s=new App\\Services\\AgentSessionService(privateStore:new App\\Services\\PrivateAgentJournalStore($argv[1]));echo json_encode($s->purgeExpired());',[dir]),{count:1,complete:true});
   assert.ok((await readdir(dir)).includes(current+'.json'));assert.ok(!(await readdir(dir)).includes(id+'.json'));
   assert.equal(php('$s=new App\\Services\\PrivateAgentJournalStore($argv[1]);try{$s->persist(json_decode($argv[2],true,flags:JSON_THROW_ON_ERROR));echo "false";}catch(DomainException){echo "true";}',[dir,JSON.stringify(old)]),true);
  }finally{await rm(parent,{recursive:true,force:true});}
+});
+
+test('owner confirmation and CSRF guard cleanup, including partial failure and safe retry',async()=>{
+ const parent=await mkdtemp(path.join(os.tmpdir(),'bapxcms-journal-purge-'));
+ const dir=path.join(parent,'archive');
+ try{
+  const time=Math.floor(Date.now()/1000)-31*86400;
+  for(const char of ['a','b']){
+   const old=record({id:char.repeat(32),created_at:new Date(time*1000).toISOString().replace(/\.\d+Z$/,'Z')});
+   php('$s=new App\\Services\\PrivateAgentJournalStore($argv[1],static fn()=>(int)$argv[3]);$s->persist(json_decode($argv[2],true,flags:JSON_THROW_ON_ERROR));echo "true";',[dir,JSON.stringify(old),String(time)]);
+  }
+  const count=async()=> (await readdir(dir)).filter(name=>name.endsWith('.json')).length;
+  const purge=(role='admin',csrf='fixture-token',confirm='1')=>JSON.parse(execFileSync('php',
+    ['tests/fixtures/private-journal-purge.php',parent,role,csrf,confirm],
+    {cwd:root,env:{...env,BAPX_AGENT_JOURNAL_TEST_DIR:dir},encoding:'utf8'}));
+  for(const result of [purge('guest'),purge('customer'),purge('admin','invalid'),purge('admin','fixture-token','0')]){
+   assert.equal(result.status,302);
+   assert.deepEqual(result.audit,[]);
+  }
+  assert.equal(await count(),2);
+  const partial=purge();
+  assert.equal(await count(),1);
+  assert.equal(partial.flash.type,'error');
+  assert.match(partial.flash.message,/^1 expired .*Cleanup stopped/);
+  assert.deepEqual(partial.audit,[{event:'private_agent_journals.purge',meta:{count:1,complete:false}}]);
+  const retry=purge();
+  assert.equal(await count(),0);
+  assert.equal(retry.flash.type,'success');
+  assert.deepEqual(retry.audit,[{event:'private_agent_journals.purge',meta:{count:1,complete:true}}]);
+ }finally{await rm(parent,{recursive:true,force:true});}
+});
+
+test('new sessions cannot be resumed by a v1-only rollback and existing remote sessions keep their identity',()=>{
+ const result=php(String.raw`
+   $fresh=new App\Services\AgentConversation('support');
+   $state=json_decode($_SESSION['agent_conversations']['support'],true,flags:JSON_THROW_ON_ERROR);
+   $resumed=new App\Services\AgentConversation('support');
+   $legacy=$state;
+   $legacy['version']=2;
+   unset($legacy['archive_version']);
+   $_SESSION['agent_conversations']['support']=json_encode($legacy,JSON_THROW_ON_ERROR);
+   $old=new App\Services\AgentConversation('support');
+   $before=$old->journal();
+   $old->clear();
+   echo json_encode([
+     'rollbackAccepts'=>$state['version']===2,
+     'resumed'=>$resumed->id()===$fresh->id(),
+     'legacyRetained'=>$before['id']===$fresh->id()&&$before['schema_version']===1,
+     'reset'=>$old->id()!==$fresh->id()&&$old->journal()['schema_version']===2
+   ],JSON_THROW_ON_ERROR);
+ `);
+ assert.deepEqual(result,{rollbackAccepts:false,resumed:true,legacyRetained:true,reset:true});
 });

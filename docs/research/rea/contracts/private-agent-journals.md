@@ -9,9 +9,16 @@ and docs/subsystems/session-telemetry.md
 This change adapts the already registered private history/repair boundary,
 not full event-log replay or checkpoint recovery.
 
+Native skills used for review are `rea-woocommerce-stale-pr-audit` for
+branch and issue reconciliation, `rea-wp-env` for isolated failure fixtures
+and `rea-wp-wpcli-and-ops` for retention and rollback checks.
+
 ## Runtime contract
 
-New AgentConversation states explicitly select archive schema version 2.
+New AgentConversation states use PHP session format 3 and archive schema
+version 2. Pre-file deployments only resume PHP session format 2, so a
+rollback starts a fresh chat and cannot send file-backed history to remoteDB.
+Existing format 2 sessions retain their v1 remote archive until expiry or reset.
 The private archive root is derived from the canonical installation path,
 outside both the application and the serving document root. Never accept
 a directory from a request or fall back to public storage. Directories
@@ -47,6 +54,9 @@ Limits: 100 events, approximately 1 MiB, 16 trace steps, 12 source paths.
 Expired snapshots cannot be updated while retained or recreated from an entirely expired event snapshot after cleanup. The inventory cap is enforced for new files. Owner-triggered
 confirmed cleanup removes at most 100 expired private files; stored
 updated_at is authoritative even after backup copy changes file mtime.
+After a failed deletion, cleanup stops and reports how many removals already
+succeeded. The audit event records that count and a completion flag. Retry
+requires a fresh confirmed owner submission and revalidates expiry.
 Inventory scans have a 64 MiB / four-second budget; exceeding it reports
 unavailable rather than presenting an incorrect list or deleting from an
 incomplete candidate scan. Very large inventories need bounded pagination
@@ -67,6 +77,9 @@ remoteDB collections.
 tests/private-agent-journal.test.cjs covers permissions, path containment,
 event projection, identical replay, concurrent writers, interrupted
 staging, stale archive expiry and bounded file cleanup, and owner-only export through the actual router.
+The cleanup route fixture checks owner access, CSRF, confirmation, an
+interrupted batch, audit metadata and retry. A session format fixture checks
+rollback isolation and continued v1 identity.
 tests/agent-session.test.cjs exercises the real Support and Enterprise
 chat endpoints with a loopback provider and private temporary archive.
 tests/remote-collection-contract.cjs proves new writes/reads require no

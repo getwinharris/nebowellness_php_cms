@@ -136,3 +136,10 @@ hosting permission safely and verify an owner-authorized test session
 before claiming live archive acceptance. Existing remoteDB v1 archives
 are retained. Include the private directory in protected backups; do
 not commit transcripts or expose them through web or public agent tools.
+
+On a rollback to pre-file code, leave the private directory and backups
+intact. The older runtime starts a fresh chat for file-backed sessions.
+Their saved transcripts remain on disk and require a compatible release
+for owner access. Do not import them into the legacy collection. Confirm
+that the owner can still retrieve an existing v1 archive and verify the
+deployed revision before restoring the compatible release.
