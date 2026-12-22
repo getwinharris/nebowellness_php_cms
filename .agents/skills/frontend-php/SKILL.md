@@ -110,3 +110,8 @@ For Support handoff tests, intercept all external requests before opening
 the panel. Verify exact approved topic text, stale and revoked destinations,
 keyboard cancellation, draft preservation and no referrer. Never forward a
 chat transcript or send a test message to a real WhatsApp contact.
+
+Run `node tests/browser/support-sources.cjs` with the local browser
+dependencies. Exercise fresh and restored replies with each combination of
+Blog and Campaigns enabled. Include a menu that omits an enabled module.
+Check citations, actions and automatic opening independently of reply text.

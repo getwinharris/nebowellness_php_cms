@@ -3440,6 +3440,20 @@
         "cms-11"
       ],
       "summary": "Use the canonical owner settings snapshot for revision checks across contact channels, consultation fees and the Foundation figure. Keep private navigation out of public form fields. Render section feedback even without scripts. Exercise drafts, saves, stale revisions and native validation in tests/browser/support-contacts.cjs. No scope or coverage change."
+    },
+    {
+      "id": "128-support-link-availability",
+      "date": "2026-12-22",
+      "issues": [
+        128,
+        167
+      ],
+      "components": [
+        "a2ui-01",
+        "a2ui-05",
+        "a2ui-06"
+      ],
+      "summary": "Filter current and restored navigation actions and citations in assets/support-chat.js from server-rendered module flags. Exercise custom menus, disabled modules and rejected automatic opens in tests/browser/support-sources.cjs. No new action, module or transport."
     }
   ]
 }

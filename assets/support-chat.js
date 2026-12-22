@@ -169,8 +169,20 @@
         return pendingTicket.id;
     }
 
+    // Session history may predate a module change. Use this page's flags, not the owner's menu choices.
+    const supportPages = new Set([
+        '/', '/#team', '/about', '/login', '/support', '/contact', '/contact#contact-form', '/contact#consultation-fees',
+    ]);
+    if (form.querySelector('.support-panel__handoff')) supportPages.add('/account/therapy');
+
     function isActionPath(path) {
-        return typeof path === 'string' && /^\/(?!\/)[a-z0-9/#-]*$/i.test(path);
+        if (typeof path !== 'string' || path.length > 256) return false;
+        if (supportPages.has(path)) return true;
+        if (panel.dataset.programmes === '1' && (
+            /^\/#programs(?:-[a-z0-9]+)*$/.test(path) ||
+            /^\/campaigns(?:\/[a-z0-9]+(?:-[a-z0-9]+)*(?:#campaign-enquiry)?)?$/.test(path)
+        )) return true;
+        return panel.dataset.blog === '1' && /^\/blog(?:\/(?:category\/)?[a-z0-9]+(?:-[a-z0-9]+)*)?$/.test(path);
     }
 
     function appendMessage(turn, speaker, value) {
