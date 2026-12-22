@@ -171,6 +171,7 @@ $__active = static fn(string $path): string => $__path === $path ? ' class="acti
             $__sections = match ($__path) {
                 '/admin/settings' => ['contact-channels','consultation-catalogue'],
                 '/admin/site-profile' => ['site-navigation'],
+                '/admin/integrations' => ['cashfree'],
                 default => [],
             };
             if (!in_array($__section, $__sections, true)) $__section = '';
