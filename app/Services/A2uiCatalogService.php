@@ -126,7 +126,7 @@ final class A2uiCatalogService
                     $count=count($items);break;
                 case 'published_consultation_fees':
                     $title='Published consultation fees (display only)';
-                    foreach (array_slice($data['fees'],0,4) as $fee) $items[]=['label'=>$fee['title'],'value'=>$fee['display_price'].' · '.$fee['duration']];
+                    foreach (array_slice($data['fees'],0,4) as $fee) $items[]=['label'=>$fee['title'],'value'=>ConsultationFeeService::price($fee, currencyCode: true).' · '.$fee['duration']];
                     $count=count($data['fees']);break;
                 case 'published_programmes':
                     $title='Published programmes';

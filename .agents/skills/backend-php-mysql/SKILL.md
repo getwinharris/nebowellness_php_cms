@@ -87,3 +87,8 @@ programme sign-in, two tabs, validation retries, disabled and unpublished
 programmes, the admin landing page and one-time Google state denial and replay.
 Inspect the local OAuth redirect without following it to a provider. A successful
 real Google exchange remains separate acceptance.
+
+When checking chat prices, test the same question on both surfaces. Compare
+the retrieved amount and currency, rendered answer and A2UI metric. Include
+a separate programme price in the test. Distinguish a retrieved fact mismatch
+from provider timeouts and failed attempts using the owner diagnostics.

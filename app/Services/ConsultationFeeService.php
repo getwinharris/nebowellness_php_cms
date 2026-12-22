@@ -48,7 +48,7 @@ final class ConsultationFeeService {
             && (bool)preg_match('/\b(consultations?|follow[ ‐‑–—-]?up|initial|online|fees?)\b/iu',$question);
     }
     /** Check currency and amount together, using only the published fee evidence. */
-    public static function matchesNamedPrice(string $question,string $answer,array $catalogue): bool {
+    public static function matchesNamedPrice(string $question,string $answer,array $catalogue,array $programme=[]): bool {
         $fees=$catalogue['fees']??[];
         if (!$fees) return true;
         $asksPrice=(bool)preg_match('/\b(fees?|prices?|pricing|costs?|charges?|how much)\b/i',$question);
@@ -69,6 +69,24 @@ final class ConsultationFeeService {
         $titles=array_keys($byTitle);
         usort($titles,static fn($a,$b)=>strlen((string)$b)<=>strlen((string)$a));
         $names='~(?<![\pL\pN])('.implode('|',array_map(static fn($s)=>preg_quote((string)$s,'~'),$titles)).')(?![\pL\pN])~u';
+        // Keep separately evidenced programme sentences out of the consultation catalogue.
+        // A mixed sentence or an unknown amount still goes through the strict check.
+        $programmeTitle=$normalize(trim((string)($programme['title']??'')));
+        if ($programmeTitle!=='' && !empty($programme['body'])) {
+            $published=self::moneyClaims($normalize($programme['body']));
+            if ($published) {
+                $sentences=preg_split('/(?<=[.!?])\s+|[\r\n;]+/u',$answer);
+                foreach ($sentences as $index=>$sentence) {
+                    if (!str_contains($sentence,$programmeTitle) || preg_match($names,$sentence)
+                        || preg_match('/\b(?:consultation|follow up)\b/',$sentence)) continue;
+                    $claims=self::moneyClaims($sentence);
+                    if (!$claims) continue;
+                    foreach ($claims as $claim) if (!in_array($claim,$published,true)) return false;
+                    unset($sentences[$index]);
+                }
+                $answer=implode("\n",$sentences);
+            }
+        }
         preg_match_all($names,$question,$requested);
         $required=array_fill_keys($requested[0],true);
         $parts=preg_split($names,$answer,-1,PREG_SPLIT_DELIM_CAPTURE);
@@ -94,6 +112,30 @@ final class ConsultationFeeService {
 
     /** Null means no monetary claim. Every explicit price must match a candidate fee. */
     private static function matchesFeeAmount(string $text,array $fees): ?bool {
+        $claims=self::moneyClaims($text);
+        if ($claims===false) return false;
+        if (!$claims) {
+            if (preg_match('/\b(?:is free|no charge|free of charge)\b/',$text)) {
+                return in_array(0,array_column($fees,'amount_minor'),true);
+            }
+            return null;
+        }
+        foreach ($claims as [$currencyCode,$minor]) {
+            foreach ($fees as $fee) {
+                if ($currencyCode===$fee['currency'] && $minor===$fee['amount_minor']) continue 2;
+            }
+            return false;
+        }
+        return true;
+    }
+
+    /** Explicit currency and minor-unit pairs. Reject ambiguous and malformed amounts. */
+    private static function moneyClaims(string $text): array|false {
+        // A provider may include both the local symbol and the ISO code.
+        foreach (['₹'=>'inr','£'=>'gbp','€'=>'eur'] as $symbol=>$code) {
+            $text=preg_replace('~(?<!\pL)'.$code.'\h*'.$symbol.'\h*(?=\d)~u',$symbol,$text);
+            $text=preg_replace('~('.$symbol.'\h*\d[\d,.]*)\h*(?:\('.$code.'\)|'.$code.'\b(?!\h*\d))~u','$1',$text);
+        }
         $units=['₹'=>'INR','€'=>'EUR','£'=>'GBP','rs.'=>'INR','rs'=>'INR','rupees'=>'INR','rupee'=>'INR'];
         $currency='(?:₹|€|£|rs\.?|rupees?|'.strtolower(implode('|',array_keys(self::CURRENCIES))).')';
         $number='(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?';
@@ -102,12 +144,7 @@ final class ConsultationFeeService {
         // A stray symbol, malformed amount or open-ended range is not a verified price.
         $rest=preg_replace($pattern,'#',$text);
         if ($rest===null || preg_match('~\p{Sc}|(?<!\pL)'.$currency.'(?!\pL)|#\h*(?:[-‐‑–—]|to|or)\h*\d|\d\h*[-‐‑–—]\h*#~u',$rest)) return false;
-        if (!$matches) {
-            if (preg_match('/\b(?:is free|no charge|free of charge)\b/',$text)) {
-                return in_array(0,array_column($fees,'amount_minor'),true);
-            }
-            return null;
-        }
+        $claims=[];
         foreach ($matches as $match) {
             $unit=$match[1]!==''?$match[1]:$match[4];
             $currencyCode=$units[$unit]??strtoupper($unit);
@@ -116,12 +153,9 @@ final class ConsultationFeeService {
             } catch (\InvalidArgumentException) {
                 return false;
             }
-            foreach ($fees as $fee) {
-                if ($currencyCode===$fee['currency'] && $minor===$fee['amount_minor']) continue 2;
-            }
-            return false;
+            $claims[]=[$currencyCode,$minor];
         }
-        return true;
+        return $claims;
     }
 
     public static function amountInput(int $minor): string {

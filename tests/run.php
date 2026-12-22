@@ -951,6 +951,24 @@ $tests['Google OIDC validates the code exchange and identity claims'] = function
     }
 };
 
+$tests['chat fee cards share unambiguous units without changing tool results'] = function (): void {
+    $catalogue=['fees'=>[[
+        'id'=>'visit','title'=>'Initial consultation','amount_minor'=>50000,'currency'=>'INR',
+        'description'=>'','inclusions'=>[],'min_minutes'=>30,'max_minutes'=>30,
+        'display_price'=>'₹500','duration'=>'30 minutes',
+    ]],'inclusions'=>[],'source'=>App\Services\ConsultationFeeService::SOURCE,
+        'scope'=>App\Services\ConsultationFeeService::PUBLIC_SCOPE];
+    foreach (['support','admin'] as $scope) {
+        $db=new App\Services\DatabaseService();
+        $ui=new App\Services\A2uiCatalogService(new App\Services\NativeAbilityRegistry($db,$scope,['blog'=>true,'campaigns'=>true]));
+        $surface=$ui->observedSurface(['published_consultation_fees'=>$catalogue],'0123456789abcdef');
+        assertSame('INR 500 · 30 minutes',$surface['createSurface']['components'][1]['value']??null,'Verified units for '.$scope);
+        $tools=new App\Services\AgentToolRegistry(modules:['campaigns'=>true],scope:$scope);
+        $instructions=$tools->instructions('What are the follow-up fees?');
+        assertTrue(str_contains($instructions,'display_price') && str_contains($instructions,'Never quote amount_minor'),'Agent uses display units');
+    }
+};
+
 $tests['both chat surfaces require the published currency and amount for the right consultation'] = function (): void {
     $evidence=['published_consultation_fees'=>['fees'=>[
         ['title'=>'Initial consultation','currency'=>'INR','amount_minor'=>50000],
@@ -970,6 +988,21 @@ $tests['both chat surfaces require the published currency and amount for the rig
         'The initial consultation costs **INR 500** for 60 minutes. Follow-up costs ₹300.'] as $answer) {
         assertTrue($check($question, $answer), 'Accept the matching published fee: '.$answer);
     }
+    foreach (['₹500 INR','₹500 (INR)','INR ₹500','INR 500 (₹500)'] as $valid) {
+        assertTrue($check($question,$valid),'Equivalent currency labels');
+    }
+    foreach (['₹500 USD','₹500 (GBP)','USD ₹500','INR 50000','₹500 INR 900'] as $invalid) {
+        assertTrue(!$check($question,$invalid),'Reject conflicting codes and minor-unit confusion');
+    }
+    $mixed=$evidence+['published_programme_detail'=>['title'=>'Wellness programme','body'=>'Programme cost INR 1,500.']];
+    $compare=static fn(string $answer):bool=>App\Services\SupportBotService::matchesRetrievedFacts($question,$answer,$mixed);
+    $reply='The initial consultation costs INR 500. The Wellness programme costs INR 1500.';
+    assertTrue($compare($reply),'A separately evidenced programme may have a different price');
+    assertTrue(!$check($question,$reply),'No separate evidence for the price');
+    assertTrue(!$compare(str_replace('1500','1200',$reply)),'No invented programme price');
+    assertTrue(!$compare(str_replace('500. The','300. The',$reply)),'No swapped consultation price');
+    assertTrue(!$compare('The Wellness programme costs INR 1500.'),'No omitted consultation price');
+    assertTrue(!$compare('The initial consultation is INR 500. A consultation costs INR 1500.'),'No second invented fee');
     assertTrue(!$check('What are the followup charges?', 'INR 500.'), 'Joined label');
     assertTrue(!$check('How much are initial consultations?', 'INR 300.'), 'Plural title');
     assertTrue($check('Intro call fee?', 'The intro call is free.'), 'Published zero fee');

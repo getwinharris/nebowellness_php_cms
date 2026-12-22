@@ -90,7 +90,7 @@ final class SupportBotService {
         }
         $detail=$evidence['published_programme_detail']??[];
         if (preg_match('/\b(duration|how long)\b/i',$question) && !empty($detail['duration']) && !str_contains(mb_strtolower($answer),mb_strtolower((string)$detail['duration']))) return false;
-        return ConsultationFeeService::matchesNamedPrice($question,$answer,$evidence['published_consultation_fees']??[]);
+        return ConsultationFeeService::matchesNamedPrice($question,$answer,$evidence['published_consultation_fees']??[],$detail);
     }
 
     private function unavailable(string $message,float $startedAt,string $error): array {
