@@ -32,11 +32,15 @@ final class SiteProfileService
             ['mode'=>$mode,'logo_url'=>'','favicon_url'=>'','palette'=>BrandAssetService::effectivePalette([])];
     }
     private static function unavailable(): array {return self::emptyProfile('unavailable');}
-    private static function referenceEnabled(): bool {
+    public static function referenceEnabled(): bool {
         // The reference copy belongs to this deployment, not the framework.
         // A second installation must not inherit Nebo's identity before setup.
         $host=strtolower((string)parse_url((require app_path('config/database.php'))['app_url'],PHP_URL_HOST));
         return in_array($host,['nebowellness.com','www.nebowellness.com'],true);
+    }
+    /** Internal paths for installation-owned Markdown and its category index. */
+    public static function contentPath(string $relative): string {
+        return app_path((self::referenceEnabled() ? 'content/' : 'content/site/') . $relative);
     }
     private static function editorDefaults(): array {
         return self::referenceEnabled()?self::reference():array_intersect_key(self::emptyProfile('unconfigured'),self::FIELDS);

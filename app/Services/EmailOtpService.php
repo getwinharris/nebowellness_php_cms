@@ -30,7 +30,7 @@ final class EmailOtpService
         try {
             (new SmtpMailer($secrets))->send(
                 $email,
-                'Your Nebo verification code',
+                'Your verification code for ' . (new SiteProfileService())->published()['name'],
                 '<p>Your verification code is:</p><p style="font-size:28px;font-weight:700;letter-spacing:6px">' . e($code) . '</p><p>This code expires in 10 minutes. If you did not request it, you can ignore this email.</p>'
             );
         } catch (\Throwable $error) {

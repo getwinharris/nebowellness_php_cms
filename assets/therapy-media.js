@@ -3,7 +3,8 @@
     const fallbackUrl = new URL(fallbackPath, document.baseURI).href;
     for (const image of document.querySelectorAll('[data-therapy-image]')) {
         function showFallback() {
-            if (image.dataset.fallbackTried === 'true'
+            if (!document.documentElement.classList.contains('reference-site')
+                || image.dataset.fallbackTried === 'true'
                 || image.src === fallbackUrl) {
                 image.hidden = true;
                 return;

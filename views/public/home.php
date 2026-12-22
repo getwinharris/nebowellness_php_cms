@@ -1,5 +1,5 @@
 <?php
-require app_path('config/nebo-foundation-copy.php');
+if ($__referenceSite) require app_path('config/nebo-foundation-copy.php');
 $programs = $programs ?? [];
 $programAreas = ['all' => 'All programs'] + \App\Services\CampaignPageService::programAreas($programs);
 $programsEnabled = $programsEnabled ?? module_on('campaigns');
@@ -11,6 +11,19 @@ $consultationSteps = [
 ];
 ?>
 <div class="editorial-stack" data-editorial-stack>
+<?php if (!$__referenceSite): ?>
+<section class="section site-introduction">
+    <div class="container">
+        <?php if ($__profile['tagline'] !== ''): ?><p class="eyebrow"><?= e($__profile['name']) ?></p><?php endif; ?>
+        <h1><?= e($__profile['tagline'] ?: $__profile['name']) ?></h1>
+        <?php if ($__profile['description'] !== ''): ?><p class="lede"><?= e($__profile['description']) ?></p><?php endif; ?>
+        <div class="hero-actions">
+            <a class="btn btn-primary" href="/contact#contact-form">Send an enquiry</a>
+            <?php if ($programsEnabled && !empty($therapyProducts)): ?><a class="btn btn-outline" href="/campaigns">Explore services</a><?php endif; ?>
+        </div>
+    </div>
+</section>
+<?php else: ?>
 <section class="editorial-stack-card home-hero nebo-home-hero" style="--stack-order:1" data-stack-card data-nebo-chapter="arrival">
     <div class="nebo-hero-media" aria-hidden="true">
         <img src="/assets/images/editorial/nebo-arrival.webp"
@@ -72,7 +85,10 @@ $consultationSteps = [
     </div>
 </section>
 
+<?php endif; ?>
+
 <!-- Programs -->
+<?php if ($programsEnabled || $__referenceSite): ?>
 <span class="editorial-anchor" id="programs" aria-hidden="true"></span>
 <?php foreach (array_diff_key($programAreas, ['all' => true]) + array_fill_keys(['gut','metabolic','fertility','lifestyle'], '') as $area => $label): ?>
     <span class="editorial-anchor" id="programs-<?= e($area) ?>" aria-hidden="true"></span>
@@ -82,7 +98,7 @@ $consultationSteps = [
         <div class="home-rail-heading">
             <div>
                 <h2 class="section-title">Our Programs</h2>
-                <p class="lede">Personalised, practitioner-led pathways designed around your health goals.</p>
+                <p class="lede"><?= $__referenceSite ? 'Personalised, practitioner-led pathways designed around your health goals.' : 'Explore the options available from our team.' ?></p>
             </div>
             <?php if ($programsEnabled && $programs !== []): ?>
                 <a class="nebo-editorial-action" href="/campaigns">All programs <span aria-hidden="true">↗</span></a>
@@ -103,14 +119,14 @@ $consultationSteps = [
                 <button type="button" class="rail-control" data-rail-next="program-rail" aria-label="Next programs">→</button>
             </div>
         </div>
-        <div class="editorial-rail" id="program-rail" data-editorial-rail tabindex="0" aria-label="Nebo wellness programs">
+        <div class="editorial-rail" id="program-rail" data-editorial-rail tabindex="0" aria-label="Programs">
             <?php foreach ($programs as $program):
                 [$image, $width, $height] = $program['image'];
             ?>
             <article class="program-slide" data-rail-area="<?= e($program['area']) ?>">
                 <a class="program-slide__card-link" href="/campaigns/<?= e($program['slug']) ?>" aria-label="Explore <?= e($program['title']) ?>">
                     <div class="program-slide__media">
-                        <img src="<?= e($image) ?>" alt="" width="<?= $width ?>" height="<?= $height ?>" loading="lazy" decoding="async">
+                        <?php if ($image !== ''): ?><img src="<?= e($image) ?>" alt="" width="<?= $width ?>" height="<?= $height ?>" loading="lazy" decoding="async"><?php endif; ?>
                         <span class="program-slide__cover" aria-hidden="true">
                             <?php $careIcon = 'program-cover'; require __DIR__ . '/../partials/care-icon.php'; ?>
                         </span>
@@ -129,6 +145,8 @@ $consultationSteps = [
     </div>
 </section>
 
+<?php endif; ?>
+
 <!-- Team -->
 <?php if (!empty($teamUnavailable)): ?>
 <section class="section section--alt"><div class="container"><h2 class="section-title">Meet Our Team</h2><p>Practitioner profiles are temporarily unavailable. <a href="/contact#contact-form">Contact our team</a> for assistance.</p></div></section>
@@ -138,11 +156,11 @@ $consultationSteps = [
         <div class="home-rail-heading">
             <div>
                 <h2 class="section-title">Meet Our Team</h2>
-                <p class="lede">A multidisciplinary team of naturopathy and wellness practitioners.</p>
+                <?php if ($__referenceSite): ?><p class="lede">A multidisciplinary team of naturopathy and wellness practitioners.</p><?php endif; ?>
             </div>
         </div>
         <div class="team-showcase" data-team-showcase>
-        <div class="team-rail" id="team-rail" aria-label="Nebo practitioner profiles">
+        <div class="team-rail" id="team-rail" aria-label="Team profiles">
             <?php foreach ($consultants as $teamIndex => $consultant):
                 $name = trim((string)($consultant['name'] ?? ''));
                 $portrait = trim((string)($consultant['photo_url'] ?? ''));
@@ -199,6 +217,7 @@ $consultationSteps = [
 
 <?php endif; ?>
 
+<?php if ($__referenceSite): ?>
 <!-- Client-provided testimonials -->
 <section class="editorial-stack-card section" style="--stack-order:5" data-stack-card data-nebo-chapter="stories">
     <div class="container">
@@ -287,7 +306,7 @@ $consultationSteps = [
             <p class="nebo-practice-gallery__credit">Images are illustrative.</p>
             <div class="nebo-practice-gallery__actions">
                 <a class="btn btn-primary" href="/contact?subject=corporate#contact-form">Enquire about a team session</a>
-                <a class="focus-program-link" href="https://www.instagram.com/nebolifestyleclinic/">See Nebo’s campaigns <span aria-hidden="true">↗</span></a>
+                <?php if ($__profile['instagram_url'] !== ''): ?><a class="focus-program-link" href="<?= e($__profile['instagram_url']) ?>">See <?= e($__profile['short_name']) ?> on Instagram <span aria-hidden="true">↗</span></a><?php endif; ?>
             </div>
         </section>
     </div>
@@ -343,9 +362,9 @@ $consultationSteps = [
                 <?php try { $hasConsultationFees=!empty((new \App\Services\ConsultationFeeService())->published()['fees']); } catch (\Throwable) { $hasConsultationFees=false; } ?>
                 <?php if ($hasConsultationFees): ?><a class="nebo-editorial-action" href="/contact#consultation-fees">View consultation fees <span aria-hidden="true">↗</span></a><?php endif; ?>
                 <address class="consultation-invitation__contact">
-                    <span>Kaliyal, Kanyakumari, Tamil Nadu, India 629101</span>
-                    <?php foreach ((new \App\Services\ClinicContactService())->channels()['phones'] as $number): ?><a href="tel:<?= e($number) ?>"><?= e($number) ?></a><?php endforeach; ?>
-                    <a href="mailto:nebolifestyleclinic@gmail.com">nebolifestyleclinic@gmail.com</a>
+                    <?php if ($__profile['address'] !== ''): ?><span><?= e($__profile['address']) ?></span><?php endif; ?>
+                    <?php foreach ($__clinicChannels['phones'] as $number): ?><a href="tel:<?= e($number) ?>"><?= e($number) ?></a><?php endforeach; ?>
+                    <?php if ($__profile['public_email'] !== ''): ?><a href="mailto:<?= e($__profile['public_email']) ?>"><?= e($__profile['public_email']) ?></a><?php endif; ?>
                 </address>
             </div>
             <ol class="consultation-invitation__steps" aria-label="What happens next">
@@ -378,5 +397,6 @@ $consultationSteps = [
         </div>
     </div>
 </section>
+<?php endif; ?>
 
 </div>

@@ -48,7 +48,7 @@ final class SupportController extends BaseController {
                 $ticket = (new SupportTicketService())->create((string)$user['email'], $message, 'support chat', $requestId, $turnId === null ? '' : $chat->id(), \App\Services\AgentSessionService::handoffNote($record,$message));
                 $trace->tool('create_support_ticket', 'ok', $startedAt);
                 (new AuditLogService())->agentRun('support', 'fallback', $startedAt, $trace);
-                $this->jsonResponse(['reply' => 'Sent to the clinic team. Track ticket ' . $ticket['id'] . ' in this chat.', 'ticket_id' => $ticket['id'], 'response_mode'=>'application_action']);
+                $this->jsonResponse(['reply' => 'Sent to the support team. Track ticket ' . $ticket['id'] . ' in this chat.', 'ticket_id' => $ticket['id'], 'response_mode'=>'application_action']);
                 return;
             }
             $answer = (new SupportBotService(trace: $trace))->answer($message, $user, $turnId === null ? '' : $chat->promptContext());
@@ -57,7 +57,7 @@ final class SupportController extends BaseController {
             $this->jsonResponse($answer,isset($answer['error'])?503:200);
         } catch (\Throwable $e) {
             (new AuditLogService())->agentRun('support', 'error', $startedAt, $trace);
-            $this->jsonResponse(['error' => 'Support is temporarily unavailable. Please try again or contact the clinic.', 'response_mode'=>'unavailable','actions'=>[['type'=>'navigate','label'=>'Contact the clinic','path'=>'/contact']]], 503);
+            $this->jsonResponse(['error' => 'Support is temporarily unavailable. Please try again or contact our team.', 'response_mode'=>'unavailable','actions'=>[['type'=>'navigate','label'=>'Contact our team','path'=>'/contact']]], 503);
         }
     }
 
@@ -75,8 +75,8 @@ final class SupportController extends BaseController {
             } elseif ($current && preg_match('/^\s+-\s+(\S+):\s*(.+)$/', $line, $m)) {
                 $path = trim($m[1]);
                 if ($path === '/account/therapy' && ($_SESSION['user']['role'] ?? '') !== 'customer') continue;
-                if (preg_match('#^/(shop|cart|checkout|account/dashboard)(/|$)#', $path) && !module_on('shop')) continue;
-                if (preg_match('#^/campaigns(/|$)#', $path) && !module_on('campaigns')) continue;
+                if (preg_match('#^/(shop|cart|checkout)(/|$)#', $path)) continue;
+                if (($path === '/#programs' || preg_match('#^/campaigns(/|$)#', $path)) && !module_on('campaigns')) continue;
                 if (preg_match('#^/blog(/|$)#', $path) && !module_on('blog')) continue;
                 $current['links'][] = ['path' => $path, 'label' => trim($m[2])];
             }

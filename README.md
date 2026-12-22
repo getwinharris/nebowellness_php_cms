@@ -15,10 +15,72 @@ an owner-configurable CMS, CRM and extensible operational/ERP system with
 AI-assisted editing through typed, approved operations. The separate
 [bapXphpAiBackend](https://github.com/bapxmediahub/bapXphpAiBackend) is a
 commerce-led CMS/CRM; neither repository is an upstream for the other.
-Retail shop code inherited by this project is being retired, not expanded.
+The retail storefront and its management routes have been retired.
 Service bookings, verified service payments and receipts remain in scope.
 See the [product boundary and comparison](docs/product-boundary.md).
 
+
+## Prepare an independent installation
+
+**Use a source-only export for redistribution.** The public reference history
+includes installation configuration. A GitHub fork or clone carries that history. For a new
+installation use a reviewed source archive from a commit with the export
+rules below. Complete the [configuration migration](docs/deployment-hostinger.md#protect-installation-configuration)
+before sharing history. Removing a file does not revoke credentials.
+
+From a clean, reviewed revision, verify the exclusions and export the source.
+The first command should show `set` for private files and `unset` for the example.
+
+```bash
+git check-attr export-ignore -- .env .env.mysql .env.test-user .env.example
+git archive --format=tar --prefix=bapXcms/ --output=../bapXcms-source.tar HEAD
+tar -tf ../bapXcms-source.tar | grep -E '(^|/)\.env($|\.)'
+```
+
+Expect only `bapXcms/.env.example`. Inspect the full file list before use.
+The archive excludes Git history. It still includes the reference articles,
+assets and research notices. Review content and rights before distribution.
+Extract into an empty private directory and initialize Git there with `git init -b main`.
+Keep its issues, PRs, secrets, deployment and remoteDB endpoint separate.
+A new installation has no automatic link to the Nebo host.
+
+### Verify the source before configuring a host
+
+Use PHP 8.2 with curl, DOM/libxml, mbstring, GD and fileinfo, plus Git, Bash,
+tar and Node 22 for validation. No provider credentials or SQL server are
+needed for these checks. Use an environment without inherited site credentials.
+
+```bash
+./bapXcms hooks install
+./bapXcms schema list
+./bapXcms rea status
+./bapXcms ci
+node --test tests/*.test.cjs
+node --test tests/remote-collection-contract.cjs
+```
+
+### Configure the new site
+
+1. Use an authorized, isolated installation of the existing remoteDB contract.
+   Confirm that an owner account and the canonical `settings/app_settings`
+   record are available. Public registration always creates a customer.
+   Schema initialization alone does not create a first owner.
+2. Follow [local setup](#local-setup). Use your own URL and connection
+   credentials. Keep provider keys in Admin → Integrations. Leave external
+   mail, sign-in, tracking and payments unconfigured until their targets and
+   consent requirements have been reviewed for this installation.
+3. As the owner, open `/admin/site-profile`, save and preview the draft,
+   then publish it. Set the logo, favicon and palette at `/admin/appearance`.
+   Review contact channels and optional modules in Admin → Settings.
+4. Replace reference copy, articles, media, policies, service definitions,
+   support knowledge and campaigns before going live. A published site
+   profile does not rewrite these files or configure all page content.
+5. Check the public site, contact links, email sender, SEO, `/manifest.json`,
+   `/admin/manifest.json`, `/openapi.json` and both agent surfaces for
+   reference content and unpublished drafts. Test a second synthetic brand,
+   owner-only access, unavailable storage and a fresh PWA install. Use the
+   Browser on desktop, at 375px and at 390×844 for public pages. Verify the
+   deployed commit separately from these functional checks.
 
 ## Start here
 
@@ -82,12 +144,17 @@ tests/run.php                  application regression suite
 
 ## Local setup
 
-Copy safe connection placeholders from `.env.example` into an ignored `.env`.
-Required configuration is the application URL plus hosted-MySQL/direct-remote access.
+In a source-only installation, copy `.env.example` to a private `.env` if
+one does not already exist. Never overwrite a host configuration. The file
+is ignored in new installations. Ignore rules do not untrack legacy copies.
+Set `APP_URL` to the site's own origin. For a separate development endpoint,
+set `BAPX_DB_MODE=remote` and `BAPX_REMOTE_DB_URL` to its full lowercase
+`/remotedb` URL. Set the connection password for that endpoint. Never
+use a production customer database for a test install.
 Application credentials are managed through Admin → Integrations and stored in the
 MySQL `secrets` collection; never put real values in tracked files.
-Use `APP_NAME` and `APP_URL` for installation identity and Admin → Settings for site
-and store behaviour.
+Use `APP_NAME` and `APP_URL` for installation configuration. The published
+site profile supplies the public identity.
 
 ```bash
 ./bapXcms help
@@ -96,8 +163,9 @@ and store behaviour.
 ./bapXcms serve
 ```
 
-The development server runs at `http://127.0.0.1:6020`. Browser-test credentials and
-the fixed customer test ID are in ignored `.env.test-user`; never print or commit them.
+The development server runs at `http://127.0.0.1:6020`. Store only synthetic
+browser-test credentials and the test customer ID in an ignored
+`.env.test-user`. Never print or commit them.
 
 ## Verified project commands
 
@@ -105,7 +173,7 @@ the fixed customer test ID are in ignored `.env.test-user`; never print or commi
 ./bapXcms route:list             # registered routes and owners
 ./bapXcms skills                 # tool-compatible project skills
 ./bapXcms db status              # direct/remote database readiness
-./bapXcms db query products --limit 5
+./bapXcms schema show campaign_pages
 ./bapXcms read blog [slug]
 ./bapXcms write blog [slug]
 ./bapXcms blog:image <slug> <image> [options]
@@ -147,14 +215,19 @@ php -l path/to/changed.php
 For UI changes, test the actual route at desktop and 375px mobile. Terminal smoke tests
 do not replace browser validation.
 
-## Deployment
+## Validation and release ownership
+
+With Actions enabled, `.github/workflows/ci.yml` validates pull requests and
+pushes to `main`, `codex/**`, `fix/**`, `feat/**` and `bapX/**`. Run it manually
+for other branches. It uses read-only repository access, synthetic loopback
+settings and a disposable checkout. It does not deploy. Automatic branch PR
+creation is restricted to the canonical repository. Independent installations
+open their own PRs and explicitly configure their own hosting.
+
+## Nebo deployment
 
 `getwinharris/nebowellness_php_cms` is the deployment repository. The one-time Hostinger
 Git integration tracks `main`; changes merged to `main` are pulled to the live site at
 https://nebowellness.com/. After merge, verify the deployed revision and live route health—merge
 status alone is not deployment proof. See `docs/README.md`, `docs/deployment-hostinger.md`,
 `AGENTS.md`, and `docs/systematic-map.mmd` for the verified navigation and operating contracts.
-
-Use plain Git locally. Pushing `codex/**`, `fix/**`, or `feat/**` can create a PR via
-`.github/workflows/branch-pr.yml`; `.github/workflows/ci.yml` validates PRs and pushes
-to `main`.

@@ -4,18 +4,18 @@
         <div class="account-content account-install">
             <header class="account-install__header">
                 <span class="eyebrow">Your account</span>
-                <h1>Install Nebo Lifestyle Clinic</h1>
-                <p>Access wellness programs, consultations, and health resources directly from your home screen or desktop.</p>
+                <h1>Install <?= e($__profile['name']) ?></h1>
+                <p>Open your account directly from your home screen or desktop.</p>
             </header>
 
-            <section class="account-install__status" aria-live="polite" data-pwa-state="checking">
+            <section class="account-install__status" aria-live="polite" data-pwa-state="checking" data-app-name="<?= e($__profile['name']) ?>">
                 <span class="account-install__status-icon" aria-hidden="true">↓</span>
                 <div>
-                    <strong id="pwa-status-title">Checking this browser</strong>
-                    <p id="pwa-status-copy">Checking if this device supports app installation…</p>
+                    <strong id="pwa-status-title" tabindex="-1">Install from your browser</strong>
+                    <p id="pwa-status-copy">Use the instructions below for your device.</p>
                 </div>
                 <div class="account-install__actions">
-                    <button class="btn btn-primary" id="pwa-install-action" type="button">Install App</button>
+                    <button class="btn btn-primary" id="pwa-install-action" type="button" hidden>Install App</button>
                     <span class="account-install__fallback-note" id="pwa-fallback-note" hidden>Use browser menu → Install app</span>
                 </div>
             </section>
@@ -44,106 +44,4 @@
     </div>
 </div>
 
-<script>
-(function(){
-    var deferredPrompt=null;
-    var status=document.querySelector('.account-install__status');
-    var title=document.getElementById('pwa-status-title');
-    var copy=document.getElementById('pwa-status-copy');
-    var action=document.getElementById('pwa-install-action');
-    var fallbackNote=document.getElementById('pwa-fallback-note');
-    var standalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
-    var isiOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
-    var reasons=[];
-
-    function usable(){ action.hidden=false; fallbackNote.hidden=true; }
-    function fallback(){ action.hidden=false; fallbackNote.hidden=false; }
-
-    function render(state){
-        status.dataset.pwaState=state;
-        if(state==='installed'){
-            title.textContent='App is installed';
-            copy.textContent='Nebo Wellness is already running as an installed app on this device.';
-            action.hidden=true; fallbackNote.hidden=true;
-        }else if(state==='available'){
-            title.textContent='Ready to install';
-            copy.textContent='This browser can install the app directly. Tap the button below.';
-            usable();
-        }else if(state==='installing'){
-            title.textContent='Installation started';
-            copy.textContent='Follow the browser confirmation. This page will update when installation finishes.';
-            action.hidden=true; fallbackNote.hidden=true;
-        }else if(state==='ios'){
-            title.textContent='Install from Safari';
-            copy.textContent='Tap Share, then Add to Home Screen to install Nebo Wellness on your device.';
-            fallback();
-        }else if(state==='no-service-worker'){
-            title.textContent='Not available in this browser';
-            copy.textContent='This browser does not support service workers, which are required for app installation. Try the latest Chrome, Edge, or Safari.';
-            fallback();
-        }else if(state==='not-secure'){
-            title.textContent='HTTPS required';
-            copy.textContent='App installation requires a secure (HTTPS) connection. Visit this page over HTTPS to install.';
-            action.hidden=true; fallbackNote.hidden=true;
-        }else if(state==='no-event'){
-            title.textContent='Install from browser menu';
-            copy.textContent='Use Install app or Add to Home screen in your browser menu. If the option is missing, update your browser and reload.';
-            fallback();
-        }else{
-            title.textContent='Install from your browser menu';
-            copy.textContent='Use Install app or Add to Home screen in the browser menu.';
-            fallback();
-        }
-    }
-
-    if(standalone){ render('installed'); return; }
-
-    if(!('serviceWorker' in navigator)){
-        render('no-service-worker');
-        return;
-    }
-    if(window.location.protocol!=='https:'&&window.location.hostname!=='localhost'&&window.location.hostname!=='127.0.0.1'){
-        reasons.push('page not served over HTTPS');
-    }
-    try{if(window.self!==window.top){reasons.push('page loaded in an iframe');}}catch(e){}
-
-    if(isiOS){
-        render('ios');
-        return;
-    }
-
-    action.addEventListener('click',function(){
-        if(deferredPrompt){
-            deferredPrompt.prompt();
-            deferredPrompt.userChoice.then(function(choice){
-                deferredPrompt=null;
-                if(choice.outcome==='accepted'){ render('installing'); }
-                else { render('available'); }
-            });
-            return;
-        }
-        // Without a stored prompt the click did nothing at all, so the button looked
-        // broken. Say why, and give the manual route every browser supports.
-        if(standalone){ render('installed'); return; }
-        render('no-event');
-        if(window.showToast){
-            showToast(isiOS
-                ? 'Open the Share menu and choose "Add to Home Screen".'
-                : 'Your browser has not offered installation yet. Use the browser menu and choose "Install app", or reload and try again.','info');
-        }
-    });
-
-    window.addEventListener('beforeinstallprompt',function(event){
-        event.preventDefault();
-        deferredPrompt=event;
-        render('available');
-    });
-    window.addEventListener('appinstalled',function(){
-        deferredPrompt=null;
-        render('installed');
-    });
-    setTimeout(function(){
-        if(!deferredPrompt&&!standalone)render('no-event');
-    },3000);
-})();
-</script>
+<script src="/assets/account-install.js?v=<?= filemtime(app_path('assets/account-install.js')) ?>" defer></script>

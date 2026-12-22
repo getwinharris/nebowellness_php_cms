@@ -97,7 +97,7 @@ final class AuthController extends BaseController {
     $address = trim($_POST['address'] ?? '');
     $city = trim($_POST['city'] ?? '');
     $pincode = trim($_POST['pincode'] ?? '');
-    if ($password === '' || $email === '' || $name === '' || $phone === '' || $address === '' || $city === '' || $pincode === '') { $this->flash('Account and delivery address fields are required.','error'); $this->redirect('/register'); }
+    if ($password === '' || $email === '' || $name === '' || $phone === '' || $address === '' || $city === '' || $pincode === '') { $this->flash('Account and address fields are required.','error'); $this->redirect('/register'); }
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) { $this->flash('Invalid email address.','error'); $this->redirect('/register'); }
     if ($password !== $confirm) { $this->flash('Passwords do not match.','error'); $this->redirect('/register'); }
     if (empty($_POST['accept_terms'])) { $this->flash('You must accept the Terms of Service and Privacy Policy to register.','error'); $this->redirect('/register'); }
@@ -128,8 +128,8 @@ final class AuthController extends BaseController {
     }
     $this->startSession(['sub'=>$id,'email'=>$email,'name'=>$name,'role'=>$role]);
     try {
-        (new MailQueueService())->enqueue('welcome', $email, 'Welcome to Nebo Lifestyle Clinic',
-            '<p>Hello ' . e($name) . ',</p><p>Your account is ready. You can view orders and saved addresses in your dashboard.</p>'
+        (new MailQueueService())->enqueue('welcome', $email, 'Welcome to ' . (new \App\Services\SiteProfileService())->published()['name'],
+            '<p>Hello ' . e($name) . ',</p><p>Your account is ready. You can manage your details and review service requests in your dashboard.</p>'
             . \App\Services\MailQueueService::button('Open your dashboard', $this->siteUrl('/account/dashboard')));
     } catch (\Throwable) {}
     $this->flash('Registered and signed in.','success');
@@ -212,7 +212,7 @@ final class AuthController extends BaseController {
             // working reset for an address they do not control.
             $link = $this->siteUrl('/reset-password?token=' . urlencode($token));
             try {
-                (new MailQueueService())->enqueue('password_reset', $email, 'Reset your Nebo Lifestyle Clinic password',
+                (new MailQueueService())->enqueue('password_reset', $email, 'Reset your account password',
                     '<p>We received a request to reset your password.</p>'
                     . \App\Services\MailQueueService::button('Reset your password', $link)
                     . '<p>If you did not request this, you can ignore this email.</p>');
@@ -245,10 +245,10 @@ final class AuthController extends BaseController {
         if ($resetEmail !== '' && filter_var($resetEmail, FILTER_VALIDATE_EMAIL)) {
             try {
                 (new MailQueueService())->enqueue('password_changed', $resetEmail,
-                    'Your Nebo Lifestyle Clinic password was changed',
+                    'Your account password was changed',
                     '<p>Your account password was just changed.</p>'
-                    . '<p>If this was not you, contact us immediately at '
-                    . '<a href="mailto:nebolifestyleclinic@gmail.com">nebolifestyleclinic@gmail.com</a>.</p>');
+                    . '<p>If this was not you, '
+                    . '<a href="' . e($this->siteUrl('/contact')) . '">contact us immediately</a>.</p>');
             } catch (\Throwable $e) { error_log('Password change mail failed: ' . $e->getMessage()); }
         }
         $this->flash('Password updated. Please sign in.','success');

@@ -1,6 +1,7 @@
 name: Validate application
 
 on:
+  workflow_dispatch:
   pull_request:
   push:
     branches: [main, 'feat/**', 'fix/**', 'codex/**', 'bapX/**']
@@ -14,13 +15,33 @@ concurrency:
 
 jobs:
   validate:
-    if: github.actor != 'ci-ai-bot' && github.repository == 'getwinharris/nebowellness_php_cms'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # The wire-contract test supplies its own isolated loopback endpoint.
+    env:
+      APP_NAME: Fixture
+      APP_URL: http://127.0.0.1:6020
+      BAPX_TEST_MODE: '1'
+      BAPX_MYSQL_HOST: 127.0.0.1
+      BAPX_MYSQL_PORT: '1'
+      BAPX_MYSQL_DB: unused_fixture
+      BAPX_MYSQL_USER: unused_fixture
+      BAPX_MYSQL_PASS: fixture-only
+      BAPX_REMOTE_DB_URL: http://127.0.0.1:1/remotedb
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
+      # A full fetch keeps the PR base available to the REA impact check.
+      # Discard legacy host files only in this disposable Actions checkout.
+      - name: Isolate validation from installation config
+        run: |
+          rm -f -- .env .env.mysql .env.test-user
+          test -f .env.example
+          test ! -e .env
+          test ! -e .env.mysql
+          test ! -e .env.test-user
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.2'

@@ -1,12 +1,12 @@
 <div class="auth-page">
     <div class="auth-visual">
-        <h2>Welcome Back</h2>
-        <p>Sign in to track product orders, manage delivery addresses, and access your Nebo account.</p>
+        <h2>Welcome back</h2>
+        <p>Check your requests and follow up with our team.</p>
     </div>
     <div class="auth-form-container">
         <div class="auth-card">
             <h1>Sign In</h1>
-            <p>Enter your wellness journey with Nebo</p>
+            <p>Use your <?= e($__profile['short_name']) ?> account.</p>
             <form method="post" action="/login" class="auth-form">
                 <?php $csrf = $_SESSION['csrf_token'] ??= bin2hex(random_bytes(16)); ?>
                 <input type="hidden" name="_csrf" value="<?= $csrf ?>">
@@ -31,7 +31,7 @@
             </a>
             <?php endif; ?>
             <div class="auth-footer">
-                <p>New to our sanctuary? <a href="/register">Create an account</a></p>
+                <p>New here? <a href="/register">Create an account</a></p>
                 <p><a href="/forgot-password">Forgot your password?</a></p>
             </div>
         </div>

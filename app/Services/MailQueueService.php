@@ -32,11 +32,11 @@ final class MailQueueService {
         $b = self::BRAND;
         $isAdmin = $audience === 'admin';
         $settings = (new SettingsService())->public();
-        $siteName = 'Nebo Lifestyle Clinic';
+        $profile = (new SiteProfileService())->published();
+        $siteName = $profile['name'];
         $siteUrl = rtrim($this->siteUrl('/'), '/');
-        $logoUrl = trim((string)($settings['logo_url'] ?? ''));
-        if ($logoUrl === '' || str_contains(strtolower($logoUrl), 'logo-square.jpeg') || str_contains(strtolower($logoUrl), 'sripanchami')) $logoUrl = $siteUrl . '/assets/images/nebo-logo.jpg';
-        if (str_starts_with($logoUrl, '/')) $logoUrl = $siteUrl . $logoUrl;
+        $logoUrl = $profile['logo_url'] !== '' ? $siteUrl . $profile['logo_url'] : '';
+        $helpUrl = $profile['public_email'] !== '' ? 'mailto:' . $profile['public_email'] : $siteUrl . '/contact';
 
         $legal = [];
         if (!empty($settings['gst_legal_name'])) $legal[] = e((string)$settings['gst_legal_name']);
@@ -63,8 +63,8 @@ final class MailQueueService {
 
             // Header
             . '<tr><td align="center" style="background:' . ($isAdmin ? '#2f3437' : $b['primary_dark']) . ';padding:22px 24px;border-bottom:3px solid ' . $b['accent'] . ';">'
-            . '<img src="' . e($logoUrl) . '" width="' . ($isAdmin ? 44 : 64) . '" height="' . ($isAdmin ? 44 : 64) . '" alt="' . e($siteName) . '" '
-            . 'style="display:block;margin:0 auto 10px;width:' . ($isAdmin ? 44 : 64) . 'px;height:' . ($isAdmin ? 44 : 64) . 'px;border-radius:50%;border:2px solid #ffffff;">'
+            . ($logoUrl !== '' ? '<img src="' . e($logoUrl) . '" width="' . ($isAdmin ? 44 : 64) . '" height="' . ($isAdmin ? 44 : 64) . '" alt="' . e($siteName) . '" '
+            . 'style="display:block;margin:0 auto 10px;width:' . ($isAdmin ? 44 : 64) . 'px;height:' . ($isAdmin ? 44 : 64) . 'px;border-radius:50%;border:2px solid #ffffff;">' : '')
             . '<div style="font-family:' . $b['serif'] . ';font-size:' . ($isAdmin ? 16 : 19) . 'px;font-weight:600;color:#ffffff;letter-spacing:0;">'
             . e($siteName) . '</div>'
             // Admin mail is labelled so it is obvious at a glance in a shared inbox that
@@ -81,20 +81,20 @@ final class MailQueueService {
             . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>'
             . '<td style="border-top:1px solid ' . $b['border'] . ';padding-top:18px;font-family:' . $b['sans'] . ';font-size:12px;line-height:1.7;color:' . $b['muted'] . ';">'
             . ($isAdmin
-                ? '<strong style="color:' . $b['ink'] . ';font-family:' . $b['serif'] . ';font-size:14px;">Nebo owner notification</strong>'
-                  . '<br>Sent to the clinic owner. Customers do not receive this email.'
+                ? '<strong style="color:' . $b['ink'] . ';font-family:' . $b['serif'] . ';font-size:14px;">' . e($siteName) . ' owner notification</strong>'
+                  . '<br>Sent to the site owner. Customers do not receive this email.'
                   . '<br><a href="' . e($siteUrl . '/admin') . '" style="color:' . $b['primary'] . ';text-decoration:underline;">Open the admin panel</a>'
                 : '<strong style="color:' . $b['ink'] . ';font-family:' . $b['serif'] . ';font-size:14px;">' . e($siteName) . '</strong>' . $legalHtml
-                  . '<br><br>Need help? Reply to this email or write to '
-                  . '<a href="mailto:nebolifestyleclinic@gmail.com" style="color:' . $b['primary'] . ';text-decoration:underline;">nebolifestyleclinic@gmail.com</a>'
+                  . '<br><br>Need help? '
+                  . '<a href="' . e($helpUrl) . '" style="color:' . $b['primary'] . ';text-decoration:underline;">Contact our team</a>'
                   . '<br><a href="' . e($siteUrl) . '" style="color:' . $b['primary'] . ';text-decoration:underline;">' . e(preg_replace('#^https?://#', '', $siteUrl)) . '</a>')
             . '</td></tr></table></td></tr>'
 
             . '</table>'
             . '<div style="font-family:' . $b['sans'] . ';font-size:11px;color:' . $b['muted'] . ';padding:14px 8px 0;max-width:600px;">'
             . ($isAdmin
-                ? 'Automated store notification. Change the recipient in Admin &rarr; Integrations.'
-                : 'You received this following an account, order, or enquiry activity with ' . e($siteName) . '.')
+                ? 'Automated site notification. Change the recipient in Admin &rarr; Integrations.'
+                : 'You received this following an account or service activity with ' . e($siteName) . '.')
             . '</div>'
             . '</td></tr></table></body></html>';
     }
@@ -121,9 +121,7 @@ final class MailQueueService {
 
     /** Absolute URL for links in email; relative paths are useless in an inbox. */
     private function siteUrl(string $path = '/'): string {
-        $base = rtrim((string)((require app_path('config/database.php'))['app_url'] ?? ''), '/');
-        if ($base === '') $base = 'https://nebowellness.com';
-        return $base . '/' . ltrim($path, '/');
+        return SeoService::publicUrl($path);
     }
 
     /**
@@ -217,7 +215,7 @@ final class MailQueueService {
             $invoiceHtml = '<p>Invoice: <strong>' . e((string)($order['invoice_number'] ?? '')) . '</strong> — '
                 . '<a href="' . e($this->siteUrl('/account/orders/' . rawurlencode((string)($order['id'] ?? '')) . '/invoice')) . '">View invoice</a></p>';
         }
-        $subject = 'Order confirmed — Nebo Lifestyle Clinic';
+        $subject = 'Order confirmed';
         $html = self::heading('Thank you, your order is confirmed')
             . '<p>Vanakkam ' . e((string)($order['customer_name'] ?? '')) . ', we have received your payment and are preparing your order.</p>'
             . self::details([
@@ -259,14 +257,14 @@ final class MailQueueService {
         $name = trim((string)($submission['name'] ?? ''));
         $subject = trim((string)($submission['subject'] ?? 'General enquiry'));
         $html = self::heading('We received your enquiry')
-            . '<p>Hello ' . e($name !== '' ? $name : 'there') . ', thank you for contacting Nebo Lifestyle Clinic. Our team will review your message and reply soon.</p>'
+            . '<p>Hello ' . e($name !== '' ? $name : 'there') . ', thank you for contacting us. Our team will review your message and reply soon.</p>'
             . self::details([
                 'Reference' => e((string)($submission['id'] ?? '')),
                 'Subject' => e($subject),
             ])
-            . self::button(module_on('shop') ? 'Visit the store' : 'Visit Nebo', $this->siteUrl(module_on('shop') ? '/shop' : '/'));
+            . self::button('Visit website', $this->siteUrl('/'));
         $contactId = (string)($submission['id'] ?? '');
-        return $this->enqueue('contact_customer_confirmation', $to, 'We received your enquiry — Nebo Lifestyle Clinic', $html, null, [
+        return $this->enqueue('contact_customer_confirmation', $to, 'We received your enquiry — ' . (new SiteProfileService())->published()['name'], $html, null, [
             'contact_id' => $contactId,
             'idempotency_key' => 'contact_customer:' . $contactId,
         ]);
@@ -321,11 +319,11 @@ final class MailQueueService {
         if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) return null;
         $when = date('d M Y, H:i');
         $ip = (string)($_SERVER['REMOTE_ADDR'] ?? 'unknown');
-        return $this->enqueue('login_notification', $email, 'New sign-in to your Nebo Lifestyle Clinic account',
+        return $this->enqueue('login_notification', $email, 'New sign-in to your account',
             '<p>Hello ' . e($name !== '' ? $name : 'there') . ',</p>'
             . '<p>Your account was signed in to on <strong>' . e($when) . '</strong> (IP ' . e($ip) . ').</p>'
             . '<p>If this was you, no action is needed. If it was not, change your password immediately '
-            . 'and contact <a href="mailto:nebolifestyleclinic@gmail.com">nebolifestyleclinic@gmail.com</a>.</p>',
+            . 'and <a href="' . e($this->siteUrl('/contact')) . '">contact our team</a>.</p>',
             null, ['role' => $role]);
     }
 
@@ -359,7 +357,7 @@ final class MailQueueService {
     public function enqueueShipmentNotification(array $order): ?array {
         $to = trim((string)($order['customer_email'] ?? ''));
         if ($to === '') return null;
-        $subject = 'Your Nebo Lifestyle Clinic order has shipped';
+        $subject = 'Your order has shipped';
         $trackingId = trim((string)($order['tracking_id'] ?? ''));
         $trackingUrl = trim((string)($order['tracking_url'] ?? ''));
         $courier = trim((string)($order['courier_name'] ?? ''));
@@ -390,7 +388,7 @@ final class MailQueueService {
         if ($to === '') return null;
         $shippedAt = new \DateTimeImmutable((string)($order['shipped_at'] ?? 'now'));
         $availableAt = $shippedAt->modify('+' . max(1, $waitDays) . ' days');
-        $subject = 'How was your Nebo Lifestyle Clinic product?';
+        $subject = 'How was your product?';
         $html = '<p>We hope your order ' . e((string)($order['id'] ?? '')) . ' reached you well.</p>'
             . '<p>Please share your product rating from your account orders page.</p>';
         return $this->enqueue('product_review_request', $to, $subject, $html, $availableAt, ['order_id' => $order['id'] ?? '']);

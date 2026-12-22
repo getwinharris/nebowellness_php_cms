@@ -6,21 +6,65 @@ category: docs
 ---
 # Deployment Guide - Hostinger
 
-## Deployment Steps
+## Protect installation configuration
 
-1. In Hostinger hPanel, open **Advanced → Git** and connect the GitHub repository to `/public_html`.
-2. Enable **Auto Deployment** for the production **Branch** (`main`) so merged commits deploy automatically.
-3. Upload the current `main` build to `/public_html` with Git or FTP when doing a manual recovery deploy.
-4. Keep `.env`, `index.php`, `.htaccess`, `api/`, `app/`, `assets/`, `integrations/`, `storage/`, `cli/`, and `views/` together.
-5. Set `APP_URL=https://www.nebowellness.com` and configure `BAPX_MYSQL_HOST`, `BAPX_MYSQL_PORT`, `BAPX_MYSQL_DB`, `BAPX_MYSQL_USER`, and `BAPX_MYSQL_PASS` in `.env` for direct hosted MySQL access.
-6. Configure application secrets from Admin -> Integrations; they are stored in remote MySQL, not `.env`.
-7. Set a Hostinger cron job for queued mail after SMTP is configured:
+This guide describes the Nebo reference deployment. For an independent
+installation, start with the [source-only export](../README.md#prepare-an-independent-installation).
+Choose a separate host, repository, domain, deployment directory, owner and
+remoteDB target. The source archive excludes root `.env` files except the
+example. Git clones and native forks still inherit the entire public history.
+
+The reference repository has tracked a database credential. Treat it as
+exposed. Ignore rules and export exclusions cannot revoke it. Never print
+the values in CI, issue comments, terminal transcripts or support requests.
+
+Before a change that removes tracked configuration reaches a live Git checkout,
+the authorized operator must complete the following cutover.
+
+1. Check `git ls-files -- .env` locally and on the deployment host. Inventory
+   dependent hosts and clients by name, without recording any secret. Securely
+   back up the active host configuration outside the web root and checkout.
+   Verify the backup is readable only by the authorized operator and recoverable.
+2. Configure an independent host-managed source for the current connection
+   settings before the pull. Verify the serving PHP process and scheduled
+   tasks can use them without the tracked file. Plan a maintenance window if
+   the host requires restoring a private ignored file immediately after pulling.
+   Keep a rollback path for both code and configuration.
+3. With that protection in place, remove the tracked copy through a reviewed
+   branch. A Git pull can delete the tracked file even when `.gitignore`
+   excludes the same path. Verify the resulting main SHA, site profile,
+   owner access, service enquiries and database readiness. On failure restore
+   the protected configuration and follow the reviewed release recovery path.
+4. Coordinate a separately authorized credential rotation at the provider
+   with an inventory, backup and before/after access checks. Update each
+   dependent installation privately. Review history remediation independently.
+   Never publish a history-bearing distribution on the strength of an
+   ignore rule or a passing credential-free test.
+
+## Deployment steps
+
+1. Confirm the repository and destination directory. In Hostinger hPanel,
+   open **Advanced → Git** and check the **Branch** (`main`) and **Auto Deployment**.
+   Nebo already uses this integration. Do not reconfigure it for a fork.
+2. Keep `index.php`, `.htaccess`, `api/`, `app/`, `assets/`, `config/`,
+   `content/`, `integrations/`, `storage/`, `cli/` and `views/` together under
+   `public_html`. Verify direct HTTP access to private files, CLI scripts,
+   `.agents/` and raw article sources is denied.
+3. Use the installation's own `APP_NAME`, `APP_URL` and `BAPX_MYSQL_*`
+   connection settings. The Nebo public origin is `https://www.nebowellness.com`.
+   Use only the existing authorized backend. An independent installation
+   needs its own initialized settings and owner before profile setup.
+4. Configure provider secrets through Admin → Integrations. For mail, verify
+   the installation-specific sender, recipient routing and SMTP configuration
+   before enabling a queue worker. Example for an authorized account only.
 
 ```bash
 */5 * * * * /usr/bin/php /home/<account>/domains/<domain>/public_html/cli/process-mail-queue.php
 ```
 
-8. Smoke test public pages, account redirects, admin login, API endpoints, checkout configuration, and the mail queue.
+5. Verify public pages, account redirects, owner access, service enquiry
+   flows, manifests and the configured mail provider with synthetic data.
+   Keep unavailable provider acceptance explicit.
 
 The hosted shell requires `git` and PHP. It does **not** require GitHub CLI
 (`gh`). hPanel auto-deploy performs the normal production pull. For manual
@@ -39,13 +83,17 @@ belong to GitHub Actions and the GitHub web interface.
 One-time Git auto-deploy from `main` is configured — commits to GitHub main deploy automatically. The implementing agent must self-review, verify local and exact-head GitHub validation, merge, perform the release migrations and verify the live result. Optional external reviews must not delay a verified release:
 
 ```bash
-bapXcms update
-bapXcms ci
+./bapXcms update
+./bapXcms ci
+node --test tests/*.test.cjs
+node --test tests/remote-collection-contract.cjs
 ```
 
 ## Verify deployed source identity
 
-From a clean, synchronized canonical checkout run:
+After the PR merge, record the full new `main` SHA and allow about 60 seconds
+for Hostinger. From a clean synchronized checkout, run the following for Nebo.
+Substitute the authorized installation origin for independent deployments.
 
     ./bapXcms release:identity
     ./bapXcms release:verify https://nebowellness.com
@@ -70,9 +118,10 @@ Hostinger deployment source. All issues, branches, PRs, reviews, and
 customer-specific changes belong there. It is no longer a fork and has no
 upstream synchronization workflow.
 
-A reusable white-label PHP/AI backend package should be published later as a
-separate repository and product. Do not reconnect this deployment repository
-to `getwinharris/bapXphpAiBackend`.
+Validation uses the same read-only workflow in independent repositories.
+Only the canonical repository enables automatic branch PR creation.
+No GitHub Actions job deploys the application. Hostinger pulls the configured
+production branch after merge. A separate installation owns its own releases.
 
 ## Production Logs
 
@@ -84,7 +133,7 @@ This application is built for normal PHP hosting, not Vercel. Vercel's official 
 
 ## Hostinger Requirements
 
-- PHP 8.0 or newer.
+- PHP 8.2 as used by the validation workflow.
 - `mod_rewrite` enabled.
 - Writable `storage/` directory.
 - OpenSSL and cURL PHP extensions for encrypted settings and payment/OAuth calls.
@@ -94,7 +143,7 @@ This application is built for normal PHP hosting, not Vercel. Vercel's official 
 
 - Frontend: PHP-rendered templates.
 - Backend: PHP controllers, services, and JSON API endpoints.
-- Database: direct hosted MySQL via `.env`, with `APP_URL/remotedb` as the developer/agent fallback.
+- Database: the existing hosted MySQL-backed remoteDB contract. Explicit remote development mode requires a separate lowercase `/remotedb` URL.
 - Build step: none.
 - Email: queued in hosted MySQL and delivered by the configured Hostinger cron after SMTP is set in Admin → Integrations.
 
@@ -108,6 +157,8 @@ This application is built for normal PHP hosting, not Vercel. Vercel's official 
   api/
   app/
   assets/
+  config/
+  content/
   docs/
   integrations/
   storage/

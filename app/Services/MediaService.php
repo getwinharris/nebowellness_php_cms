@@ -178,7 +178,7 @@ final class MediaService {
                 self::collectReferences($references, $record, $collection, (string)($record['id'] ?? ''));
             }
         }
-        foreach (new \DirectoryIterator(app_path('content/blog/posts')) as $file) {
+        foreach (new \DirectoryIterator(SiteProfileService::contentPath('blog/posts')) as $file) {
             if (!$file->isFile() || $file->getExtension() !== 'md') continue;
             $text = file_get_contents($file->getPathname());
             if ($text === false) throw new \RuntimeException('Unable to check blog image usage.');

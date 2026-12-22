@@ -79,7 +79,7 @@ final class AgentAttachmentService
 
     private function legalPath(string $slug): string
     {
-        return app_path('content/legal/' . $slug . '.md');
+        return SiteProfileService::contentPath('legal/' . $slug . '.md');
     }
 
     /** @return array{kind:string, body:string}|null */
@@ -101,7 +101,7 @@ final class AgentAttachmentService
             if (strtolower((string)($post['slug'] ?? '')) !== $slug) continue;
             $body = trim((string)($post['content'] ?? $post['body'] ?? ''));
             if ($body === '') {
-                $file = app_path('content/blog/posts/' . $slug . '.md');
+                $file = SiteProfileService::contentPath('blog/posts/' . $slug . '.md');
                 $body = is_file($file) ? $this->stripFrontmatter((string)@file_get_contents($file)) : '';
             }
             $title = (string)($post['title'] ?? $slug);

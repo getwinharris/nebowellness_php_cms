@@ -2,8 +2,8 @@
 <section class="blog-page blog-editorial">
   <div class="container">
     <header class="blog-editorial__header">
-      <h1 class="page-title"><?= e($categoryName ?? 'Nebo Wellness Journal') ?></h1>
-      <p>Practical wellness guidance and clinic updates from the Nebo team.</p>
+      <h1 class="page-title"><?= e($categoryName ?? ($__referenceSite ? 'Nebo Wellness Journal' : 'Journal')) ?></h1>
+      <p>Articles and updates from <?= e($__profile['name']) ?>.</p>
     </header>
 
     <?php if (!empty($categories)): ?>
@@ -21,22 +21,24 @@
 
     <?php if (empty($posts)): ?>
       <div class="empty-state">
-        <p>No articles yet. Check back soon for practical wellness guidance and clinic updates.</p>
+        <p>No articles have been published here yet.</p>
       </div>
     <?php else: ?>
       <div class="blog-grid">
         <?php foreach ($posts as $index => $post): ?>
           <?php
-          $postImage = $post['image'] ?? $post['og_image'] ?? '/assets/images/nebo-programs.webp';
+          $postImage = $post['image'] ?? $post['og_image'] ?? ($__referenceSite ? '/assets/images/nebo-programs.webp' : '');
           $postCategory = $post['category'] ?? '';
           $publishedAt = strtotime($post['published_at'] ?? '');
           $titleId = 'journal-article-' . $index;
           ?>
           <article class="blog-card <?= $index === 0 ? 'blog-card--featured' : '' ?>">
             <a class="blog-card__link" href="/blog/<?= e($post['slug'] ?? '') ?>" aria-labelledby="<?= e($titleId) ?>">
+              <?php if ($postImage !== ''): ?>
               <div class="blog-card__media">
                 <img class="blog-card__image" src="<?= e($postImage) ?>" alt="<?= e($post['image_alt'] ?? '') ?>" loading="<?= $index === 0 ? 'eager' : 'lazy' ?>" decoding="async">
               </div>
+              <?php endif; ?>
               <div class="blog-card__body">
                 <div class="blog-card__kicker">
                   <?php if ($postCategory !== ''): ?><span class="blog-card__category"><?= e($categoryNames[$postCategory] ?? $postCategory) ?></span><?php endif; ?>

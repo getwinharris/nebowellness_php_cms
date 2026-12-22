@@ -9,14 +9,14 @@ category: docs
 ## Frontend
 
 - PHP-rendered public, account, and admin templates in `views/`.
-- Shared CSS in `assets/css/` plus small inline enhancement scripts in PHP layouts.
+- Shared styles in `assets/css/band.css` and deferred browser behavior under `assets/`.
 - Known public routes are dispatched by `index.php` into PHP controllers.
 - Unknown routes render the PHP 404 page with `HTTP 404`. There is no SPA fallback.
 
 ## Backend
 
 - PHP controllers in `app/Controllers/` render pages and handle form posts.
-- `/api/*` routes return JSON for active catalog endpoints; legacy temple URLs remain redirects during the rebrand transition.
+- The generated route inventory identifies active JSON operations and retired redirects.
 - Business logic lives in services under `app/Services/`.
 - Route and dependency documentation is generated from `app/Services/ProjectMapService.php`.
 
@@ -24,7 +24,7 @@ category: docs
 
 - MySQL is the primary runtime data store, accessed through `DatabaseService`.
 - Collection schema lives in `storage/schema/collections.php`. Data is stored in MySQL tables (not JSON files).
-- Runtime data is remote-only: `.env` supplies direct hosted MySQL credentials to `DatabaseService`; when direct access is unavailable, the CLI/application use `APP_URL/remotedb`. The local checkout is not a customer-data fallback.
+- Business records use the existing hosted remoteDB contract. The serving host uses its existing backing store. Development can use `BAPX_DB_MODE=remote` with an explicitly separate `BAPX_REMOTE_DB_URL`. Never replicate production records locally.
 - Blog posts are file-based: `content/blog/posts/*.md` with YAML frontmatter.
 - Media metadata lives in MySQL `media_files` collection.
 - `AgentContextService` builds safe user-specific context for the support/model assistant.
@@ -33,9 +33,9 @@ category: docs
 
 1. `index.php` routes public, account, review, and admin paths into the PHP router.
 2. Controllers load data through services and render templates.
-3. Customer forms post back to PHP controllers for cart, checkout, contact, reviews, and account flows.
+3. Forms submit to PHP controllers for enquiries, service requests and account workflows.
 4. Admin forms update MySQL-backed resources through services.
-5. API clients use `/api/*` for JSON catalog data.
+5. Public discovery uses the published profile and scoped service data. See `docs/project-index.json` for registered routes.
 
 ## File Structure
 
@@ -51,7 +51,6 @@ cli/                    bapXcms CLI entry point and helper scripts
 content/blog/posts/     Blog post markdown files
 docs/                   Project, module, and deployment docs
 storage/schema/         MySQL schema contract (collections.php)
-storage/data/           Optional JSON seed files (one-time sync only)
 views/
   public/               Customer-facing PHP templates
   account/              Signed-in customer pages

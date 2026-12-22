@@ -5,7 +5,8 @@ $_SESSION['contact_tokens'] = array_slice($_SESSION['contact_tokens'], -20, null
 // Values retained by a failed email-verification POST, so the visitor never has to
 // retype the form. The controller clears the session entry after this render.
 $contactValues = is_array($formValues ?? null) ? $formValues : [];
-$contactSubjects = [
+if (!$__referenceSite) $contactValues['subject'] = 'general';
+$contactSubjects = !$__referenceSite ? ['general' => 'General question'] : [
     'gut' => 'Gut Health Program',
     'metabolic' => 'Metabolic Reset',
     'fertility' => 'Fertility & Maternal Wellness',
@@ -21,7 +22,7 @@ if (!array_key_exists('message', $contactValues) && ($consultant ?? '') !== '') 
     $contactValues['subject'] ??= 'general';
 }
 $contactErrors = is_array($formErrors ?? null) ? $formErrors : [];
-$clinicChannels = (new \App\Services\ClinicContactService())->channels();
+$clinicChannels = $__clinicChannels ?? (new \App\Services\ClinicContactService())->channels();
 $contactProfile=$__profile??(new \App\Services\SiteProfileService())->published();
 try { $consultationCatalogue=(new \App\Services\ConsultationFeeService())->published(); }
 catch (\Throwable) { $consultationCatalogue=null; }
@@ -38,25 +39,27 @@ if ($feeId!==''&&!array_key_exists('message',$contactValues)) {
         <header class="contact-intro">
             <div class="contact-intro__copy">
                 <span class="eyebrow"><?= e($contactProfile['name']) ?></span>
-                <h1 id="contact-title">Contact the <em>clinic</em></h1>
-                <p class="lede">Talk to our team about consultations, wellness programs or a session for your workplace.</p>
+                <h1 id="contact-title">Contact <em>us</em></h1>
+                <p class="lede"><?= $__referenceSite ? 'Talk to our team about consultations, wellness programs or a session for your workplace.' : 'Tell us what you need, ask about our services or request a consultation.' ?></p>
                 <div class="contact-intro__actions">
                     <a class="btn btn-primary" href="#contact-form">Send an enquiry <span aria-hidden="true">↓</span></a>
                     <div class="contact-intro__channels" aria-label="Direct contact">
-                        <?php if ($clinicChannels['phones']): ?><a class="contact-text-link" href="tel:<?= e($clinicChannels['phones'][0]) ?>" aria-label="Call the clinic"><?php $careIcon='phone'; require __DIR__.'/../partials/care-icon.php'; ?> Call</a><?php endif; ?>
-                        <?php if ($clinicChannels['whatsapp']): ?><a class="contact-text-link" href="<?= e(\App\Services\ClinicContactService::whatsappUrl($clinicChannels['whatsapp'][0])) ?>" aria-label="Message the clinic on WhatsApp"><?php $careIcon='message'; require __DIR__.'/../partials/care-icon.php'; ?> WhatsApp</a><?php endif; ?>
-                        <?php if ($contactProfile['public_email']!==''): ?><a class="contact-text-link" href="mailto:<?= e($contactProfile['public_email']) ?>" aria-label="Email the clinic"><?php $careIcon='mail'; require __DIR__.'/../partials/care-icon.php'; ?> Email</a><?php endif; ?>
+                        <?php if ($clinicChannels['phones']): ?><a class="contact-text-link" href="tel:<?= e($clinicChannels['phones'][0]) ?>" aria-label="Call us"><?php $careIcon='phone'; require __DIR__.'/../partials/care-icon.php'; ?> Call</a><?php endif; ?>
+                        <?php if ($clinicChannels['whatsapp']): ?><a class="contact-text-link" href="<?= e(\App\Services\ClinicContactService::whatsappUrl($clinicChannels['whatsapp'][0])) ?>" aria-label="Message us on WhatsApp"><?php $careIcon='message'; require __DIR__.'/../partials/care-icon.php'; ?> WhatsApp</a><?php endif; ?>
+                        <?php if ($contactProfile['public_email']!==''): ?><a class="contact-text-link" href="mailto:<?= e($contactProfile['public_email']) ?>" aria-label="Email us"><?php $careIcon='mail'; require __DIR__.'/../partials/care-icon.php'; ?> Email</a><?php endif; ?>
                     </div>
                 </div>
             </div>
+            <?php if ($__referenceSite): ?>
             <figure class="contact-intro__image">
                 <img src="/assets/images/nebo-clinic-hero.webp" alt="" width="1774" height="887" fetchpriority="high">
                 <figcaption>Illustrative scene</figcaption>
             </figure>
+            <?php endif; ?>
         </header>
         <?php if (!empty($consultationCatalogue['fees'])): ?>
         <section class="consultation-fees" id="consultation-fees" aria-labelledby="consultation-fees-title">
-            <header><span class="eyebrow">Consultations</span><h2 id="consultation-fees-title">Online consultation fees</h2><p>Explore the clinic’s published consultation options. Send an enquiry to arrange a time; an enquiry is not a confirmed appointment.</p></header>
+            <header><span class="eyebrow">Consultations</span><h2 id="consultation-fees-title">Online consultation fees</h2><p>Explore our published consultation options. Send an enquiry to arrange a time; an enquiry is not a confirmed appointment.</p></header>
             <div class="consultation-fees__grid">
                 <?php foreach ($consultationCatalogue['fees'] as $fee): ?>
                 <article class="consultation-fee">
@@ -70,12 +73,12 @@ if ($feeId!==''&&!array_key_exists('message',$contactValues)) {
             </div>
             <?php if ($consultationCatalogue['inclusions']): ?><div class="consultation-fees__inclusions"><h3>What consultations include</h3><ul><?php foreach ($consultationCatalogue['inclusions'] as $line): ?><li><?= e($line) ?></li><?php endforeach; ?></ul></div><?php endif; ?>
         </section>
-        <?php elseif ($consultationCatalogue===null): ?><p class="consultation-fees__notice">Consultation fees are temporarily unavailable. Please contact the clinic for current information.</p><?php endif; ?>
+        <?php elseif ($consultationCatalogue===null): ?><p class="consultation-fees__notice">Consultation fees are temporarily unavailable. Please contact us for current information.</p><?php endif; ?>
         <div class="contact-layout">
             <section class="contact-form-card" id="contact-form" aria-labelledby="contact-form-title">
                 <h2 class="contact-form-card__title" id="contact-form-title">Send an enquiry</h2>
                 <p class="contact-form-card__lede contact-form-card__lede--general">Tell us what you’d like help with and our team will follow up.</p>
-                <p class="contact-form-card__lede contact-form-card__lede--corporate">To plan a team session, tell us your organisation, approximate team size, preferred location and dates, and which session interests you.</p>
+                <?php if ($__referenceSite): ?><p class="contact-form-card__lede contact-form-card__lede--corporate">To plan a team session, tell us your organisation, approximate team size, preferred location and dates, and which session interests you.</p><?php endif; ?>
                 <?php if (!empty($success)): ?>
                     <p class="flash flash--success contact-form__notice" role="status">Enquiry received. <?= e($contactProfile['name']) ?> will contact you using the details you shared.</p>
                 <?php endif; ?>
@@ -103,6 +106,7 @@ if ($feeId!==''&&!array_key_exists('message',$contactValues)) {
                             <label for="contact-phone">Phone <span>(optional)</span></label>
                             <input id="contact-phone" type="tel" name="phone" autocomplete="tel" value="<?= e((string)($contactValues['phone'] ?? '')) ?>">
                         </div>
+                        <?php if ($__referenceSite): ?>
                         <div class="form-group">
                             <label for="contact-subject">Subject</label>
                             <select id="contact-subject" name="subject" required>
@@ -112,6 +116,7 @@ if ($feeId!==''&&!array_key_exists('message',$contactValues)) {
                                 <?php endforeach; ?>
                             </select>
                         </div>
+                        <?php else: ?><input type="hidden" name="subject" value="general"><?php endif; ?>
                     </div>
                     <div class="form-group">
                         <label for="contact-message">Message</label>
@@ -132,15 +137,18 @@ if ($feeId!==''&&!array_key_exists('message',$contactValues)) {
                     <button class="btn btn-primary contact-form__submit" type="submit">Send enquiry <span aria-hidden="true">→</span></button>
                 </form>
             </section>
+            <?php if ($clinicChannels['phones'] || $clinicChannels['whatsapp'] || $contactProfile['public_email'] !== '' || $contactProfile['hours_weekday'] !== '' || $contactProfile['hours_weekend'] !== '' || $contactProfile['address'] !== ''): ?>
             <aside class="contact-details" aria-labelledby="contact-details-title">
-                <h2 id="contact-details-title">Clinic details</h2>
+                <h2 id="contact-details-title">Contact details</h2>
+                <?php if ($clinicChannels['phones'] || $contactProfile['public_email'] !== ''): ?>
                 <div class="contact-details__group">
-                    <h3>Call or email the clinic</h3>
+                    <h3>Call or email us</h3>
                     <ul class="contact-details__links">
                         <?php foreach ($clinicChannels['phones'] as $number): ?><li><a class="contact-text-link" href="tel:<?= e($number) ?>"><?= e($number) ?></a></li><?php endforeach; ?>
                         <?php if ($contactProfile['public_email']!==''): ?><li><a class="contact-text-link" href="mailto:<?= e($contactProfile['public_email']) ?>"><?= e($contactProfile['public_email']) ?></a></li><?php endif; ?>
                     </ul>
                 </div>
+                <?php endif; ?>
                 <?php if ($clinicChannels['whatsapp']): ?><div class="contact-details__group">
                     <h3>Message us on WhatsApp</h3>
                     <ul class="contact-details__links">
@@ -149,7 +157,7 @@ if ($feeId!==''&&!array_key_exists('message',$contactValues)) {
                 </div><?php endif; ?>
                 <?php if ($contactProfile['hours_weekday']!==''||$contactProfile['hours_weekend']!==''): ?>
                 <div class="contact-details__group">
-                    <h3>Clinic hours</h3>
+                    <h3>Opening hours</h3>
                     <dl class="contact-details__hours">
                         <?php foreach (['hours_weekday','hours_weekend'] as $hoursKey): if ($contactProfile[$hoursKey]==='') continue; $parts=explode(': ',$contactProfile[$hoursKey],2); ?>
                         <div><dt><?= e(count($parts)===2?$parts[0]:'Hours') ?></dt><dd><?= e(count($parts)===2?$parts[1]:$parts[0]) ?></dd></div>
@@ -159,12 +167,13 @@ if ($feeId!==''&&!array_key_exists('message',$contactValues)) {
                 <?php endif; ?>
                 <?php if ($contactProfile['address']!==''): ?>
                 <div class="contact-details__group">
-                    <h3>Visit the clinic</h3>
+                    <h3>Visit us</h3>
                     <address><?= e($contactProfile['address']) ?></address>
                     <a class="contact-text-link" href="https://www.google.com/maps/search/?api=1&amp;query=<?= e(rawurlencode($contactProfile['name'].', '.$contactProfile['address'])) ?>">Find us on Google Maps <span aria-hidden="true">↗</span></a>
                 </div>
                 <?php endif; ?>
             </aside>
+            <?php endif; ?>
         </div>
     </div>
 </section>

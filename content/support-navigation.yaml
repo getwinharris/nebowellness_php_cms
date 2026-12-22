@@ -4,18 +4,12 @@ sections:
       - /#programs: Explore Programs
       - /campaigns: Current Campaigns
       - /contact: Request a Consultation
-  - section: Account & Orders
+  - section: Account
     links:
-      - /account/therapy: My Therapy Requests
-      - /account/dashboard/orders: My Orders
+      - /account/therapy: Service Requests
+      - /account/dashboard/orders: Past Receipts
       - /account/dashboard/install: Install App
-  - section: Shop & Products
-    links:
-      - /shop: Browse All Products
-      - /cart: View Cart
-      - /checkout: Checkout
   - section: Help & Support
     links:
       - /contact: Contact Form
-      - /blog/category/help: Website Help
-      - /blog: Wellness Journal
+      - /blog: Journal

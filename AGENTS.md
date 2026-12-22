@@ -4,6 +4,15 @@ Repository instructions for coding agents.
 
 ## Repository
 
+These repository, checkout and Hostinger targets belong to the Nebo reference
+deployment. For a source-only independent installation, follow the export and
+verification steps in README.md. Set its repository, owner, issue tracker,
+working directory and deployment origin explicitly before any remote operation.
+Do not copy Git history, private configuration, customer records or credentials
+into a distribution. A fork must never push, open PRs or deploy to the reference
+installation by default. Reference issue links in historical REA evidence
+describe the source installation.
+
 - `getwinharris/nebowellness_php_cms` is the only working repository and the Hostinger
   deployment source. Issues, branches, PRs and releases all live there.
 - The repository is independent and unforked. Do not add an upstream remote or
@@ -239,6 +248,15 @@ the existing guidance as written. Regenerate affected indexes and maps with
 
 ## Environment
 
+- The canonical repository has historically tracked `.env`. An ignore rule
+  cannot remove it from old commits. Check `git ls-files -- .env` before
+  changing host configuration. Keep working production configuration intact
+  until a recoverable off-tree backup and host cutover are verified. Follow
+  docs/deployment-hostinger.md before changing tracking or distributing source.
+- Validation uses isolated inputs. The read-only validation workflow also runs
+  on independent repositories. Keep automatic PR creation scoped to the
+  canonical repository and deployment in the hosting integration.
+
 - The remote endpoint is `/remotedb`, all lowercase. `DatabaseService::remoteCall()`
   must throw on transport, non-2xx and invalid-response failures; never convert a DB
   outage into an empty catalogue.
@@ -300,7 +318,9 @@ test reports or logs.
 
 ```bash
 php -S 127.0.0.1:8811 index.php    # local server
-./bapXcms ci                        # lint, tests, maps, smoke
+./bapXcms ci                        # PHP, REA, maps, smoke
+node --test tests/*.test.cjs        # JS and isolated route tests
+node --test tests/remote-collection-contract.cjs
 ```
 
 Check computed styles rather than trusting a screenshot: an author rule like

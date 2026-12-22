@@ -2,7 +2,7 @@ format: "bapx-project-knowledge-index"
 version: "1.0"
 generated_by: "cli/generate-okf-bundle.php"
 authoritative_sources:
-  runtime_data: "https://nebowellness.com/remotedb"
+  runtime_data: "http://127.0.0.1:6020/remotedb"
   schema: "storage/schema/collections.php"
   blogs: "content/blog/posts/*.md"
   images: "assets/images/**/*"
@@ -21,7 +21,7 @@ discovery:
   - question: "How are routes, controllers, services and collections connected?"
     use: ".agents/map.mmd"
   - question: "What is the live product, category, consultant, campaign or admin-editable value?"
-    use: "https://nebowellness.com/remotedb"
+    use: "http://127.0.0.1:6020/remotedb"
   - question: "Where is a blog article and what frontmatter does it declare?"
     use: "concepts filtered by type=blog, then read its resource"
   - question: "Where is an image and which source files reference it?"
@@ -1086,16 +1086,15 @@ concepts:
   - id: "image:assets/images/nebo-logo.jpg"
     type: "image"
     title: "nebo-logo.jpg"
-    description: "Image referenced by 1 project resource(s)."
+    description: "Image with no static repository reference detected."
     resource: "assets/images/nebo-logo.jpg"
     tags:
       - "image"
-      - "used"
+      - "unreferenced"
     filename: "nebo-logo.jpg"
     mime: "image/jpeg"
-    usage_count: 1
-    used_in:
-      - "app/Services/MailQueueService.php"
+    usage_count: 0
+    used_in: []
   - id: "image:assets/images/nebo-official-logo.jpg"
     type: "image"
     title: "nebo-official-logo.jpg"
@@ -1125,16 +1124,15 @@ concepts:
   - id: "image:assets/images/nebo-programs.webp"
     type: "image"
     title: "nebo-programs.webp"
-    description: "Image referenced by 4 project resource(s)."
+    description: "Image referenced by 3 project resource(s)."
     resource: "assets/images/nebo-programs.webp"
     tags:
       - "image"
       - "used"
     filename: "nebo-programs.webp"
     mime: "image/webp"
-    usage_count: 4
+    usage_count: 3
     used_in:
-      - "app/Controllers/PublicController.php"
       - "app/Services/CampaignPageService.php"
       - "views/public/blog-post.php"
       - "views/public/blog.php"

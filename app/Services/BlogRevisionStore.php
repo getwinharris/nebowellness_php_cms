@@ -19,10 +19,13 @@ final class BlogRevisionStore {
             $documentRoot = realpath($documentRoot);
             if ($documentRoot === false) throw new \RuntimeException('Unable to verify the web root.');
         }
-        $canonical=realpath(app_path('content/blog/posts'));
+        $canonical=realpath(SiteProfileService::contentPath('blog/posts'));
+        // Preserve the original deployment's history location. A fork at the
+        // same path must never restore a snapshot from the reference site.
+        $historyKey=SiteProfileService::referenceEnabled() ? $app : $app.'/content/site/blog/posts';
         // Fixture-specific roots must also be outside the served installation.
         $this->root=$posts===$canonical
-            ?dirname($app).'/.bapxcms-blog-history-'.substr(hash('sha256',$app),0,24)
+            ?dirname($app).'/.bapxcms-blog-history-'.substr(hash('sha256',$historyKey),0,24)
             :$posts.'/.private-revisions';
         foreach ([$app,$documentRoot] as $web) {
             if (is_string($web)&&$web!==''&&($this->root===$web||str_starts_with($this->root,rtrim($web,DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR))) throw new \RuntimeException('Article revisions require private storage outside the web root.');

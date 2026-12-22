@@ -8,9 +8,11 @@ $featuredUrl = '/campaigns/' . rawurlencode($featuredProduct['slug']);
 ?>
 <div class="therapy-grid<?= count($therapyProducts) === 1 ? ' therapy-grid--single' : '' ?>">
     <article class="therapy-feature">
-        <img src="<?= e(CampaignPageService::editorialImage($featuredProduct)) ?>" alt="" loading="<?= $isCatalog ? 'eager' : 'lazy' ?>"<?= $isCatalog ? ' fetchpriority="high"' : '' ?> data-therapy-image>
+        <?php $featuredImage = CampaignPageService::editorialImage($featuredProduct); if ($featuredImage !== ''): ?>
+        <img src="<?= e($featuredImage) ?>" alt="" loading="<?= $isCatalog ? 'eager' : 'lazy' ?>"<?= $isCatalog ? ' fetchpriority="high"' : '' ?> data-therapy-image>
+        <?php endif; ?>
         <div class="therapy-feature__body">
-            <span class="therapy-feature__label"><?= $isCatalog ? 'Featured therapy' : 'Featured service' ?></span>
+            <span class="therapy-feature__label">Featured service</span>
             <<?= $productHeading ?>><a href="<?= e($featuredUrl) ?>"><?= e($featuredProduct['title']) ?></a></<?= $productHeading ?>>
             <p><?= e($featuredProduct['summary'] ?? '') ?></p>
             <?php if ($isCatalog): ?>
@@ -34,9 +36,11 @@ $featuredUrl = '/campaigns/' . rawurlencode($featuredProduct['slug']);
             <div class="therapy-grid__older"<?= !$isCatalog ? ' id="service-rail" role="region" aria-label="More services" data-editorial-rail data-overflow-controls' : '' ?>>
                 <?php foreach ($otherServices as $product): ?>
                     <article class="therapy-product">
+                        <?php $serviceImage = CampaignPageService::editorialImage($product); if ($serviceImage !== ''): ?>
                         <div class="therapy-product__media">
-                            <img src="<?= e(CampaignPageService::editorialImage($product)) ?>" alt="" loading="lazy" decoding="async" data-therapy-image>
+                            <img src="<?= e($serviceImage) ?>" alt="" loading="lazy" decoding="async" data-therapy-image>
                         </div>
+                        <?php endif; ?>
                         <div class="therapy-product__body">
                             <<?= $productHeading ?>><a href="/campaigns/<?= e(rawurlencode($product['slug'])) ?>"><?= e($product['title']) ?></a></<?= $productHeading ?>>
                             <p><?= e($product['summary'] ?? '') ?></p>

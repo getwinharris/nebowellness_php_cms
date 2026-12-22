@@ -38,7 +38,7 @@ admin-editable values.
 ./bapXcms release:identity
 ./bapXcms ai:probe text
 ./bapXcms ai:probe tools
-./bapXcms release:verify https://nebowellness.com
+./bapXcms release:verify https://your-authorized-host.example
 ./bapXcms rea check
 ./bapXcms update
 ./bapXcms ci
@@ -70,9 +70,13 @@ GitHub issues, not the retired local task/objective commands, track all work.
 ./bapXcms dev:user [--dry-run]
 ```
 
-Blog commands operate on Markdown files. Product and other admin-editable values
-must come from hosted MySQL. `db sync` currently performs initialization only; do
-not describe it as JSON/YAML import or export.
+Blog commands operate on Markdown files. Admin-editable service records use
+the authorized remoteDB contract. `db list` and `schema list` are offline.
+Remote requests require the installation's configured endpoint and connection
+password. `db status` skips the direct probe in explicit remote mode.
+`db init` and its compatibility alias `db sync` initialize the schema on the
+direct serving connection. They do not import records or create an owner.
+Never run these mutations as a fork readiness test.
 
 ## Scope
 

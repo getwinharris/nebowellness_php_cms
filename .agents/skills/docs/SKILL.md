@@ -29,6 +29,11 @@ description: Use when editing README, docs, project-map docs, or agent-facing in
   implemented/tested behavior and production observations separate. Regenerate
   progress; never hand-edit percentages or count excluded WooCommerce features.
 
+For white-label guidance, distinguish source archives from history-bearing
+forks. Check the actual archive contents, credential-free CI and deployment
+targets. State which identity settings are editable and which content still
+needs installation-specific review. Use placeholders in generic commands.
+
 ## Testing
 
 `./bapXcms update` to regenerate maps, then `./bapXcms ci`. Map validation alone is not enough: for each affected map path, open the real route, controller, service and rendered page.
