@@ -3479,6 +3479,19 @@
         "cms-06"
       ],
       "summary": "Select active local raster images in the native section editor with MediaService::pageImages and assets/cms-pages.js. Verify keyboard and touch, manual fallback, independent sections and draft isolation in tests/browser/cms-images.cjs. No change to publication or the shared media lock."
+    },
+    {
+      "id": "101-responsive-navigation",
+      "date": "2026-12-22",
+      "issues": [
+        101,
+        125
+      ],
+      "components": [
+        "cms-07",
+        "cms-11"
+      ],
+      "summary": "Share a native disclosure group across the public header, keep the no-script menu full width and close contact panels on focus exit. Verify phone-only layouts, keyboard traversal and decorative action arrows in tests/browser/site-navigation.cjs and tests/browser/site-profile.cjs. Published destinations and module gates are unchanged."
     }
   ]
 }

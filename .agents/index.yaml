@@ -4257,7 +4257,7 @@ concepts:
   - id: "skill:frontend-php"
     type: "skill"
     title: "frontend-php"
-    description: "Use when editing public, account, shop, consultant, temple, cart, checkout, contact, support, or other customer-facing PHP templates."
+    description: "Use when editing public, account, programme, service payment, contact, support, or other customer-facing PHP templates."
     resource: ".agents/skills/frontend-php/SKILL.md"
     tags:
       - "skill"

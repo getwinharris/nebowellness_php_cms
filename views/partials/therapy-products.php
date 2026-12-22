@@ -16,9 +16,9 @@ $featuredUrl = '/campaigns/' . rawurlencode($featuredProduct['slug']);
             <<?= $productHeading ?>><a href="<?= e($featuredUrl) ?>"><?= e($featuredProduct['title']) ?></a></<?= $productHeading ?>>
             <p><?= e($featuredProduct['summary'] ?? '') ?></p>
             <?php if ($isCatalog): ?>
-                <a class="therapy-product__link" href="<?= e($featuredUrl) ?>" aria-label="View service: <?= e($featuredProduct['title']) ?>">View service <span aria-hidden="true">↗</span></a>
+                <a class="therapy-product__link" href="<?= e($featuredUrl) ?>" aria-label="View service: <?= e($featuredProduct['title']) ?>">View service <span class="action-arrow" aria-hidden="true"></span></a>
             <?php else: ?>
-                <a class="therapy-product__link" href="<?= e($featuredUrl) ?>#campaign-enquiry" aria-label="Request a session for <?= e($featuredProduct['title']) ?>">Request a session <span aria-hidden="true">↗</span></a>
+                <a class="therapy-product__link" href="<?= e($featuredUrl) ?>#campaign-enquiry" aria-label="Request a session for <?= e($featuredProduct['title']) ?>">Request a session <span class="action-arrow" aria-hidden="true"></span></a>
             <?php endif; ?>
         </div>
     </article>
@@ -44,7 +44,7 @@ $featuredUrl = '/campaigns/' . rawurlencode($featuredProduct['slug']);
                         <div class="therapy-product__body">
                             <<?= $productHeading ?>><a href="/campaigns/<?= e(rawurlencode($product['slug'])) ?>"><?= e($product['title']) ?></a></<?= $productHeading ?>>
                             <p><?= e($product['summary'] ?? '') ?></p>
-                            <a class="therapy-product__link" href="/campaigns/<?= e(rawurlencode($product['slug'])) ?>" aria-label="View service: <?= e($product['title']) ?>">View service <span aria-hidden="true">↗</span></a>
+                            <a class="therapy-product__link" href="/campaigns/<?= e(rawurlencode($product['slug'])) ?>" aria-label="View service: <?= e($product['title']) ?>">View service <span class="action-arrow" aria-hidden="true"></span></a>
                         </div>
                     </article>
                 <?php endforeach; ?>

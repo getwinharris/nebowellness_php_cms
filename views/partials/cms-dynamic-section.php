@@ -20,7 +20,7 @@
                 <<?= $itemTag ?>><?= e($entry['title']) ?></<?= $itemTag ?>>
                 <?php if ($entry['duration']!==''): ?><p class="cms-live-detail"><?= e($entry['duration']) ?></p><?php endif; ?>
                 <?php if ($entry['summary']!==''): ?><p><?= e($entry['summary']) ?></p><?php endif; ?>
-                <a href="<?= e($entry['url']) ?>">View programme <span aria-hidden="true">↗</span><span class="sr-only">: <?= e($entry['title']) ?></span></a>
+                <a href="<?= e($entry['url']) ?>">View programme <span class="action-arrow" aria-hidden="true"></span><span class="sr-only">: <?= e($entry['title']) ?></span></a>
             <?php elseif ($section['type']==='fee_table'): ?>
                 <<?= $itemTag ?>><?= e($entry['title']) ?></<?= $itemTag ?>>
                 <p class="cms-live-price"><?= e($entry['display_price']) ?></p>
