@@ -6,8 +6,12 @@
     <div class="auth-form-container">
         <div class="auth-card">
             <h1>Create an account</h1>
-            <p>Keep track of your requests with <?= e($__profile['short_name']) ?>.</p>
-            <form method="post" action="/register" class="auth-form">
+            <?php if (isset($programme)): ?>
+                <p>After signing in, you’ll return to <a href="<?= e($programme['url']) ?>"><?= e($programme['title']) ?></a> to complete your enquiry.</p>
+            <?php else: ?>
+                <p>Keep track of your requests with <?= e($__profile['short_name']) ?>.</p>
+            <?php endif; ?>
+            <form method="post" action="/register<?= e($programme['query'] ?? '') ?>" class="auth-form">
                 <?php $csrf = $_SESSION['csrf_token'] ??= bin2hex(random_bytes(16)); ?>
                 <input type="hidden" name="_csrf" value="<?= $csrf ?>">
                 <div class="form-group">
@@ -50,10 +54,10 @@
                 <button class="btn btn-primary btn-block">Create account</button>
             </form>
             <?php if (!empty($googleAuthEnabled) && empty($pendingGoogleEmail)): ?>
-            <a href="/auth/google" class="btn-google">Continue with Google</a>
+            <a href="/auth/google<?= e($programme['query'] ?? '') ?>" class="btn-google">Continue with Google</a>
             <?php endif; ?>
             <div class="auth-footer">
-                <a href="/login">Sign in to an existing account</a>
+                <a href="/login<?= e($programme['query'] ?? '') ?>">Sign in to an existing account</a>
             </div>
         </div>
     </div>

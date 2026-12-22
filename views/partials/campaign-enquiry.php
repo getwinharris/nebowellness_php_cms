@@ -30,7 +30,7 @@ $copy = static fn(string $field, string $fallback): string => trim((string)($cam
         <?php if ($price !== ''): ?>
           <p class="campaign-enquiry__account">The programme fee is <strong><?= e($price) ?></strong>. No payment is taken now. Signed-in customers can pay online after our team approves their request and proposes a time.</p>
         <?php endif; ?>
-        <?php if (empty($_SESSION['user'])): ?><p class="campaign-enquiry__account"><a href="/login">Sign in</a> before sending to track your request<?= $price !== '' ? ' and pay online after approval' : '' ?>. Guests can send enquiries only.</p><?php endif; ?>
+        <?php if (empty($_SESSION['user'])): ?><p class="campaign-enquiry__account"><a href="/login?programme=<?= e(rawurlencode($campaign['slug'])) ?>">Sign in</a> before sending to track your request<?= $price !== '' ? ' and pay online after approval' : '' ?>. Guests can send enquiries only.</p><?php endif; ?>
         <form method="post" aria-labelledby="<?= e($formPrefix) ?>-<?= $embedded ? 'programme' : 'form-title' ?>" action="/campaigns/<?= e(rawurlencode($campaign['slug'])) ?>/enquire" class="contact-form">
           <?php if (!empty($campaign['form_require_otp'])): ?>
             <noscript><p class="verification-note">Enable JavaScript to request a verification code or <a href="/contact">contact our team</a>.</p></noscript>

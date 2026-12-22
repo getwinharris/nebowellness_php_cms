@@ -6,10 +6,30 @@ final class AuthService {
         return $_SESSION['user'] ?? null;
     }
 
-    public static function landingPage(array $user): string {
+    /** Resolve only a public programme. An unavailable catalogue must never break sign-in. */
+    public static function programme(mixed $slug): ?array {
+        if (!is_string($slug) || strlen($slug) > 200 || !preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $slug)) {
+            return null;
+        }
+        try {
+            if (empty((new SettingsService())->strictModules()['campaigns'])) return null;
+            $page = (new CampaignPageService())->findPublished($slug);
+            if ($page === null || !is_string($page['title'] ?? null)) return null;
+            return [
+                'slug' => $slug,
+                'title' => $page['title'],
+                'query' => '?programme=' . rawurlencode($slug),
+                'url' => '/campaigns/' . rawurlencode($slug) . '#campaign-enquiry',
+            ];
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    public static function landingPage(array $user, mixed $slug = null, bool $registered = false): string {
         return match ($user['role'] ?? '') {
             'admin' => '/admin',
-            'customer' => '/account/dashboard',
+            'customer' => self::programme($slug)['url'] ?? ($registered ? '/' : '/account/dashboard'),
             default => '/',
         };
     }

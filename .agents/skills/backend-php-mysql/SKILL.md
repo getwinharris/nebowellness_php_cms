@@ -78,3 +78,12 @@ For journal export changes, test both current private files and legacy
 remoteDB sessions through the owner route. Verify role denial, omitted turn
 counts, the size of the formatted JSON, redaction and unchanged source
 records. Re-run `node --test tests/private-agent-journal.test.cjs tests/remote-collection-contract.cjs` including retries of pre-upgrade events.
+
+### Programme sign-in
+
+Verify customer destinations with `node tests/browser/cashfree-settings.cjs programme-auth`.
+Use disposable loopback users and a local mail queue. Test ordinary and
+programme sign-in, two tabs, validation retries, disabled and unpublished
+programmes, the admin landing page and one-time Google state denial and replay.
+Inspect the local OAuth redirect without following it to a provider. A successful
+real Google exchange remains separate acceptance.
