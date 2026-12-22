@@ -386,6 +386,51 @@ $tests['every project skill has portable frontmatter and no empty reference plac
     assertTrue(!str_contains($cliSkills, 'backend-json'), 'CLI skill discovery should not expose the obsolete backend-json name');
 };
 
+$tests['owner navigation validates typed destinations and keeps revisions private'] = function (): void {
+    $nav = App\Services\SiteNavigationService::class;
+    $profile = ['short_name'=>'Cedar'];
+    $catalogue = $nav::catalogue($profile,['campaigns'=>true, 'blog'=>true],false,[['slug'=>'guide','title'=>'Client guide']],true);
+    $defaults = $nav::defaults($catalogue);
+    assertSame(['programs','services','about','blog'],array_column($defaults,'key'),'Independent installations omit reference sections');
+    $reference = $nav::catalogue(['short_name'=>'Nebo'],['campaigns'=>true,'blog'=>true],true,[],false);
+    assertSame(['programs','focus','services','workplace','about','blog'],array_column($nav::defaults($reference),'key'),'Reference order is compatible');
+    $link = ['key'=>'about','label'=>'','group'=>'Studio','visible'=>true,'footer'=>true];
+    $page = array_replace($link,['key'=>'page:guide','footer'=>false]);
+    $draft = [$link,$page];
+    $state = $nav::transition([],'save_draft',$draft,$catalogue);
+    assertSame(null,$state['published'],'Draft does not replace navigation');
+    $first = $nav::transition(['site_navigation'=>$state],'publish',null,$catalogue);
+    $public = $nav::visible($first['published'],$catalogue);
+    assertSame(['About Cedar','Client guide'],array_column($public,'label'),'Unmodified labels follow the actual site and page');
+    assertSame(['/about','/pages/guide'],array_column($public,'url'),'Resolve internal destinations only');
+    $new = $nav::transition(['site_navigation'=>$first],'save_draft',[array_replace($page,['label'=>'Read this'])],$catalogue);
+    $second = $nav::transition(['site_navigation'=>$new],'publish',null,$catalogue);
+    $previous = $nav::transition(['site_navigation'=>$second],'restore',null,$catalogue);
+    assertSame($first['published'],$previous['published'],'Restore exact previous revision');
+    assertSame($second['published'],$previous['previous'],'Restoration can be undone');
+    $removed = $nav::catalogue($profile,[],false,[],false);
+    assertSame([], $nav::visible($second['published'],$removed),'Unpublished CMS page never becomes a stale or default link');
+    $reject = static function(callable $fn): void {
+        try { $fn(); } catch (InvalidArgumentException | DomainException) { assertTrue(true,'Invalid edit rejected'); return; }
+        throw new RuntimeException('Expected the navigation edit to be rejected.');
+    };
+    foreach ([[], [$link,$link], array_fill(0,25,$link), [array_diff_key($link,['label'=>1])], [$link+['url'=>'/admin']],
+        [array_replace($link,['visible'=>1])],[array_replace($link,['footer'=>'1'])],
+        [array_replace($link,['label'=>'<script>'])],[array_replace($link,['group'=>str_repeat('a',41)])],
+        [array_replace($link,['label'=>str_repeat('a',61)])],[array_replace($link,['key'=>'programs'])],
+        [array_replace($link,['key'=>'blog'])],[$link,array_replace($page,['group'=>'']),array_replace($link,['key'=>'support'])],
+    ] as $invalid) $reject(fn()=>$nav::rows($invalid));
+    foreach (['shop','//example.test','/admin','page:../admin','page:','page:test#x','page:missing','focus'] as $key) {
+        $reject(fn()=>$nav::transition([],'save_draft',[array_replace($link,['key'=>$key])],$catalogue));
+    }
+    $reject(fn()=>$nav::transition(['site_navigation'=>$state],'publish',null,$removed));
+    $hidden = $nav::transition([],'save_draft',[array_replace($link,['visible'=>false])],$catalogue);
+    $reject(fn()=>$nav::transition(['site_navigation'=>$hidden],'publish',null,$catalogue));
+    $reject(fn()=>$nav::transition([],'publish',null,$catalogue));
+    $reject(fn()=>$nav::transition([],'restore',null,$catalogue));
+    $reject(fn()=>$nav::state(['site_navigation'=>array_replace($first,['version'=>99])]));
+};
+
 $tests['knowledge index is independent of installation and remote hosts'] = function (): void {
     $file = tempnam(sys_get_temp_dir(), 'bapx-index-');
     if ($file === false) throw new RuntimeException('Unable to create temporary index.');
@@ -2456,7 +2501,16 @@ $tests['public navigation uses brand home link and mobile cart tray'] = function
     assertTrue(preg_match('/--mobile-controls-bottom:[^;]+env\(safe-area-inset-bottom/', $css) === 1, 'Mobile controls must clear the safe area');
     assertTrue(preg_match('/\.mobile-cart-tray\s*\{[^}]*bottom: var\(--mobile-controls-bottom\)/', $css) === 1, 'Mobile cart tray must use the shared offset');
     assertTrue(preg_match('/\.support-fab\s*\{[^}]*bottom: var\(--mobile-controls-bottom\)/', $css) === 1, 'Mobile support must use the shared offset');
-    assertTrue(str_contains($layout, 'href="/#programs" data-programs-nav'), 'Programs must stay accessible in the native menu');
+    $navigator = static function (): string {
+        $__navigation = ['unavailable'=>false];
+        $__navItems = [['key'=>'programs','url'=>'/#programs','label'=>'Programs','group'=>'','footer'=>true]];
+        $programs = [['area'=>'test-area','area_label'=>'Test area']];
+        ob_start();
+        require app_path('views/partials/site-navigation.php');
+        return ob_get_clean();
+    };
+    $menu = $navigator();
+    assertTrue(str_contains($menu, 'href="/#programs" data-programs-nav') && str_contains($menu, 'href="/#programs-test-area" data-programs-nav'), 'Programs and category links must stay accessible in the native menu');
     assertTrue(preg_match('/<details[^>]+id="navigation-fallback"[^>]*>.*?<summary[^>]*>.*?<nav id="primary-nav".*?<\/nav>\s*<\/details>/s', $layout) === 1,
         'Primary links must be reachable through the native disclosure before enhancement');
     assertTrue(preg_match('/@media \(max-width: 743px\)\s*\{\s*\.site-footer,\s*\.stack-ready > \.landing-footer-card\s*\{\s*padding-bottom: calc\(var\(--mobile-controls-bottom\)/', $css) === 1,
@@ -2693,7 +2747,8 @@ $tests['homepage programmes are opt-in, published and owner ordered'] = function
     assertSame('Owner copy', $cards[0]['copy'], 'The public card uses the editable summary');
     assertSame([], $svc::homepagePrograms([]), 'No hardcoded programme fallback');
     assertSame(['gut'=>'Gut health'], $svc::programAreas($cards), 'Menu and filter use one category per published key');
-    fileContains('views/layouts/app.php', 'CampaignPageService::programAreas');
+    fileContains('views/layouts/app.php', '/partials/site-navigation.php');
+    fileContains('views/partials/site-navigation.php', 'CampaignPageService::programAreas');
     fileContains('views/public/home.php', 'empty($programsUnavailable)');
     fileContains('views/public/home.php', 'href="/campaigns/');
     fileContains('app/Controllers/AdminController.php', 'CampaignPageService::programFields');

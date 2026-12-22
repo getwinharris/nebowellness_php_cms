@@ -7,7 +7,7 @@ final class ProjectMapService {
 
     public const SHARED_CONTROLLERS = ['BaseController'];
     public const SHARED_SERVICES = ['SeoService', 'SmtpMailer', 'ImageOptimizerService', 'DocsMapService', 'RateLimiter', 'KnowledgeGraphService'];
-    public const SHARED_VIEWS = ['account/_nav', 'admin/_campaign-fields', 'admin/_campaign-details', 'admin/_cashfree', 'layouts/admin', 'layouts/app', 'partials/care-icon', 'partials/home-figures', 'partials/therapy-products', 'partials/campaign-overview', 'partials/cms-page-document', 'partials/cms-text-section', 'partials/cms-dynamic-section', 'public/404', 'admin/environment'];
+    public const SHARED_VIEWS = ['admin/_site-navigation', 'partials/site-navigation', 'account/_nav', 'admin/_campaign-fields', 'admin/_campaign-details', 'admin/_cashfree', 'layouts/admin', 'layouts/app', 'partials/care-icon', 'partials/home-figures', 'partials/therapy-products', 'partials/campaign-overview', 'partials/cms-page-document', 'partials/cms-text-section', 'partials/cms-dynamic-section', 'public/404', 'admin/environment'];
     public const KNOWN_UNWIRED_COLLECTIONS = ['wallet_transactions'];
 
     /** Public reads have fixed routes and handlers. An ability name is never taken from user input. */
@@ -112,8 +112,8 @@ final class ProjectMapService {
             ['method'=>'POST','path'=>'/admin/support-tickets/save','name'=>'admin.support-tickets.save','page'=>'admin/support-inbox','controller'=>'AdminController@saveSupportTicket','services'=>['SupportTicketService','AuditLogService']],
             ['method'=>'GET','path'=>'/admin/pages','name'=>'admin.pages','page'=>'admin/cms-pages','controller'=>'AdminController@cmsPages','services'=>['CmsPageService','CmsSectionRegistry','CmsDynamicSectionService','NativeAbilityRegistry','MarkdownRenderer']],
             ['method'=>'POST','path'=>'/admin/pages/save','name'=>'admin.pages.save','page'=>'admin/cms-pages','controller'=>'AdminController@saveCmsPage','services'=>['CmsPageService','CmsSectionRegistry','AuditLogService','DatabaseService','MediaService']],
-            ['method'=>'GET','path'=>'/admin/site-profile','name'=>'admin.site-profile','page'=>'admin/site-profile','controller'=>'AdminController@siteProfile','services'=>['SettingsService','SiteProfileService','BrandAssetService']],
-            ['method'=>'POST','path'=>'/admin/site-profile/save','name'=>'admin.site-profile.save','page'=>'admin/site-profile','controller'=>'AdminController@saveSiteProfile','services'=>['SettingsService','SiteProfileService','AuditLogService','DatabaseService']],
+            ['method'=>'GET','path'=>'/admin/site-profile','name'=>'admin.site-profile','page'=>'admin/site-profile','controller'=>'AdminController@siteProfile','services'=>['SiteNavigationService','CmsPageService','ConsultantService','SettingsService','SiteProfileService','BrandAssetService']],
+            ['method'=>'POST','path'=>'/admin/site-profile/save','name'=>'admin.site-profile.save','page'=>'admin/site-profile','controller'=>'AdminController@saveSiteProfile','services'=>['SiteNavigationService','CmsPageService','ConsultantService','SettingsService','SiteProfileService','AuditLogService','DatabaseService']],
             ['method'=>'GET','path'=>'/admin/appearance','name'=>'admin.appearance','page'=>'admin/appearance','controller'=>'AdminController@appearance','services'=>['SettingsService','BrandAssetService']],
             ['method'=>'POST','path'=>'/admin/appearance/save','name'=>'admin.appearance.save','page'=>'admin/appearance','controller'=>'AdminController@saveAppearance','services'=>['SettingsService','BrandAssetService','DatabaseService','AuditLogService']],
             ['method'=>'GET','path'=>'/admin/media','name'=>'admin.media','page'=>'admin/media','controller'=>'AdminController@media','services'=>['MediaService']],
@@ -465,6 +465,9 @@ final class ProjectMapService {
         $lines[] = '  ' . self::viewId('admin/resource') . ' -. includes .-> ' . self::viewId('admin/_campaign-fields');
         $lines[] = '  ' . self::viewId('admin/resource') . ' -. includes .-> ' . self::viewId('admin/_campaign-details');
         $lines[] = '  ' . self::controllerId('AdminController') . ' -. previews .-> ' . self::viewId('partials/campaign-overview');
+        $lines[] = '  ' . self::viewId('admin/site-profile') . ' -. includes .-> ' . self::viewId('admin/_site-navigation');
+        $lines[] = '  ' . self::viewId('layouts/app') . ' -. includes .-> ' . self::viewId('partials/site-navigation');
+        $lines[] = '  ' . self::viewId('layouts/app') . ' -. published .-> ' . self::serviceId('SiteNavigationService');
         $lines[] = '  ' . self::viewId('public/campaign') . ' -. includes .-> ' . self::viewId('partials/campaign-overview');
         $lines[] = '  ' . self::viewId('partials/campaign-overview') . ' -. includes .-> ' . self::viewId('partials/cms-text-section');
         $lines[] = '  ' . self::viewId('partials/cms-page-document') . ' -. includes .-> ' . self::viewId('partials/cms-text-section');
@@ -639,6 +642,7 @@ final class ProjectMapService {
             'OwnerAbilityService'=>['users','consultants','appointments','support_tickets','orders','products','campaign_pages','contact_submissions'],
             'CommerceAbilityService'=>['orders','products','categories','coupons'],
             'ClinicContactService'=>['settings'],
+            'SiteNavigationService'=>['settings','cms_pages','consultants'],
             'DatabaseService' => ['users', 'addresses', 'products', 'orders', 'appointments', 'consultation_messages', 'consultation_signals', 'secrets', 'mail_inbox', 'mail_outbox', 'contact_submissions'],
         ];
         foreach ($overrides as $service => $cols) {

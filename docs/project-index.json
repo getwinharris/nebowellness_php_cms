@@ -5,8 +5,8 @@
     "summary": {
         "routes": 127,
         "controllers": 14,
-        "services": 77,
-        "views": 67,
+        "services": 78,
+        "views": 69,
         "collections": 27
     },
     "routes": [
@@ -781,6 +781,9 @@
             "controller": "AdminController@siteProfile",
             "view": "admin/site-profile",
             "services": [
+                "SiteNavigationService",
+                "CmsPageService",
+                "ConsultantService",
                 "SettingsService",
                 "SiteProfileService",
                 "BrandAssetService",
@@ -794,6 +797,9 @@
             "controller": "AdminController@saveSiteProfile",
             "view": "admin/site-profile",
             "services": [
+                "SiteNavigationService",
+                "CmsPageService",
+                "ConsultantService",
                 "SettingsService",
                 "SiteProfileService",
                 "AuditLogService",
@@ -1658,6 +1664,7 @@
         "SeoService",
         "SettingsService",
         "ShippingService",
+        "SiteNavigationService",
         "SiteProfileService",
         "SmtpMailer",
         "StoragePermissionService",
@@ -1677,6 +1684,7 @@
         "admin/_campaign-details",
         "admin/_campaign-fields",
         "admin/_cashfree",
+        "admin/_site-navigation",
         "admin/agent",
         "admin/agent-sessions",
         "admin/appearance",
@@ -1708,6 +1716,7 @@
         "partials/cms-page-document",
         "partials/cms-text-section",
         "partials/home-figures",
+        "partials/site-navigation",
         "partials/therapy-products",
         "public/404",
         "public/about",

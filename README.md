@@ -101,6 +101,25 @@ The synthetic settings and chat scenarios live under `tests/browser/`.
    Browser on desktop, at 375px and at 390×844 for public pages. Verify the
    deployed commit separately from these functional checks.
 
+### Navigation for a new installation
+
+[Edit the primary menu](docs/admin-guide.md#edit-the-public-menu) under
+**Site profile**. The public drawer and Explore footer use one ordered list.
+An installation without a saved menu gets module-aware defaults. A menu
+draft and its history stay private.
+
+```mermaid
+flowchart LR
+    Editor[Site profile] -->|Owner and revision checks| Draft[Menu draft]
+    Draft --> Review[Saved preview]
+    Review -->|Confirm| Published[Published menu]
+    Published <-->|Restore| Previous[Previous menu]
+    Published --> Resolve[Resolve visible destinations]
+    Pages[Published CMS pages and enabled modules] --> Resolve
+    Resolve --> Drawer[Public menu]
+    Resolve --> Footer[Explore links]
+```
+
 ### Editing programmes
 
 [Programme editing and preview](docs/admin-guide.md#edit-and-preview-programme-details)

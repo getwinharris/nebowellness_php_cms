@@ -99,3 +99,9 @@ In Support, compare each directory topic with its signed-out public source.
 Check disabled campaigns, invalid URLs, empty lists, delayed responses and
 a failed AI request with a restored draft. Confirm directory reads carry no
 cookies, referrer or chat text and do not send a chat or create a ticket.
+
+For the primary menu, use the published SiteNavigationService projection
+for both the drawer and Explore. Verify module changes, unpublished CMS
+pages, missing team data, long grouped labels, keyboard drilldown and
+native details with JavaScript disabled. An invalid publication must never
+resurrect hidden links from defaults. Keep contact and account controls.

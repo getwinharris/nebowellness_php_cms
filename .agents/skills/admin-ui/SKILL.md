@@ -164,3 +164,11 @@ sends no uploads and performs no database writes. Check saved stable section
 IDs, visible FAQ expansion and preservation of the original enquiry fields
 and fee. Run `tests/browser/campaign-details.cjs` and
 `tests/browser/cashfree-settings.cjs campaign` at desktop and mobile sizes.
+
+For Site profile menu changes, test the separate navigation revision and
+named action with the actual owner form. Check keyboard add, move, hide,
+remove, mixed footer choices and group validation. A blocked script must
+leave draft saving disabled. Run the isolated route scenario with
+`node tests/browser/cashfree-settings.cjs navigation` and check rejected
+writes, saved preview, confirmation, audit, discard and restore. Change an
+unrelated setting between load and publish to verify the revision guard.

@@ -519,7 +519,7 @@
       "title": "Editable navigation and templates",
       "status": "partial",
       "acceptance": "Editable hierarchy, labels, preview and rollback.",
-      "finding": "Existing fixed menu and sidebar.",
+      "finding": "The Site profile menu supports grouped links, ordering, visibility, footer placement, preview and restore. Templates and the admin sidebar remain fixed.",
       "issues": [
         121,
         125
@@ -532,11 +532,28 @@
       ],
       "source": [
         {
-          "path": "views/layouts/admin.php",
-          "anchor": "admin-sidebar__nav"
+          "path": "app/Services/SiteNavigationService.php",
+          "anchor": "function published("
+        },
+        {
+          "path": "views/admin/_site-navigation.php",
+          "anchor": "navigation-form"
+        },
+        {
+          "path": "views/partials/site-navigation.php",
+          "anchor": "nav-branch"
         }
       ],
-      "tests": [],
+      "tests": [
+        {
+          "path": "tests/run.php",
+          "anchor": "owner navigation validates typed destinations"
+        },
+        {
+          "path": "tests/browser/site-navigation.cjs",
+          "anchor": "publish rechecks dependent resources"
+        }
+      ],
       "production": null
     },
     {
@@ -3382,6 +3399,19 @@
         "cms-07"
       ],
       "summary": "Keep the generated knowledge index independent of installation host settings. KnowledgeGraphService records the remoteDB route and tests/run.php and CI compare generation under distinct synthetic hosts. The configured runtime and capability coverage are unchanged."
+    },
+    {
+      "id": "125-published-primary-menu",
+      "date": "2026-12-22",
+      "issues": [
+        121,
+        125
+      ],
+      "components": [
+        "cms-07",
+        "cms-11"
+      ],
+      "summary": "Extend the owner Site profile with independent revision-guarded menu drafts, confirmed publication and restore. Project only available typed targets into the public drawer and footer. Cover CSRF, visibility, stale edits, keyboard access and native fallback through tests/browser/site-navigation.cjs and tests/run.php. No stored menu is required for existing installations."
     }
   ]
 }

@@ -1,5 +1,8 @@
 <div class="admin-card">
     <h2>Site identity</h2>
+    <?php if (is_array($navigationEditor ?? null) || !empty($navigationError)): ?>
+        <p><a href="#site-navigation">Edit the primary menu</a></p>
+    <?php endif; ?>
     <p>Manage the public identity shared by the site header, footer, contact details, default search metadata and app manifest. Logo, favicon and colors remain in <a href="/admin/appearance">Appearance</a>; phone and WhatsApp remain in <a href="/admin/settings">Site Settings</a>.</p>
     <p>Existing programme content, page bodies, contact form questions and legal text do not change when you publish an identity.</p>
     <?php if (!empty($profileError)): ?><p class="flash flash--error" role="alert"><?= e($profileError) ?></p><?php endif; ?>
@@ -74,3 +77,4 @@
     </aside>
 </div>
 <?php endif; ?>
+<?php if (is_array($navigationEditor ?? null) || !empty($navigationError)) require __DIR__ . '/_site-navigation.php'; ?>

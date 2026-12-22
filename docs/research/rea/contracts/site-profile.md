@@ -55,9 +55,44 @@ No new table or paid dependency is introduced.
   or page errors.
 - tests/site-profile-integration.cjs: real owner routes in disposable MariaDB,
   auth/CSRF, draft/confirm/publish/restore, stale revisions, unrelated settings,
-  public output and separate synthetic identities. Runs in GitHub CI; do not
-  report production acceptance from this fixture.
-- General page bodies, navigation ordering, policies, typed service/form
+  public output and separate synthetic identities. Historical evidence only. Current CI uses the loopback contract.
+- General page bodies, policies, typed service/form
   builders, interactive A2UI actions, and a second independent deployed client
   are not complete. No automatic production profile publication or customer
   record mutation is authorized by this implementation.
+
+## Public navigation for #125 and #121
+
+The local wp-source inventory records wp-admin/nav-menus.php with digest
+0eaea073868305594d0e0378da73130b26236d31caf0383ad11a6afb10f11d02.
+This is a file locator. The official [item update contract](https://developer.wordpress.org/reference/functions/wp_update_nav_menu_item/)
+and [ordered menu read](https://developer.wordpress.org/reference/functions/wp_get_nav_menu_items/)
+describe the relationship between destination, label, ordering, hierarchy
+and rendering. The native rea-wp-block-themes and rea-wp-block-development
+adaptations keep rendering and link resolution in PHP.
+
+The existing owner and CSRF gates protect /admin/site-profile/save.
+navigation_action selects a separate workflow, with a full settings revision
+and a conditional remoteDB patch of settings.site_navigation. The v1 object
+holds draft, published, previous and can_restore. A snapshot holds one to
+24 unique typed keys, plain labels, adjacent group names and two booleans
+for menu and footer visibility. Resolve links exclusively through known
+routes or immutable published CMS slugs. Reserved programme and blog
+branches cannot nest. An empty label uses the current destination name.
+Keep the contact, account, and legal controls outside the editable list.
+
+Public reads ignore draft and history. Missing configuration or restoration
+to the original null publication uses installation defaults. Invalid public
+state or a failed settings read shows an unavailable state. A dependent
+read failure hides affected links and preserves other resolved destinations.
+Module changes, hidden team records and unpublished pages are checked again
+at resolution. Publishing requires at least one available link and rejects
+visible unavailable targets. Restore swaps one previous publication and
+discards the draft. Audit follows a successful write and never contains labels.
+
+Run tests/run.php and the isolated browser command
+`node tests/browser/cashfree-settings.cjs navigation`. Verify desktop,
+375 and 390 px, unauthenticated access, stale and missing revisions,
+CSRF, group ordering, page and team dependencies, published links, footer
+visibility, native no-script disclosure, confirmation and rollback. A real
+site can exercise unsaved controls without replacing the published menu.
