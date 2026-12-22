@@ -112,7 +112,19 @@ final class SmtpMailer {
     }
 
     private function formatAddress(string $email, string $name): string {
-        return $name !== '' ? $name . ' <' . $email . '>' : $email;
+        if ($name === '') return $email;
+        // Site names can contain commas, quotes and non-ASCII characters. Encode the
+        // entire display name so punctuation cannot be parsed as another mailbox.
+        if (!preg_match('/^[a-zA-Z0-9 &-]{1,64}$/D', $name)) {
+            $words = [];
+            while ($name !== '') {
+                $chunk = mb_strcut($name, 0, 42, 'UTF-8');
+                $words[] = '=?UTF-8?B?' . base64_encode($chunk) . '?=';
+                $name = substr($name, strlen($chunk));
+            }
+            $name = implode("\r\n ", $words);
+        }
+        return $name . ' <' . $email . '>';
     }
 
 
@@ -122,7 +134,12 @@ final class SmtpMailer {
     }
 
     private function fromName(): string {
-        return trim((string)($this->settings['mail_from_name'] ?? $this->settings['smtp_from_name'] ?? 'Nebo Lifestyle Clinic'));
+        $name = $this->settings['mail_from_name'] ?? $this->settings['smtp_from_name'] ?? '';
+        if (is_string($name) && trim($name) !== '' && mb_check_encoding($name, 'UTF-8') && !preg_match('/[\x00-\x1f\x7f]/', $name)) {
+            return trim($name);
+        }
+        $profile = (new SiteProfileService())->published();
+        return in_array($profile['mode'], ['published', 'reference'], true) ? $profile['name'] : '';
     }
 
     private function mailDomain(): string {

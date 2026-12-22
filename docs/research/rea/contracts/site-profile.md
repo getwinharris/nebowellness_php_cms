@@ -117,3 +117,15 @@ The contact script closes a panel when focus leaves it. A phone-only
 installation reserves no space for WhatsApp. Exercise the navigation suite
 with both configurations and the profile suite with and without scripts.
 No change to published destinations, authorization or stored state is needed.
+
+### Outbound mail identity
+
+SmtpMailer reads the published identity when building a message without
+an explicit sender name. The current override wins over the earlier alias,
+including an explicitly cleared value. Never use a draft. If the site is
+unconfigured or unavailable, omit the display name. The reference site can
+use its normal reference identity. Keep the mailbox, reply address, team
+inbox and SMTP credentials independent. The existing authorized integration
+form persists the override. Exercise message headers and the owner form
+in tests/site-profile.test.cjs, including international punctuation, encoded
+word boundaries and control characters. No stored-record rewrite is needed.

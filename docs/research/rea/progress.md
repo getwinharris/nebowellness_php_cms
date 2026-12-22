@@ -181,6 +181,7 @@ Native retrieval, execution, sessions, observability and recovery.
 
 ## Scope reviews and updates
 
+- 2026-12-22 · `121-published-mail-identity` — Use the published SiteProfileService name for outbound mail when no owner override exists. Verify legacy precedence, clearing, international display names, private drafts and unavailable profiles in tests/site-profile.test.cjs. Do not change mailboxes, credentials or delivery state.
 - 2026-12-22 · `101-responsive-navigation` — Share a native disclosure group across the public header, keep the no-script menu full width and close contact panels on focus exit. Verify phone-only layouts, keyboard traversal and decorative action arrows in tests/browser/site-navigation.cjs and tests/browser/site-profile.cjs. Published destinations and module gates are unchanged.
 - 2026-12-22 · `125-native-page-image-selection` — Select active local raster images in the native section editor with MediaService::pageImages and assets/cms-pages.js. Verify keyboard and touch, manual fallback, independent sections and draft isolation in tests/browser/cms-images.cjs. No change to publication or the shared media lock.
 - 2026-12-22 · `134-legacy-journal-projection` — Bound read-only legacy session display and download in AgentSessionService and PrivateAgentJournalStore. Preserve allowlisted rejection metadata and old retries. Exercise role denial, oversized events and read-only compatibility in tests/private-agent-journal.test.cjs. No migration or historical data changes.

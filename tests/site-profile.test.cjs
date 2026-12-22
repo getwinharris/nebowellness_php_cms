@@ -133,3 +133,60 @@ test('only the configured reference host can select the bundled articles and leg
     assert.deepEqual(result[0],result[2]);
     assert.equal(path.dirname(result[0][2]),path.dirname(root));
 });
+
+test('SMTP From follows only published identity unless the owner supplied a sender name',()=>{
+    const from=(published,overrides={},options={})=>evaluate(String.raw`
+        $cache=new ReflectionProperty(App\Services\SettingsService::class,'cache');
+        $cache->setValue(null,$in['settings']);
+        if ($in['failed']) (new ReflectionProperty(App\Services\SettingsService::class,'cacheFailed'))->setValue(null,true);
+        if ($in['reference']) $_SERVER['APP_URL']='https://nebowellness.com';
+        $mailer=new App\Services\SmtpMailer($in['overrides']+['mail_from_email'=>'sender@example.test']);
+        $message=$mailer->buildMessage('customer@example.test','Example','<p>Message</p>');
+        $headers=explode("\r\n\r\n",$message,2)[0];
+        preg_match('/^From: (.+)$/m',str_replace("\r\n "," ",$headers),$match);
+        echo json_encode(trim($match[1]));
+    `,{settings:{id:'app_settings',site_profile:state(published,{...beta,name:'Private draft'})},
+        overrides,failed:!!options.failed,reference:!!options.reference});
+    const address='sender@example.test';
+    assert.equal(from(alpha),alpha.name+' <'+address+'>');
+    assert.equal(from(beta,{mail_from_name:'  '}),beta.name+' <'+address+'>');
+    assert.equal(from(alpha,{smtp_from_name:'Legacy Team'}),'Legacy Team <'+address+'>');
+    assert.equal(from(alpha,{mail_from_name:'Owner Team',smtp_from_name:'Legacy Team'}),'Owner Team <'+address+'>');
+    assert.equal(from(alpha,{mail_from_name:'',smtp_from_name:'Legacy Team'}),alpha.name+' <'+address+'>');
+    assert.equal(from(alpha,{mail_from_name:'Invalid\r\nBcc: hidden@example.test'}),alpha.name+' <'+address+'>');
+    assert.equal(from(null),address);
+    assert.equal(from(alpha,{},{failed:true}),address);
+    assert.equal(from(null,{},{reference:true}),'Nebo Lifestyle Clinic <'+address+'>');
+    const name='Orchid, "Café" '+ '日本語'.repeat(16);
+    const header=from({...alpha,name});
+    const words=header.slice(0,-(' <'+address+'>').length).split(' ');
+    assert.ok(words.length>1);
+    const decoded=words.map(word=>{
+        assert.match(word,/^=\?UTF-8\?B\?[a-zA-Z0-9+/=]+\?=$/);
+        assert.ok(word.length<=75);
+        return Buffer.from(word.slice(10,-2),'base64').toString('utf8');
+    }).join('');
+    assert.equal(decoded,name);
+    assert.ok(header.endsWith(' <'+address+'>'));
+});
+
+test('Integrations leaves the sender override empty until an owner sets it',()=>{
+    const field=overrides=>evaluate(String.raw`
+        $secrets=$in;
+        $csrf='fixture';
+        $googleCallbackUri='https://profile-fixture.test/auth/google/callback';
+        $probeTargets=[];
+        ob_start();
+        require app_path('views/admin/integrations.php');
+        $html=ob_get_clean();
+        preg_match('/<input name="mail_from_name"[^>]*>/',$html,$match);
+        if (!str_contains($html,'id="mail-sender-help"') || str_contains($html,'placeholder="support@nebowellness.com"')) {
+            throw new RuntimeException('Installation-specific mail guidance.');
+        }
+        echo json_encode($match[0]);
+    `,overrides);
+    assert.match(field({}),/value="" placeholder="Published site name"/);
+    assert.match(field({smtp_from_name:'Earlier Team'}),/value="Earlier Team"/);
+    assert.match(field({mail_from_name:'',smtp_from_name:'Earlier Team'}),/value=""/);
+    assert.match(field({mail_from_name:'Orchid & Team'}),/value="Orchid &amp; Team"/);
+});

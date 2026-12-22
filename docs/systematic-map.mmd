@@ -1131,6 +1131,7 @@ flowchart LR
   view_admin_site_profile -. includes .-> view_admin_site_navigation
   view_layouts_app -. includes .-> view_partials_site_navigation
   view_layouts_app -. support contact .-> service_cliniccontactservice
+  service_smtpmailer -. sender name .-> service_siteprofileservice
   view_layouts_app -. published .-> service_sitenavigationservice
   view_public_campaign -. includes .-> view_partials_campaign_overview
   view_partials_campaign_overview -. includes .-> view_partials_cms_text_section

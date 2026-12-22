@@ -4804,8 +4804,6 @@ body { overflow-x: clip; }
     .site-header .header-contact { display: none; }
     .site-header .header-book { padding-inline: 12px; letter-spacing: .07em; }
 }
-@media (744px <= width <= 820px) {
-}
 
 /* Pinned navigation reserves its measured height for anchors and card overlays. */
 :root { --site-header-height: 85px; }
@@ -6575,6 +6573,13 @@ main:has(> :is(.campaign-index, .campaign-page)) { padding-block-start: 0; paddi
     .admin-body { padding: var(--space-md); }
 }
 
+.mail-sender-help {
+    max-width: 72ch;
+    margin-block: var(--space-xs) 0;
+    color: var(--color-text-muted);
+    font-size: .875rem;
+    line-height: 1.55;
+}
 .credential-removal { margin-block-start: var(--space-lg); }
 .credential-removal summary { cursor: pointer; font-weight: 600; }
 .credential-removal label { display: flex; align-items: baseline; gap: .5rem; padding-block: .35rem; }

@@ -27,6 +27,12 @@ description: Use when editing PHP controllers, services, hosted MySQL persistenc
 
 Run `php -l` on every changed PHP file and then `./bapXcms test`. Default CI must not provision MariaDB or another SQL server. Use disposable JSON-file fixtures and the actual remoteDB client contract. Keep historical engine-specific evidence distinct from rerun tests. For storage changes, exercise the affected admin page against the remote database. Confirm transport, non-2xx, and invalid-response failures surface visibly; repeated reads are memoized within a request; and mutations invalidate cached reads.
 
+For outbound identity changes, inspect SmtpMailer::buildMessage using
+synthetic addresses. Verify the published name, private draft isolation,
+explicit and legacy overrides, clearing, unreadable settings and Unicode
+names. Exercise save and reload with a loopback secret store. Do not send
+real mail to test how a display name is built.
+
 ## Keeping this skill current
 
 Update when a service boundary, remote mutation protocol, consultation product policy, or runtime store changes. Read `storage/schema/collections.php` first because it is canonical.
