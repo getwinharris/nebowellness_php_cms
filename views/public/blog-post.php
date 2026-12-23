@@ -75,7 +75,12 @@
       <?php endif; ?>
     </article>
 
-    <?php if ($__modules['campaigns']): ?>
+    <?php if (!empty($__bookable)): ?>
+    <aside class="blog-post__cta">
+      <div><h2>Plan your consultation</h2><p>Compare session lengths, fees and available times.</p></div>
+      <a href="/book" class="btn btn-primary">Book a consultation <span class="action-arrow" aria-hidden="true"></span></a>
+    </aside>
+    <?php elseif ($__modules['campaigns']): ?>
     <aside class="blog-post__cta">
       <div><span class="eyebrow"><?= e($__profile['short_name']) ?> programs</span><h2>Explore your next step</h2><p>Explore our services and ask the team which option fits your goals.</p></div>
       <a href="/#programs" class="btn btn-primary">Explore programs</a>

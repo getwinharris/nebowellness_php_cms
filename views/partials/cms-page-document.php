@@ -3,6 +3,9 @@ $headingTag=($preview??false)?'h3':'h2';
 $titleTag=($preview??false)?'h2':'h1';
 $markdown=new \App\Services\MarkdownRenderer();
 $needsCampaignOtp=false;
+if ($preview && !empty($pageForms)) {
+    $__bookable = \App\Services\AppointmentService::publicLinks((new \App\Services\SettingsService())->public())['services'];
+}
 $dynamicService=null;$itemTag=($preview??false)?'h4':'h3';
 ?>
 <article class="cms-document">
@@ -19,6 +22,12 @@ $dynamicService=null;$itemTag=($preview??false)?'h4':'h3';
                 <section class="cms-section cms-form-unavailable" id="section-<?= e($section['id']) ?>">
                     <?php if ($preview): ?><p role="status"><?= $c['campaign_id']==='' ? 'Choose a programme and save the draft to preview its form.' : 'This form is unavailable. Choose another published programme or hide the section.' ?></p>
                     <?php else: ?><p>Enquiries are unavailable here. <a href="/contact">Contact our team</a> for help.</p><?php endif; ?>
+                </section>
+            <?php } elseif ($preview && !empty($__bookable)) { ?>
+                <section class="cms-section cms-form-preview" id="section-<?= e($section['id']) ?>">
+                    <h3><?= e($source['title']) ?></h3>
+                    <p>Book a consultation</p>
+                    <small>Online booking is available. Visitors will see a button to open the booking calendar.</small>
                 </section>
             <?php } elseif ($preview) { ?>
                 <section class="cms-section cms-form-preview" id="section-<?= e($section['id']) ?>">
@@ -37,10 +46,10 @@ $dynamicService=null;$itemTag=($preview??false)?'h4':'h3';
                     <small>Preview only. Enquiries go to this programme when the page is published.</small>
                 </section>
             <?php } else {
-                $needsCampaignOtp = $needsCampaignOtp || !empty($source['form_require_otp']);
-                (static function (array $campaign, string $formPrefix): void {
+                $needsCampaignOtp = $needsCampaignOtp || (empty($__bookable) && !empty($source['form_require_otp']));
+                (static function (array $campaign, string $formPrefix, array $__bookable): void {
                     require __DIR__.'/campaign-enquiry.php';
-                })($source, 'section-'.$section['id']);
+                })($source, 'section-'.$section['id'], $__bookable ?? []);
             }
             continue;
         }

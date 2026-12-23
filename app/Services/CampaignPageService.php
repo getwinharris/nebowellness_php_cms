@@ -293,7 +293,10 @@ final class CampaignPageService {
 
     /** Only the questions a visitor can see. No tokens, answers or private owner settings. */
     public function publishedForm(string $slug): ?array {
-        if (empty((new SettingsService($this->store))->strictModules()['campaigns'])) return null;
+        $settings = new SettingsService($this->store);
+        if (empty($settings->strictModules()['campaigns'])) return null;
+        // A booking link has no public programme form or questions to disclose.
+        if (AppointmentService::publicLinks($settings->strictPublic())['services']) return null;
         $page = $this->findPublished($slug);
         if ($page === null) return null;
         return self::formDefinition($page);

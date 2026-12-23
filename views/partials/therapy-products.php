@@ -29,7 +29,11 @@ $featuredUrl = '/campaigns/' . rawurlencode($featuredProduct['slug']);
             <?php if ($isCatalog): ?>
                 <span class="therapy-product__link">View service <span class="action-arrow" aria-hidden="true"></span></span>
             <?php else: ?>
+                <?php if (!empty($__bookable)): ?>
+                <a class="therapy-product__link" href="/book">Book a consultation <span class="action-arrow" aria-hidden="true"></span></a>
+                <?php else: ?>
                 <a class="therapy-product__link" href="<?= e($featuredUrl) ?>#campaign-enquiry" aria-label="Request a session for <?= e($featuredProduct['title']) ?>">Request a session <span class="action-arrow" aria-hidden="true"></span></a>
+                <?php endif; ?>
             <?php endif; ?>
         </div>
     </<?= $cardTag ?>>

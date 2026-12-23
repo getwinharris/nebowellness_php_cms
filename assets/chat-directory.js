@@ -82,6 +82,9 @@
     window.ChatDirectory = function (root, reveal) {
         const records = root.querySelector('.chat-directory__records');
         const buttons = [...root.querySelectorAll('[data-directory]')];
+        const programmeAction = (button, programme) => root.hasAttribute('data-booking-open')
+            ? link('Book a consultation', '/book')
+            : action('Enquiry form', () => browse(button, programme, 'form'));
         let current = null;
         function reset() {
             current?.abort();
@@ -103,7 +106,7 @@
                 if (duration) row.append(element('span',duration));
                 const actions = element('div');
                 actions.append(action('Details', () => browse(button, programme, 'detail')),
-                    action('Enquiry form', () => browse(button, programme, 'form')));
+                    programmeAction(button, programme));
                 row.append(actions);
             } else if (topic === 'fees') {
                 row.append(element('strong',text(item.title,100)));
@@ -129,7 +132,7 @@
             if (duration) content.append(element('span',duration));
             const summary = text(result.summary,6000,true), body = text(result.body,12000,true);
             if (summary) content.append(element('p',summary));
-            content.append(action('Enquiry form', () => browse(button,{...programme,title},'form')));
+            content.append(programmeAction(button, {...programme,title}));
             if (body && body !== summary) content.append(element('p',body));
             content.append(link('Open programme',programme.path));
             return content;

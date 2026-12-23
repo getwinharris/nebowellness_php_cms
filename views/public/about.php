@@ -20,7 +20,7 @@ require app_path('config/nebo-foundation-copy.php'); ?>
                 <h1>About Nebo Lifestyle Clinic</h1>
                 <p>We bring naturopathy, functional medicine and lifestyle care together for individuals and families in Kanyakumari and across South India.</p>
                 <div class="about-paths">
-                    <a class="btn btn-primary" href="/contact#contact-form">Request a consultation</a>
+                    <a class="btn btn-primary" href="<?= !empty($__bookable) ? '/book' : '/contact#contact-form' ?>"><?= !empty($__bookable) ? 'Book a consultation' : 'Request a consultation' ?></a>
                     <?php if ($__modules['campaigns']): ?><a class="therapy-product__link" href="/campaigns">Explore services <span class="action-arrow" aria-hidden="true"></span></a><?php endif; ?>
                 </div>
             </div>
@@ -87,9 +87,9 @@ require app_path('config/nebo-foundation-copy.php'); ?>
             <div>
                 <span class="page-cta-card__eyebrow">Ready to Begin?</span>
                 <h3>Talk to our team</h3>
-                <p>Send an enquiry and our team will follow up with you about availability.</p>
+                <p><?= !empty($__bookable) ? 'Compare consultation fees and choose an available time.' : 'Send an enquiry and our team will follow up with you about availability.' ?></p>
             </div>
-            <a class="btn btn-primary page-cta-card__button" href="/contact#contact-form">Request a consultation <span class="action-arrow" aria-hidden="true"></span></a>
+            <a class="btn btn-primary page-cta-card__button" href="<?= !empty($__bookable) ? '/book' : '/contact#contact-form' ?>"><?= !empty($__bookable) ? 'Book a consultation' : 'Request a consultation' ?> <span class="action-arrow" aria-hidden="true"></span></a>
         </div>
     </div>
 </section>

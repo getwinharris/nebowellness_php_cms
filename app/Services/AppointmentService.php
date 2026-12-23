@@ -31,6 +31,19 @@ final class AppointmentService {
         return $busy;
     }
 
+    /** Use the same published schedule and service selection for every booking link. */
+    public static function publicLinks(array $settings): array {
+        if (!empty($settings['booking_schedule']['enabled'])) {
+            try {
+                $schedule = BookingSchedule::fromSettings($settings);
+                if ($schedule['enabled']) {
+                    return ['services'=>array_column(self::catalogue($settings)['fees'], 'id'), 'focus'=>$schedule['focus']];
+                }
+            } catch (\Throwable) { error_log('Appointment links unavailable.'); }
+        }
+        return ['services'=>[], 'focus'=>[]];
+    }
+
     public static function catalogue(array $settings): array {
         $catalogue = ConsultationFeeService::fromSettings($settings);
         $catalogue['fees'] = array_values(array_filter($catalogue['fees'], static fn($fee) => $fee['bookable']));

@@ -20,6 +20,14 @@ $d=$service::editDocument($r);$d['sections'][0]['content']['body']='Private draf
 $r=$service::transition($r,'save',$d);
 $pageTitle='Reusable page fixture';$metaDescription='';$metaRobots='noindex';$seo=[];
 $withForms=str_starts_with($argv[2]??'', 'forms');
+$booking=($argv[2]??'')==='forms-booking';
+if ($booking) {
+    (new ReflectionProperty(App\Services\SettingsService::class,'cache'))->setValue(null,[
+        'booking_schedule'=>['enabled'=>true]+App\Services\BookingSchedule::fromSettings([]),
+        'consultation_fees'=>[['id'=>'intro','badge'=>'','display_order'=>0,'payment_enabled'=>false,'inclusions'=>['Review'],'title'=>'Initial visit','description'=>'Initial visit','currency'=>'INR',
+            'amount_minor'=>100000,'min_minutes'=>75,'max_minutes'=>75,'status'=>'published','bookable'=>true]],
+    ]);
+}
 if ($withForms) {
     $first=['id'=>'first','slug'=>'first-coaching','status'=>'published','title'=>'Individual coaching',
         'form_phone'=>'hidden','form_message'=>'optional','form_require_otp'=>true,
@@ -70,6 +78,6 @@ if($path==='/admin/pages'){
 }else{
     $document=$service::publishedDocument($r);$viewFile=app_path('views/public/cms-page.php');require app_path('views/layouts/app.php');
 }
-if ($withForms && (!isset($_SESSION['campaign_form']) || ($path==='/admin/pages' && !empty($_SESSION['campaign_tokens'])))) {
+if ($withForms && (!isset($_SESSION['campaign_form']) || (($booking || $path==='/admin/pages') && !empty($_SESSION['campaign_tokens'])))) {
     throw new RuntimeException('Preview changed session state or an embed consumed form answers');
 }

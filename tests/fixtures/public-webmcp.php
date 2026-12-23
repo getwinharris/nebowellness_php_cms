@@ -153,6 +153,15 @@ namespace {
     $check(!$support->acceptsEvidence('Show me the coaching programme form and doctor qualifications.','Use the form.',$trace),'Credential evidence still required');
     $check(!$support->acceptsEvidence('Show the coaching programme form and duration.','Use the form.',$trace),'Duration evidence still required');
     $check(!$support->acceptsEvidence('Where is the programme form?','Open https://outside.invalid/campaigns/coaching#campaign-enquiry',$trace),'Foreign handoff rejected');
+    $settings = $db->read('settings')[0];
+    $settings['booking_schedule'] = ['enabled'=>true]+App\Services\BookingSchedule::fromSettings([]);
+    $cache = new ReflectionProperty(SettingsService::class, 'cache');
+    $cache->setValue(null,$settings);
+    $check(isset($native->invoke($form,['slug'=>'coaching'])['error']), 'Booking handoff hides unused enquiry fields');
+    $settings['consultation_fees'][0]['bookable'] = false;
+    $cache->setValue(null,$settings);
+    $check(!isset($native->invoke($form,['slug'=>'coaching'])['error']), 'No bookable service preserves enquiries');
+    SettingsService::flushCache();
     $db->campaigns = false;
     foreach ([$guest,$support,$admin] as $chat) $check(isset($chat->executeModelCall($form,['slug'=>'coaching'],null)['error']), 'Stale module denied');
     $check($call('tools/call',['name'=>$form,'arguments'=>(object)['slug'=>'coaching']])[0]===400, 'External module denied');

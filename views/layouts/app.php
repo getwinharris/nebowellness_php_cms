@@ -3,17 +3,7 @@ $__settings=(new \App\Services\SettingsService())->public();
 $__motion=\App\Services\BrandAssetService::effectiveInteraction($__settings);
 $__profile=(new \App\Services\SiteProfileService())->published();
 $__referenceSite = \App\Services\SiteProfileService::referenceEnabled();
-$__bookable = [];
-$__focus = [];
-if (!empty($__settings['booking_schedule']['enabled'])) {
-    try {
-        $__schedule = \App\Services\BookingSchedule::fromSettings($__settings);
-        if ($__schedule['enabled']) {
-            $__bookable = array_column(\App\Services\AppointmentService::catalogue($__settings)['fees'],'id');
-            $__focus = $__schedule['focus'];
-        }
-    } catch (\Throwable) { error_log('Appointment links unavailable.'); }
-}
+['services'=>$__bookable, 'focus'=>$__focus] = \App\Services\AppointmentService::publicLinks($__settings);
 $__logo=$__profile['logo_url'];
 $__favicon=$__profile['favicon_url'];
 $__faviconMime=\App\Services\SiteProfileService::faviconMime($__favicon);

@@ -6785,10 +6785,10 @@ main:has(> :is(.campaign-index, .campaign-page)) { padding-block-start: 0; paddi
 .campaign-index__intro { max-width: 54rem; margin-block-end: clamp(1.5rem, 3.5vw, 3rem); }
 .campaign-index__intro h1,
 .campaign-hero h1 {
-    font-family: var(--font-display);
-    font-weight: 350;
+    font-family: var(--font-serif);
+    font-weight: 700;
     letter-spacing: -.045em;
-    line-height: 1.05;
+    line-height: 1.12; text-wrap: balance;
     overflow-wrap: anywhere;
     margin: 0;
 }
@@ -6825,7 +6825,7 @@ main:has(> :is(.campaign-index, .campaign-page)) { padding-block-start: 0; paddi
 .campaign-index .therapy-feature > img { height: 100%; min-height: clamp(15rem, 27vw, 26rem); aspect-ratio: auto; }
 .campaign-index .therapy-feature__body { align-self: center; padding: clamp(1.5rem, 4vw, 3.75rem); }
 .campaign-index .therapy-feature__label { color: var(--color-ink-light); }
-.campaign-index .therapy-feature h2 { font-size: clamp(1.55rem, 3vw, 2.6rem); line-height: 1.16; font-weight: 450; }
+.campaign-index .therapy-feature h2 { font-size: clamp(1.55rem, 3vw, 2.6rem); line-height: 1.16; font-weight: 700; }
 .campaign-index .therapy-grid h2 { color: var(--color-ink); }
 .campaign-index .therapy-grid a { text-decoration: none; overflow-wrap: anywhere; }
 .campaign-index .therapy-grid a:is(:hover, :focus-visible) .therapy-product__link {
@@ -6834,7 +6834,7 @@ main:has(> :is(.campaign-index, .campaign-page)) { padding-block-start: 0; paddi
 }
 .campaign-index .therapy-grid__older { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(1.25rem, 3vw, 2.5rem); }
 .campaign-index .therapy-product__media { aspect-ratio: 4 / 3; border-radius: var(--radius-xs); }
-.campaign-index .therapy-product h2 { font-weight: 600; line-height: 1.3; }
+.campaign-index .therapy-product h2 { font-weight: 700; line-height: 1.3; }
 .campaign-empty { max-width: 44rem; padding-block: 1.5rem 0; border-block-start: 1px solid var(--brand-rule); }
 .campaign-empty h2 { margin: 0 0 .5rem; font-weight: 500; }
 .campaign-empty p { margin: 0 0 1rem; color: var(--color-text-muted); }
@@ -6894,18 +6894,56 @@ main:has(> :is(.campaign-index, .campaign-page)) { padding-block-start: 0; paddi
 .campaign-page__layout { padding-block: clamp(2.5rem, 6vw, 6rem); }
 .campaign-page__layout--steps-only { grid-template-columns: minmax(0, 40rem); }
 .campaign-page__body { max-width: 65ch; min-width: 0; line-height: 1.7; overflow-wrap: anywhere; }
-.campaign-page__body :is(h1, h2) { margin: 1.5em 0 .6em; padding-block-start: .7em; border-block-start: 1px solid var(--brand-rule); font-size: clamp(1.5rem, 2.65vw, 2.3rem); font-weight: 450; line-height: 1.15; }
-.campaign-page__body :is(ul, ol) { padding-inline-start: 1.25em; }
-.campaign-page__body li + li { margin-block-start: .4em; }
-.campaign-page__body > :first-child { margin-block-start: 0; }
+.campaign-page__body :is(h1, h2, h3) { font-weight: 700; letter-spacing: -.03em; line-height: 1.18; text-wrap: balance; }
+.campaign-page__body :is(h1, h2) { margin: 1.45em 0 .65em; padding-block-start: .9em; border-block-start: 1px solid var(--brand-rule); font-size: clamp(1.55rem, 2.45vw, 2.15rem); }
+.campaign-page__body > :first-child { margin-block-start: 0; padding-block-start: 0; border-block-start: 0; }
 .campaign-page__body table { display: block; max-width: 100%; overflow-x: auto; }
-.campaign-page__aside { border-block-start: 1px solid var(--brand-rule); padding: clamp(1rem, 2.5vw, 2rem); background: var(--campaign-paper); }
-@media (min-width: 901px) { .campaign-page__aside { position: sticky; top: calc(var(--site-header-height, 114px) + 16px); } }
-.campaign-page__aside h2 { margin: 0; font-size: 1.3rem; font-weight: 600; }
+.campaign-page__body :is(ul, ol), .campaign-steps { padding-inline-start: 0; }
+.campaign-page__body li, .campaign-steps li { position: relative; padding-inline-start: 2.25rem; }
+.campaign-page__body li::marker, .campaign-steps li::marker { content: ""; }
+.campaign-page__body li + li { margin-block-start: .85rem; }
+.campaign-page__body li::before, .campaign-steps li::before {
+    content: counter(list-item, decimal-leading-zero);
+    position: absolute; inset-inline-start: 0; top: .05rem;
+    display: grid; place-items: center; width: 1.65rem; height: 1.65rem;
+    background: var(--campaign-paper); color: var(--brand-action);
+    border-radius: 50%; font-size: .8rem; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.campaign-page__body ul > li::before {
+    content: ""; top: .28rem; width: 1.2rem; height: 1.2rem;
+    border: 1.5px solid var(--brand-action); background: transparent;
+}
+.campaign-page__body ul > li::after {
+    content: ""; position: absolute; inset-inline-start: .36rem; top: .62rem;
+    width: .48rem; height: .28rem; transform: rotate(-45deg);
+    border: solid var(--brand-action); border-width: 0 0 1.6px 1.6px;
+}
+.campaign-page__aside { padding: clamp(1.25rem, 2.5vw, 2rem); background: var(--campaign-paper); border-block-start: 3px solid var(--brand-action); }
+@media (min-width: 901px) and (min-height: 740px) { .campaign-page__aside { position: sticky; top: calc(var(--site-header-height, 114px) + 16px); } }
+.campaign-page__aside h2 { margin: 0; font-size: clamp(1.35rem, 2vw, 1.7rem); font-weight: 700; letter-spacing: -.03em; }
 .campaign-page__actions .campaign-text-link { display: inline-block; align-content: center; overflow-wrap: anywhere; }
-.campaign-steps { display: grid; gap: 1rem; padding-inline-start: 1.4rem; margin-block: 1rem 1.25rem; }
-.campaign-steps li::marker { color: var(--brand-action); font-weight: 700; }
-.campaign-steps li span { display: block; margin-block-start: .2rem; line-height: 1.5; }
+.campaign-page__actions .btn { width: 100%; }
+.campaign-steps { margin: 1.5rem 0; }
+.campaign-steps li { padding-inline-start: 3rem; }
+.campaign-steps li::before { width: 2.1rem; height: 2.1rem; background: var(--brand-action); color: #fff; top: -.2rem; }
+.campaign-steps li:not(:last-child) { padding-block-end: 1.4rem; }
+.campaign-steps li:not(:last-child)::after {
+    content: ""; position: absolute; inset-inline-start: 1.05rem; top: 1.9rem; bottom: .2rem; border-inline-start: 1px solid var(--brand-rule);
+}
+.campaign-steps li span { display: block; margin-block-start: .2rem; line-height: 1.5; font-size: .95rem; }
+.campaign-booking { background: var(--campaign-dark, #2c3033); color: white; padding-block: clamp(2.5rem, 5vw, 5rem); overflow-wrap: anywhere; }
+.campaign-booking--embedded { margin-block: 2rem; padding: clamp(1.25rem, 4vw, 3rem); }
+.campaign-booking__inner { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: center; justify-content: space-between; }
+.campaign-booking__inner h2 { color: inherit; margin: 0; font-size: clamp(1.8rem, 3.3vw, 3rem); font-weight: 700; line-height: 1.15; letter-spacing: -.035em; }
+.campaign-booking__inner p { margin: .65rem 0 0; color: #e4e8eb; }
+.campaign-booking__inner .campaign-booking__programme { margin: 0 0 .75rem; font-weight: 600; }
+.campaign-booking__inner .btn-primary { min-height: 50px; background: white; border-color: white; border-radius: 0; color: #2c3033; white-space: normal; }
+.campaign-booking__inner .btn-primary:is(:hover,:focus-visible) { background: var(--campaign-paper, #ecebe6); color: #2c3033; }
+.campaign-booking__inner .btn-primary:focus-visible { outline: 2px solid white; outline-offset: 5px; }
+@media (prefers-reduced-motion: no-preference) {
+    :is(.campaign-page, .campaign-booking) .btn .action-arrow { transition: transform .22s ease; }
+    :is(.campaign-page, .campaign-booking) .btn:is(:hover,:focus-visible) .action-arrow { transform: translate(3px, -3px); }
+}
 .campaign-enquiry { overflow-wrap: anywhere; background: var(--campaign-dark); color: white; padding-block: clamp(2.25rem, 6vw, 5.5rem); }
 .campaign-enquiry__layout { grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); }
 .campaign-enquiry__intro { display: grid; gap: .8rem; }
@@ -6930,6 +6968,13 @@ main:has(> :is(.campaign-index, .campaign-page)) { padding-block-start: 0; paddi
     .campaign-index .therapy-feature,
     .campaign-index .therapy-grid__older,
     .campaign-hero, .campaign-page__layout, .campaign-enquiry__layout { grid-template-columns: minmax(0, 1fr); }
+    /* In the stacked layout the closing band supplies the action for the steps. */
+    .campaign-page__layout:has(+ .campaign-booking) .campaign-page__actions { display: none; }
+    .campaign-page__layout:has(+ .campaign-booking) .campaign-steps { margin-block-end: 0; }
+    .campaign-page__layout:has(+ .campaign-booking) { padding-block-end: 0; }
+    .campaign-page__layout + .campaign-booking { margin-inline: 20px; padding: 1.5rem 1.25rem; }
+    .campaign-page__layout + .campaign-booking .container { padding-inline: 0; }
+    .campaign-page__layout + .campaign-booking .btn { width: 100%; }
     .campaign-index .therapy-feature > img { height: auto; min-height: 0; aspect-ratio: 16 / 9; }
     .campaign-index .therapy-product__media { aspect-ratio: 1; }
     .campaign-index__actions { justify-content: space-between; gap: 0 .65rem; }
@@ -7849,7 +7894,7 @@ main:has(> :is(.campaign-index, .campaign-page)) { padding-block-start: 0; paddi
 .contact-form__row:has(> input[type="hidden"][name="subject"]) { grid-template-columns: minmax(0, 1fr); }
 .nebo-contact-page .contact-intro__copy { padding: clamp(24px, 5vw, 76px); }
 /* Share the portrait section’s type rhythm across public introductions. */
-.public-site :is(.contact-intro, .campaign-hero, .campaign-index__intro, .nebo-about-intro__copy,
+.public-site :is(.contact-intro, .nebo-about-intro__copy,
     .support-page__intro, .blog-editorial__header, .blog-post__header, .site-introduction,
     .document-page__header) h1,
 .public-site .home-main .home-rail-heading h2,
@@ -7863,8 +7908,6 @@ main:has(> :is(.campaign-index, .campaign-page)) { padding-block-start: 0; paddi
 .campaign-page :is(.campaign-hero, .campaign-page__aside, .campaign-enquiry) .btn-primary,
 .nebo-contact-page .contact-intro__actions .btn,
 .nebo-home-hero .hero-actions .btn-primary { border-radius: 0; }
-.campaign-page__body { line-height: 1.8; }
-.campaign-page__body :is(h1,h2) { font-weight: 350; }
 @media (max-width: 743px) {
     .campaign-hero__media { min-height: clamp(12rem, 58vw, 23rem); }
     .nebo-contact-page .contact-intro__copy { padding: 24px 20px; }
