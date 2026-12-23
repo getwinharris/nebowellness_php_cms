@@ -1,5 +1,7 @@
 <?php $_SESSION['csrf_token'] ??= bin2hex(random_bytes(16)); $csrf = $_SESSION['csrf_token'];
-$__modules = (new \App\Services\SettingsService())->modules();
+$__siteSettings = new \App\Services\SettingsService();
+$__modules = $__siteSettings->modules();
+$__motion = \App\Services\BrandAssetService::effectiveInteraction($__siteSettings->public());
 $__profile=(new \App\Services\SiteProfileService())->published();
 $__path = rtrim((string)parse_url($_SERVER['REQUEST_URI'] ?? '/admin', PHP_URL_PATH), '/');
 $__active = static fn(string $path): string => $__path === $path ? ' class="active" aria-current="page"' : '';
@@ -27,7 +29,10 @@ $__active = static fn(string $path): string => $__path === $path ? ' class="acti
 <script src="/assets/admin-submit.js?v=<?= filemtime(app_path('assets/admin-submit.js')) ?>" defer></script>
 
 </head>
-<body>
+<body data-card-feedback="<?= e($__motion['cards']) ?>"
+      data-pointer-style="<?= e($__motion['enabled']==='on' ? $__motion['style'] : 'off') ?>"
+      data-pointer-ink="<?= e($__motion['colour'] ?: $__profile['palette']['palette_primary']) ?>"
+      data-pointer-accent="<?= e($__motion['colour'] ?: $__profile['palette']['palette_secondary']) ?>">
 <a class="skip-content" href="#main-content">Skip to content</a>
 <div class="admin-shell">
     <aside class="admin-sidebar" id="admin-sidebar">
@@ -166,7 +171,7 @@ $__active = static fn(string $path): string => $__path === $path ? ' class="acti
             '/admin' => ['Agent health'=>'#agent-insights', 'Recent sessions'=>'#recent-sessions'],
             '/admin/agent' => ['Agent guide'=>'#agent-guide','Recent runs'=>'#agent-traces-title', 'Session archive'=>'/admin/agent-sessions'],
             '/admin/agent-sessions' => ['Recent sessions'=>'#session-queue', 'Enterprise Agent'=>'/admin/agent'],
-            '/admin/appearance' => ['Artwork'=>'#artwork-title', 'Colours'=>'#colours-title', 'Site profile'=>'/admin/site-profile'],
+            '/admin/appearance' => ['Artwork'=>'#artwork-title', 'Colours'=>'#colours-title', 'Pointer and cards'=>'#appearance-motion', 'Site profile'=>'/admin/site-profile'],
             '/admin/appointments' => ['Therapy requests'=>'/admin/therapy', 'Session analytics'=>'/admin/consultation-analytics'],
             '/admin/blog' => ['Media library'=>'/admin/media'] + (!empty($__modules['blog']) ? ['View blog'=>'/blog'] : []),
             '/admin/campaigns' => ['Campaign list'=>'#record-list', 'Editor'=>'#resource-form', 'Enquiries'=>'/admin/contact-submissions'],

@@ -836,7 +836,8 @@ final class AdminController extends BaseController {
         try {$s=$service->appearanceRecord();$revision=ResourceService::revision($s);}
         catch (\DomainException $error) {$s=$service->public();$appearanceError=$error->getMessage();}
         catch (\Throwable) {$s=$service->public();$appearanceError='Site settings are unavailable. Reload before editing.';}
-        $this->render('admin/appearance',['pageTitle'=>'Brand appearance','logo_url'=>$s['logo_url']??'','favicon_url'=>$s['favicon_url']??'','appearance_revision'=>$revision,'appearance_error'=>$appearanceError]+\App\Services\BrandAssetService::effectivePalette($s));
+        $this->render('admin/appearance',['pageTitle'=>'Brand appearance','logo_url'=>$s['logo_url']??'','favicon_url'=>$s['favicon_url']??'','appearance_revision'=>$revision,'appearance_error'=>$appearanceError,
+            'appearance_motion'=>\App\Services\BrandAssetService::effectiveInteraction($s)]+\App\Services\BrandAssetService::effectivePalette($s));
     }
     public function saveAppearance(): void{
         $service=new SettingsService();

@@ -150,14 +150,14 @@ Four shadow steps exist (`--shadow-sm/md/lg/xl` in `band.css`), each with exactl
 | Step | Use |
 |---|---|
 | `sm` | Resting state for cards and inputs |
-| `md` | Raised buttons; hovered product cards |
-| `lg` | Hovered consultant cards and feature/value cards |
+| `md` | Raised buttons and compact actions |
+| `lg` | Active booking choices and linked panels |
 | `xl` | Modals, drawers, popovers only |
 
 Rules:
 - Never stack two shadow steps on one element.
-- A hover state may move exactly one step up the scale (`sm` → `md`, or `sm` → `lg`), never two.
-- No glow, no colored shadows, no blur-heavy "spotlight" effects.
+- Give hover, keyboard focus and press a clear visual response. Use a single shadow token for elevation. An accent edge can carry the feedback on flat or densely packed surfaces.
+- Keep light effects local to an interaction. Keep text, icons and form controls legible throughout.
 
 ## Shapes
 
@@ -213,7 +213,7 @@ Shape should stay consistent within a component family -- don't mix `sm` and `lg
 - **Published directory in chat.** Both chats use one compact directory for public fees, team profiles and enabled programmes. The owner opens it from the existing composer. Keep the question, conversation and private work intact on return. Distinguish direct reads from AI responses. Show the price and the enquiry link before the field summary. A keyboard user should reach the link in one Tab after the form preview loads. Open public pages in a new tab so unsent text stays in place.
 - **AI request status (both chat surfaces):** immediately show a keyboard-operable, collapsible Thinking… row and elapsed seconds while waiting. Expanded content reports request status only, never raw model reasoning or simulated stages. Use the shared white/blue component, 44px summary targets, tabular time digits, and an indeterminate progress control. Respect reduced motion, prevent duplicate submits, restore the composer on every completion path, and retain a collapsed Response ready or Request failed record beside the answer. Timing includes network/server time and must not imply model success or accuracy.
 - **Waiting and loading:** only show a loading state while a real request is pending. Keep the user's submitted message visible; do not replace real catalog content with decorative skeletons. Errors and fallbacks must remain distinguishable from successful model responses in monitoring.
-- **Value-proposition cards outside the homepage editorial chapters:** 4-column desktop / 2 tablet / 1 mobile, white card, warm icon circle, `accent-italic` heading, muted body, `4px` hover lift into `shadow-lg`.
+- **Value-proposition cards outside the homepage editorial chapters:** 4-column desktop / 2 tablet / 1 mobile, white card, warm icon circle, `accent-italic` heading, muted body and a stationary accent edge or icon response on hover and press.
 - **Footer:** charcoal gray (`#2f3437`) field with white headings and links, soft white
   body text, direct clinic contact details, and verified Instagram, Facebook, and
   YouTube links. The credit reads “Developed with ♥️ by @bapxmediahub” and links to `https://mediahub.bapx.in/`. Avoid duplicate
@@ -225,17 +225,30 @@ Shape should stay consistent within a component family -- don't mix `sm` and `lg
 - **Scroll motion:** establish the complete static layout first. The Nebo home page
   lets the Foundation introduction cover the briefly pinned hero, then uses
   content-led sections in document order. Copy uses a quiet copy-in, not alternating sideways,
-  scaling, bouncing, or looping effects. A card can have one entrance and one selected
-  state only. The important item moves first, total stagger stays below 500ms, and
+  scaling, bouncing, or looping effects. Play an entrance once. Keep hover,
+  focus, pressed and selected states independent of that entrance.
+  The important item moves first, total stagger stays below 500ms, and
   `prefers-reduced-motion` removes transforms and smooth scrolling. Never animate
   layout dimensions, loop ambient movement, or hide content when script execution
   fails.
-- **Mouse feedback** follows the native pointer with a thin primary ring and a
-  trailing accent. Widen the ring over actions and leave one fading ripple at
-  the click. Use a quieter, shorter effect in admin. Keep all targets and focus
-  indicators intact. Clear the decoration on idle, keyboard input, editing,
-  selection, dragging or leaving the window. Touch, pen, forced colors and
-  reduced motion get the native experience. Never record pointer paths.
+- **Mouse feedback** is an optional enhancement to the native cursor. In
+  Admin → Appearance, owners can preview Orbit (a ring and trailing accent),
+  Halo (a soft circle) or Minimal (a small dot). Orbit follows brand colours
+  by default. A custom pointer colour leaves the site palette intact.
+  Preview edits only within the sample until the owner saves. Apply the
+  saved preference to the site, customer accounts and admin. Keep admin motion
+  shorter and quieter. Clear the effect on idle, keyboard input, editing,
+  selection, dragging or leaving the window. Touch, pen, forced colours and
+  reduced motion keep the native cursor alone. Never record pointer paths.
+- **Card feedback** has its own Appearance switch. Preserve visible focus,
+  selection and disabled states even when owners turn enhancements off.
+  A link or choice can lift slightly, accent its edge or respond through its
+  image. Show comparable feedback for keyboard focus and brief pressure
+  feedback on touch. Release it on cancellation or scrolling. Keep forms,
+  text, tables and controls stationary. Keep informational surfaces quiet
+  and give them no extra tab stop, button role or click behaviour.
+  Respect reduced motion with static cues. Retain the selected booking,
+  portrait colours, carousel position and visible focus through every state.
 - **Documents and guides:** Markdown-backed pages use the same warm canvas and a constrained reading column. The page header is centered and quiet; the content surface is white with a single soft border, 14px-20px radius, and `shadow-sm`. Use blue `h2` headings, muted body text at 1.6-1.7 line-height, generous section spacing, and green only for eyebrows, links, and small metadata. Documentation indexes use a two-column desktop grid and one-column mobile layout with clear titles, summaries, and a visible `Read guide` action. Do not render legal or customer documentation as long unstructured text or nested cards.
 
 ### Nebo editorial treatment
@@ -247,11 +260,11 @@ Use cool paper and deep blue ink across these surfaces. Blue remains the shared 
 ## Do's and Don'ts
 
 - **Do** keep the canvas cool and light (`surface` / `surface-container`) and use white cards, inputs, and modals for focus.
-- **Do** let a hover state move exactly one elevation step and/or lift by a few pixels -- nothing more theatrical.
+- **Do** give actionable surfaces a clear response that settles quickly and stays aligned with the hit target.
 - **Do** use `accent-italic` (Playfair Display) sparingly, as a decorative highlight.
 - **Do** keep shape consistent per component family (see Shapes).
 - **Do** use sentence case and default tracking for routine buttons and headings. Keep tracked uppercase for short metadata and compact header labels.
-- **Don't** add glow, colored blur, gradients-as-decoration, or stacked shadow tiers.
+- **Don't** cover the reading surface with persistent lighting effects or stack shadow tiers.
 - **Don't** introduce a second frontend, second routing scheme, or a component library that bypasses the existing PHP templates.
 - **Don't** copy reference-product navigation labels or routes that don't exist in this app -- keep the real routes.
 - **Don't** let hover/focus states shift layout or reflow siblings.
@@ -275,7 +288,7 @@ For service installations, use the published site identity in the introduction, 
 - Define static tokens, responsive rules, and visual states in `assets/css/band.css`. Migrate existing rules from inline styles in cascade order, remove superseded rules, and verify computed styles in public and admin layouts. Keep server-configured palette values as validated CSS custom-property values.
 - PHP supplies semantic markup, initial state, and native links and forms. JavaScript handles fragment state, cart updates, dialogs, and motion where browser behavior requires it. Reuse existing JavaScript assets or add a focused deferred script under `assets/`. Use CSS for breakpoint behavior and preserve the native path when enhancement is unavailable.
 - Elevation tokens: `--shadow-sm/md/lg/xl` plus `--shadow-focus` for the single focus-ring definition.
-- Motion: `--transition-spring` (a restrained expressive-motion curve, `cubic-bezier(0.34, 1.4, 0.64, 1)`) is used for hover lifts on buttons and cards; `--transition-base` still governs color/shadow fades.
+- Motion: `--transition-spring` (a restrained expressive-motion curve, `cubic-bezier(0.34, 1.4, 0.64, 1)`) is available for button lifts. Use a short ease-out for card edges and remove travel under reduced motion.
 - This file can be linted against the open spec with `npx @google/design.md lint Design.md` if you want machine validation of token references and section order.
 
 ## Promotion enquiry forms

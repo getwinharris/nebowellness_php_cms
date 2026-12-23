@@ -21,12 +21,70 @@ module.exports=async ({tmp,browser,p,base,width,customer,owner,go,dim,db,stage})
         await dim(p);
         if(process.env.BOOKING_SCREENSHOTS)await p.locator('.booking').screenshot({path:'/tmp/nb-book-'+width+'-'+n+'.png'});
     };
+    const first=p.locator('.booking-card').first();
+    const appearance=()=>first.evaluate(el=>{
+        const s=getComputedStyle(el);
+        return {scale:s.scale,shadow:s.boxShadow,border:s.borderColor};
+    });
+    if(width===1440){
+        stage('card preference disabled');
+        const prior=settings.interaction;
+        settings.interaction={enabled:'on',style:'orbit',colour:'',cards:'off'};
+        await go(p,'/book?service=visit-1');
+        assert.equal(await p.locator('body').getAttribute('data-card-feedback'),'off');
+        const rest=await appearance();
+        await first.hover();
+        assert.deepEqual(await appearance(),rest);
+        assert.equal(await first.getAttribute('data-card-hover'),null);
+        await first.click();
+        assert.ok(await first.locator('input').isChecked());
+        if(prior===undefined)delete settings.interaction;else settings.interaction=prior;
+    }
     stage('catalogue');
     await go(p,'/contact');
     await p.locator('a[href="/book?service=visit-1"]').click();
     await step(1);
     assert.equal(await p.locator('[name=service_id]:checked').inputValue(),'visit-1');
-    await p.locator('.booking-card').first().click();
+    stage('consultation card feedback and selection');
+    if(width===1440){
+        await p.mouse.move(1,1);
+        const rest=await appearance();
+        await first.hover();
+        assert.equal((await appearance()).scale,'none','reduced motion keeps the choice stationary');
+        assert.notEqual((await appearance()).border,rest.border);
+        await p.emulateMedia({reducedMotion:'no-preference'});
+        await p.waitForFunction(()=>Number(getComputedStyle(document.querySelector('.booking-card')).scale)>1);
+        await p.mouse.down();
+        assert.equal(await first.getAttribute('data-card-press'),'');
+        await p.mouse.up();
+        assert.equal(await first.getAttribute('data-card-press'),null);
+        await p.mouse.move(1,1);
+        await p.emulateMedia({reducedMotion:'reduce'});
+        await first.locator('input').press('ArrowRight');
+        const selected=p.locator('.booking-card:has(input:checked)');
+        assert.equal(await selected.getAttribute('data-card-key'),'');
+        assert.equal(await selected.evaluate(el=>getComputedStyle(el).outlineStyle),'solid');
+        const touch={pointerType:'touch',pointerId:8,isPrimary:true,button:0};
+        await selected.dispatchEvent('pointerdown',touch);
+        await selected.dispatchEvent('pointercancel',touch);
+        assert.equal(await selected.getAttribute('data-card-key'),null);
+        await p.keyboard.press('Shift');
+        assert.equal(await selected.getAttribute('data-card-key'),'');
+        await first.click();
+    }else{
+        const touch={pointerType:'touch',pointerId:7,isPrimary:true,button:0};
+        await first.dispatchEvent('pointerdown',touch);
+        assert.equal(await first.getAttribute('data-card-press'),'');
+        assert.match((await appearance()).shadow,/inset/);
+        await first.dispatchEvent('pointercancel',touch);
+        assert.equal(await first.getAttribute('data-card-press'),null);
+        assert.equal(await p.locator('[name=service_id]:checked').inputValue(),'visit-1');
+        await first.tap();
+        assert.equal(await first.getAttribute('data-card-hover'),null);
+        assert.equal(await first.getAttribute('data-card-press'),null);
+    }
+    assert.ok(await first.locator('input').isChecked());
+    assert.match((await appearance()).shadow,/inset/);
     await p.locator('#book-calendar').press('Enter');
     await step(2);
     await p.locator('button[data-date]:enabled').first().waitFor();

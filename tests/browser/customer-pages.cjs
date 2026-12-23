@@ -224,6 +224,16 @@ module.exports = async function customerPages({browser, base, width, customer, g
         assert.equal(await article('private').count(), 0);
         assert.doesNotMatch(await page.content(), /7654321234|cf_[0-9a-f]{32}/);
         const verify = article('pending').getByRole('button',{name: 'Check payment status'});
+        if (javaScriptEnabled && width === 1440) {
+            await verify.scrollIntoViewIfNeeded();
+            await page.mouse.move(1,1);
+            const before = await verify.boundingBox();
+            const edge = () => article('pending').evaluate(el => getComputedStyle(el).borderTopColor);
+            const resting = await edge();
+            await verify.hover();
+            assert.notEqual(await edge(),resting);
+            assert.deepEqual(await verify.boundingBox(),before,'feedback must not shift a payment action');
+        }
         await Promise.all([page.waitForEvent('load'),verify.press('Enter')]);
         assert.match(await page.locator('.account-feedback').innerText(), /awaiting verification/);
         assert.equal(db.therapy_sessions.pending.payment_status, 'pending');

@@ -3,7 +3,7 @@
     const form = document.querySelector('#appearance-form');
     if (!form) return;
     const preview = form.querySelector('#appearance-preview');
-    const colours = [...form.querySelectorAll('input[type=color]')];
+    const colours = [...form.querySelectorAll('.appearance-colours input[type=color]')];
     const contrast = form.querySelector('.appearance-contrast');
 
     // Match BrandAssetService::contrast. The server makes the final decision.
@@ -35,6 +35,49 @@
     for (const field of colours) field.addEventListener('input', draw);
     window.addEventListener('pageshow', draw);
     draw();
+
+    // Preview the unsaved settings only inside the sample, even when the saved pointer is off.
+    const motion = form.querySelector('[data-pointer-preview]');
+    const source = form.querySelector('#pointer-source');
+    const swatch = form.querySelector('#pointer-colour');
+    const quiet = matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active)');
+    const symbol = motion.querySelector('.motion-symbol');
+    const touch = matchMedia('(hover: none)');
+    let demo;
+    function drawMotion() {
+        const custom = source.value === 'custom';
+        const style = form.elements['interaction[style]'].value;
+        const enabled = form.querySelector('#pointer-enabled').checked;
+        const ink = custom ? swatch.value : form.elements.palette_primary.value;
+        const accent = custom ? swatch.value : form.elements.palette_secondary.value;
+        form.querySelector('output[for="pointer-colour"]').textContent = swatch.value.toUpperCase();
+        motion.dataset.pointerStyle = enabled ? style : 'off';
+        motion.dataset.pointerInk = ink;
+        motion.dataset.pointerAccent = accent;
+        motion.style.setProperty('--pointer-ink', ink);
+        motion.style.setProperty('--pointer-accent', accent);
+        symbol.dataset.symbol = style;
+        motion.querySelector('strong').textContent = enabled ? style[0].toUpperCase() + style.slice(1) + ' preview' : 'Native pointer only';
+        motion.lastElementChild.textContent = !enabled ? 'The regular cursor stays visible.' :
+            quiet.matches ? 'Your display preferences pause animation.' :
+            touch.matches ? 'Select a style to preview its movement.' : 'Move your mouse here and click to try it.';
+        if (!enabled || quiet.matches) demo?.cancel();
+        motion.hidden = false;
+    }
+    form.querySelector('.motion-styles').addEventListener('change', () => {
+        if (motion.dataset.pointerStyle === 'off' || quiet.matches) return;
+        demo?.cancel();
+        const style = symbol.dataset.symbol;
+        const middle = style === 'orbit' ? 'rotate(180deg) scale(1.8)' :
+            style === 'halo' ? 'scale(2.3)' : 'translateX(12px) scale(1.6)';
+        demo = symbol.animate?.({transform:['scale(1.45)',middle,style === 'orbit' ? 'rotate(360deg) scale(1.45)' : 'scale(1.45)']},
+            {duration:style === 'minimal' ? 320 : 650, easing:'ease-in-out'});
+    });
+    swatch.addEventListener('input', () => { source.value = 'custom'; });
+    form.addEventListener('input', drawMotion);
+    window.addEventListener('pageshow', drawMotion);
+    quiet.addEventListener?.('change', drawMotion);
+    drawMotion();
 
     for (const tile of form.querySelectorAll('.appearance-asset')) {
         const input = tile.querySelector('input[type=file]');

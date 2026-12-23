@@ -1,5 +1,6 @@
 <?php
 $__settings=(new \App\Services\SettingsService())->public();
+$__motion=\App\Services\BrandAssetService::effectiveInteraction($__settings);
 $__profile=(new \App\Services\SiteProfileService())->published();
 $__referenceSite = \App\Services\SiteProfileService::referenceEnabled();
 $__bookable = [];
@@ -132,7 +133,10 @@ if (parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) === '/' && preg_matc
     data-pixel="<?= e($__measurement['pixel']) ?>" data-page="<?= e($__measurement['page']) ?>"></script>
 <?php endif; ?>
 </head>
-<body id="top">
+<body id="top" data-card-feedback="<?= e($__motion['cards']) ?>"
+      data-pointer-style="<?= e($__motion['enabled']==='on' ? $__motion['style'] : 'off') ?>"
+      data-pointer-ink="<?= e($__motion['colour'] ?: $__profile['palette']['palette_primary']) ?>"
+      data-pointer-accent="<?= e($__motion['colour'] ?: $__profile['palette']['palette_secondary']) ?>">
 <a class="skip-content" href="#main-content">Skip to content</a>
 <?php $currentPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/'; ?>
 <?php $_SESSION['csrf_token'] ??= bin2hex(random_bytes(16)); ?>

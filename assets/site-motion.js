@@ -1,8 +1,87 @@
+// Highlight only the innermost card. Delegation also covers live chat results
+// and replacement rail items, without handling clicks or capturing pointers.
+(() => {
+    if (document.body?.dataset?.cardFeedback !== 'on' || !window.PointerEvent) return;
+    const cards = [
+        '.program-slide__card-link', '.team-slide__media', '.nebo-care-mosaic__card',
+        '.nebo-pillar-list > li', '.nebo-testimonial', '.therapy-feature', '.therapy-product',
+        '.blog-card', '.document-index__item', '.support-card', '.page-cta-card',
+        '.about-story-card', '.about-feature-card', '.value-card', '.cms-live-item',
+        '.consultation-fee', '.booking-card', '.booking-modes label', '.therapy-request',
+        '.contact-form-card', '.campaign-enquiry__card', '.auth-card', '.account-install__status',
+        '.admin-card', '.admin-stat', '.dashboard-insight', '.admin-media-tile', '.admin-upload-panel',
+        '.appearance-tile', '.fee-editor', '.appointment-hours', '.a2ui-card', '.agent-suggestion',
+        '.support-starters button', '.chat-directory__records > li', '.chat-directory__topics button'
+    ].join(',');
+    const cardAt = target => {
+        const card = target?.closest?.(cards);
+        if (card && !card.matches(':disabled,[aria-disabled=true]') && !card.control?.disabled) return card;
+    };
+    let hover, press, key, pointerId, usingPointer = false;
+    function release(event) {
+        if (event?.pointerId != null && event.pointerId !== pointerId) return;
+        press?.removeAttribute('data-card-press');
+        press = null;
+    }
+    function highlight(card) {
+        if (hover === card) return;
+        hover?.removeAttribute('data-card-hover');
+        hover = card;
+        hover?.setAttribute('data-card-hover', '');
+    }
+    function clear() {
+        release();
+        highlight(null);
+    }
+    function keyboardCard(card) {
+        if (key === card) return;
+        key?.removeAttribute('data-card-key');
+        key = card;
+        key?.setAttribute('data-card-key', '');
+    }
+    document.addEventListener('pointerover', event => {
+        highlight(event.pointerType === 'mouse' && !event.buttons ? cardAt(event.target) : null);
+    });
+    document.addEventListener('pointerout', event => {
+        const next = cardAt(event.relatedTarget);
+        if (next !== hover) highlight(null);
+        if (next !== press) release(event);
+    });
+    document.addEventListener('pointerdown', event => {
+        if (!event.isPrimary || event.button !== 0) return;
+        usingPointer = true;
+        keyboardCard(null);
+        release();
+        pointerId = event.pointerId;
+        press = cardAt(event.target);
+        press?.setAttribute('data-card-press', '');
+    }, {passive:true});
+    document.addEventListener('pointerup', release, true);
+    document.addEventListener('pointercancel', clear, true);
+    document.addEventListener('scroll', () => release(), {capture:true,passive:true});
+    document.addEventListener('dragstart', clear);
+    document.addEventListener('visibilitychange', clear);
+    window.addEventListener('blur', clear);
+    // Text fields can match :focus-visible after a tap. Switch the accent back
+    // on when typing resumes, even if the focused element never changed.
+    document.addEventListener('keydown', event => {
+        if (!usingPointer || event.altKey || event.ctrlKey || event.metaKey) return;
+        usingPointer = false;
+        keyboardCard(cardAt(document.activeElement));
+    }, true);
+    document.addEventListener('focusin', event => {
+        if (!usingPointer && event.target.matches(':focus-visible')) keyboardCard(cardAt(event.target));
+    });
+    document.addEventListener('focusout', () => keyboardCard(null));
+})();
+
 // Both shells use real mouse input, including mice attached to touch devices.
 (() => {
     if (!window.PointerEvent || !window.matchMedia) return;
     const quiet = window.matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active)');
     const admin = document.querySelector('.admin-main');
+    const preview = admin?.querySelector('#appearance-form [data-pointer-preview]');
+    if (document.body.dataset.pointerStyle === 'off' && !preview) return;
     const editing = target => target.isContentEditable || target.closest('input,textarea,select,[role="textbox"],iframe,video');
     let pointer, idle, frame;
     function stop() {
@@ -11,7 +90,7 @@
         pointer?.remove();
         pointer = null;
     }
-    function paint(event) {
+    function paint(event, settings) {
         if (!pointer) {
             pointer = document.createElement('span');
             pointer.className = 'site-pointer';
@@ -21,10 +100,13 @@
             });
             document.body.append(pointer);
         }
+        if (pointer.dataset.style !== settings.pointerStyle) pointer.dataset.style = settings.pointerStyle;
+        pointer.style.setProperty('--pointer-ink', settings.pointerInk);
+        pointer.style.setProperty('--pointer-accent', settings.pointerAccent);
         const position = `translate3d(${event.clientX}px,${event.clientY}px,0)`;
         pointer.style.setProperty('--pointer-position', position);
         pointer.classList.add('is-moving');
-        pointer.classList.toggle('is-action', !!event.target.closest('a[href],button:enabled,summary,[role="button"],[role="tab"]'));
+        pointer.classList.toggle('is-action', !!event.target.closest('a[href],button:enabled,summary,[role="button"],[role="tab"],[data-pointer-preview]'));
         if (event.type === 'click') {
             const ripple = document.createElement('span');
             ripple.className = 'site-pointer__ripple';
@@ -38,8 +120,10 @@
         if (event.pointerType !== 'mouse' || event.buttons || quiet.matches || document.hidden ||
             editing(event.target) || !window.getSelection()?.isCollapsed) return stop();
         cancelAnimationFrame(frame);
-        if (event.type === 'click') paint(event);
-        else frame = requestAnimationFrame(() => paint(event));
+        const settings = preview?.contains(event.target) ? preview.dataset : document.body.dataset;
+        if (settings.pointerStyle === 'off') return stop();
+        if (event.type === 'click') paint(event, settings);
+        else frame = requestAnimationFrame(() => paint(event, settings));
     }
     document.addEventListener('pointermove', follow, {passive:true});
     document.addEventListener('click', follow, {passive:true});

@@ -68,6 +68,19 @@ async function check(browser,width,javaScriptEnabled=true) {
     const top=await page.locator('.admin-topbar').boundingBox();
     assert.equal(Math.round(top.width+top.x),width);
     if(mobile) assert.equal(top.x,0);
+    if(javaScriptEnabled && width===1440){
+        const card=page.locator('main .admin-card').first();
+        const table=card.locator('table');
+        await page.mouse.move(1,1);
+        const before=await table.boundingBox();
+        const border=()=>card.evaluate(el=>getComputedStyle(el).borderTopColor);
+        const resting=await border();
+        await card.locator('h2').hover();
+        assert.notEqual(await border(),resting);
+        assert.deepEqual(await table.boundingBox(),before,'feedback must not shift a table');
+        await page.mouse.move(1,1);
+        assert.equal(await border(),resting);
+    }
     await open();
     assert.equal(await current.count(),1);
     if (javaScriptEnabled && (width === 1440 || width === 375)) {
