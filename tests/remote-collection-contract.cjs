@@ -281,6 +281,7 @@ test('existing remoteDB client reads and patches canonical collections without a
         };
         const fee={id:'intro',title:'Introduction',status:'published',amount_minor:50000,currency:'INR',
             min_minutes:30,max_minutes:45,inclusions:['Overview']};
+        snapshot.settings.app_settings.site_profile={version:1,published:await run(String.raw`echo json_encode(array_replace(array_fill_keys(array_keys(\App\Services\SiteProfileService::FIELDS),''),['name'=>'Practice','short_name'=>'Site','admin_name'=>'Private brand','organization_type'=>'Organization']));`)};
         snapshot.settings.app_settings.consultation_fees=[fee,{...fee,id:'draft',status:'draft',title:'Hidden fee'}];
         await writeFile(file,JSON.stringify(snapshot));
         const limitFile=path.join(dir,'public-rate.php');
@@ -303,6 +304,7 @@ test('existing remoteDB client reads and patches canonical collections without a
             [programmes]:'published_programmes',[programmes+'/{slug}']:'published_programme_detail',
             [programmes+'/{slug}/form']:'published_programme_form',[api+'practitioners']:'published_practitioners',
             [api+'consultation-fees']:'published_consultation_fees',
+            [api+'site']:'published_site_identity',[api+'search']:'search_clinic_knowledge',
         };
         assert.deepEqual(Object.keys(paths).filter(key=>key.startsWith(api)).sort(),Object.keys(contracts).sort());
         const names=await run(String.raw`
@@ -329,13 +331,18 @@ test('existing remoteDB client reads and patches canonical collections without a
             assert.equal(operation.operationId,name);assert.equal(tool.name,name);
             assert.deepEqual(operation.security,[]);
             assert.deepEqual(tool.outputSchema,operation.responses['200'].content['application/json'].schema);
-            assert.deepEqual(tool.inputSchema.required,template.includes('{slug}')?['slug']:[]);
-            const response=await read(template.replace('{slug}','coaching'));
+            assert.deepEqual(tool.inputSchema.required,template.includes('{slug}')?['slug']:name.startsWith('search_')?['query']:[]);
+            const response=await read(template.replace('{slug}','coaching'),name.startsWith('search_')?'query=coaching':'');
             assert.equal(response.status,200,template+' '+JSON.stringify(response.data));
             assert.doesNotMatch(JSON.stringify(response.data),/private|Hidden|secret-owner|12:13|unreleased|owner-only|obsolete|agent_session|submission_token|_csrf|email_otp/i);
             publicResults[name]=response.data;
         }
         assert.ok(requests.slice(firstRead).every(request=>request.action==='query'&&/^SELECT \* FROM (settings|campaign_pages|consultants)( WHERE id = \?)?$/.test(request.query)));
+        assert.ok(publicResults.search_clinic_knowledge.matches.some(row=>row.url==='/campaigns/coaching'));
+        for(const q of ['query=x&role=admin','query=a&query=b','query=','query=%20','query[]=x','query=%GG']) {
+            assert.equal((await read(api+'search',q)).status,400,q);
+        }
+        assert.equal((await read(api+'articles/search','query=coaching')).status,404);
         assert.deepEqual(publicResults.published_programmes.programmes.map(row=>row.url),['/campaigns/coaching']);
         assert.equal(publicResults.published_programme_detail.body,'Published coaching detail');
         assert.deepEqual(publicResults.published_practitioners.practitioners.map(row=>row.name),['Alex Example']);
@@ -411,7 +418,7 @@ test('existing remoteDB client reads and patches canonical collections without a
         await writeFile(file,JSON.stringify(snapshot));
         assert.doesNotMatch((await discover('/llms.txt')).body,/\/campaigns/);
         const offPaths=JSON.parse((await discover('/openapi.json')).body).paths;
-        assert.deepEqual(Object.keys(offPaths).filter(key=>key.startsWith(api)).sort(),[api+'consultation-fees',api+'practitioners']);
+        assert.deepEqual(Object.keys(offPaths).filter(key=>key.startsWith(api)).sort(),[api+'consultation-fees',api+'practitioners',api+'search',api+'site']);
         for(const path of [programmes,detail,formPath]) assert.equal((await read(path)).status,404);
         mode='unavailable';
         assert.deepEqual(await read(api+'practitioners'),{status:503,data:{error:'Published information temporarily unavailable'}});

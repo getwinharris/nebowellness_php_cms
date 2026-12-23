@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 group=${1:-smoke}
 case "$group" in
-    smoke) suites=(admin-navigation owner-routes agent-workspace chat-tools media-selection media-library checkout team-showcase) ;;
+    smoke) suites=(admin-navigation owner-routes agent-workspace chat-tools session-webmcp media-selection media-library checkout team-showcase) ;;
     public) suites=(public-reading support-directory support-sources support-handoff a2ui-readonly) ;;
     owner) suites=(admin-secondary admin-submit owner-focus reports appearance site-profile ai-probe pagespeed) ;;
     content) suites=(cms-pages cms-forms cms-images campaign-details blog-editorial blog-revisions) ;;

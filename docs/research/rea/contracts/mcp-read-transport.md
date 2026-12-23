@@ -57,9 +57,10 @@ storage so an outage cannot switch grant authorities. Issue grants on the
 serving installation with access to that same store.
 
 The external registry explicitly permits eight published site/service
-read names, with native module checks. The session context, all owner-only
-and commerce abilities, arbitrary files, SQL and mutation operations are
-excluded. No second catalogue or domain implementation is created.
+read names, with native module checks. A separately issued owner-reports:read
+grant adds dashboard, appointment, inbox, therapy and campaign reads. Campaign
+summaries include drafts. Published grants retain their original restriction.
+Session context, raw customer records, arbitrary files, SQL and writes are excluded. No second catalogue or domain implementation is created.
 
 McpReadService validates a bounded single JSON-RPC object, correlates IDs,
 validates revision-specific headers against the body, and projects native input/output schemas and read-only
@@ -73,6 +74,7 @@ After deploying the schema, an authorized operator may run:
 
     ./bapXcms mcp:grants list
     ./bapXcms mcp:grants issue "Trusted client" 30
+    ./bapXcms mcp:grants issue-owner-reports "Trusted reporting client" 7
     ./bapXcms mcp:grants revoke GRANT_ID
 
 Issue only with explicit authorization in a private terminal. Put the one-time

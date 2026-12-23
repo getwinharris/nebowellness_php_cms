@@ -5,6 +5,9 @@
 
     // Only these GET operations may cross the browser boundary. Never follow URLs from tool input.
     const published = {
+        published_site_identity: '/api/v1/public/site',
+        search_clinic_knowledge: '/api/v1/public/search',
+        search_articles: '/api/v1/public/articles/search',
         published_programmes: '/api/v1/public/programmes',
         published_programme_detail: '/api/v1/public/programmes/{slug}',
         published_programme_form: '/api/v1/public/programmes/{slug}/form',
@@ -32,10 +35,12 @@
         if (operation?.operationId !== name || tool?.name !== name || typeof tool.description !== 'string') return;
         const {description, inputSchema, outputSchema} = tool;
         const needsSlug = path.includes('{slug}');
-        const fieldCount = needsSlug ? 1 : 0;
+        const search = name === 'search_clinic_knowledge' || name === 'search_articles';
+        const fieldCount = needsSlug || search ? 1 : 0;
         if (inputSchema?.type !== 'object' || inputSchema.additionalProperties !== false ||
             !object(inputSchema.properties) || !Array.isArray(inputSchema.required) ||
             Object.keys(inputSchema.properties).length !== fieldCount || inputSchema.required.length !== fieldCount ||
+            (search && (inputSchema.required[0] !== 'query' || inputSchema.properties.query?.type !== 'string')) ||
             (needsSlug && (inputSchema.required[0] !== 'slug' || inputSchema.properties.slug?.type !== 'string')) ||
             outputSchema?.type !== 'object' || !object(outputSchema.properties) || !Array.isArray(outputSchema.required) ||
             outputSchema.additionalProperties !== false) return;
@@ -44,11 +49,15 @@
             name, description, inputSchema, outputSchema,
             async execute(input = {}, {signal} = {}) {
                 if (!object(input) || Object.keys(input).length !== fieldCount ||
+                    (search && (!Object.hasOwn(input, 'query') || typeof input.query !== 'string' ||
+                        !input.query.trim() || [...input.query].length > 500)) ||
                     (needsSlug && (!Object.hasOwn(input, 'slug') || typeof input.slug !== 'string' ||
                         input.slug.length > 120 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(input.slug)))) {
                     throw new Error('Invalid public lookup parameters.');
                 }
-                const result = await read(needsSlug ? path.replace('{slug}', input.slug) : path, signal);
+                const target = search ? path + '?query=' + encodeURIComponent(input.query)
+                    : needsSlug ? path.replace('{slug}', input.slug) : path;
+                const result = await read(target, signal);
                 // The native registry validates the complete schema. Fail closed on an unexpected envelope.
                 if (!object(result) || !outputSchema.required.every(key => Object.hasOwn(result, key)) ||
                     Object.keys(result).some(key => !Object.hasOwn(outputSchema.properties, key))) {

@@ -4,7 +4,7 @@ namespace App\Services;
 
 /**
  * Native read-ability catalogue. The scope is supplied by trusted existing
- * agent entry points, never by a model argument. External MCP projects only published clinic abilities.
+ * agent entry points, never by a model argument. External MCP checks the explicit grant again for each read.
  */
 final class NativeAbilityRegistry
 {
@@ -129,7 +129,7 @@ final class NativeAbilityRegistry
                     'phones'=>self::listOf(self::string(16,9)+['pattern'=>'^\+[1-9][0-9]{7,14}$'],4),
                     'whatsapp'=>self::listOf(self::string(16,9)+['pattern'=>'^\+[1-9][0-9]{7,14}$'],4),
                     'source'=>self::string(20,1)+['const'=>SiteProfileService::IDENTITY_SOURCE],
-                ])
+                ]),[],null,$httpReads
             ),
             'published_consultation_fees'=>self::definition(
                 'Read current published online consultation fees, currency, duration and included services. Display prices only, not programme package prices, payment offers or confirmed bookings.',
@@ -171,7 +171,7 @@ final class NativeAbilityRegistry
                     'title'=>self::string(200,1),'url'=>self::string(160,1)+['pattern'=>'^/(?:#team|contact#consultation-fees|(?:campaigns|blog)/[a-z0-9]+(?:-[a-z0-9]+)*)$'],
                     'score'=>['type'=>'integer','minimum'=>1,'maximum'=>208],'excerpt'=>self::string(1800),
                 ]),5),'method'=>self::string(60,1)+['const'=>'lexical title and passage matching'],'scope'=>self::string(50,1)+['const'=>'Published clinic records only']]),
-                ['query'=>self::string(500,1)+['pattern'=>'\S']]
+                ['query'=>self::string(500,1)+['pattern'=>'\S']],null,$httpReads
             ),
             'search_articles'=>self::definition(
                 'Search published blog and help articles by keyword. Returns titles and paths.',
@@ -179,7 +179,7 @@ final class NativeAbilityRegistry
                     'articles'=>self::listOf(self::object(['title'=>self::string(200,1),
                         'path'=>self::string(126,1)+['pattern'=>'^/blog/[a-z0-9]+(?:-[a-z0-9]+)*$'],
                         'category'=>self::string(120),'score'=>['type'=>'integer','minimum'=>1,'maximum'=>120]]),5)]),
-                ['query'=>self::string(500,1)+['pattern'=>'\S']],'blog'
+                ['query'=>self::string(500,1)+['pattern'=>'\S']],'blog',$httpReads
             ),
             'clinic_context'=>self::sessionContextDefinition(),
             'owner_dashboard_summary'=>self::owner(

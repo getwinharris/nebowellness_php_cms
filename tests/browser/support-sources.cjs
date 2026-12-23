@@ -36,7 +36,7 @@ async function exercise(browser, width, programmes, blog) {
                 return route.fulfill({json:{conversation:'a'.repeat(32),turns:[{question:'Earlier question',response:answer}]}});
             }
             return route.fulfill({json:++replies===1 ? answer : {
-                response_mode:'application_action',reply:'Previous destination.',open:blocked,actions:[action(blocked)],
+                response_mode:'model_direct',reply:'Previous destination.',open:blocked,actions:[action(blocked)],
             }});
         }
         const file = path.join(root,url.pathname);

@@ -10,10 +10,11 @@ final class SupportController extends BaseController {
     }
 
     public function ask(): void {
+        if (($_POST['intent']??null)==='webmcp') { $this->browserTools('support'); return; }
         $this->isApiRequest = true;
+        header('Cache-Control: private, no-store');
         if (($_POST['intent']??null)==='handoff') {
             // Resolve again on the explicit click. No model, conversation, archive or ticket operation.
-            header('Cache-Control: private, no-store');
             $this->validateCsrf();
             $this->checkRateLimit('support-handoff', 20, 60);
             if (!is_string($_POST['topic']??null) || array_diff(array_keys($_POST),['intent','topic','_csrf']) || $_FILES) {
@@ -24,6 +25,7 @@ final class SupportController extends BaseController {
             $this->jsonResponse(['url'=>$url]);
         }
         $message = is_string($_POST['message'] ?? null) ? trim($_POST['message']) : '';
+        $message = \App\Services\AgentSessionService::redact($message);
         $chat = new AgentConversation('support');
         $isTicket = ($_POST['intent'] ?? '') === 'ticket';
         if (isset($_POST['conversation']) || isset($_POST['conversation_action']) || isset($_POST['turn_id']) || $isTicket) {
@@ -44,7 +46,8 @@ final class SupportController extends BaseController {
                 $this->jsonResponse(['error' => 'Enter a message of 1 to 2,000 characters.'], 422);
                 return;
             }
-            $this->journalResponse($chat, $turnId, $message, $trace, !$isTicket && ($_POST['archive_session'] ?? '') === '1');
+            $journalMessage=preg_replace('/\b[a-f0-9]{16,32}\b/i','[private reference]',\App\Services\AgentSessionService::redact($message))??'';
+            $this->journalResponse($chat, $turnId, $journalMessage, $trace, !$isTicket && ($_POST['archive_session'] ?? '') === '1');
             if ($isTicket) {
                 $requestId = $_POST['request_id'] ?? null;
                 if (empty($user['email'])) {

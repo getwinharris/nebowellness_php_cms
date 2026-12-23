@@ -12,6 +12,11 @@ final class PublicDiscoveryService {
         $programme = ['title'=>'Example coaching', 'summary'=>'Example programme for teams.',
             'duration'=>'Four weeks', 'url'=>'/campaigns/team-coaching'];
         return match ($name) {
+            'published_site_identity'=>['name'=>'Example Clinic','short_name'=>'Example','tagline'=>'','description'=>'',
+                'public_email'=>'','address'=>'','hours_weekday'=>'','hours_weekend'=>'','organization_type'=>'Organization',
+                'phones'=>[],'whatsapp'=>[],'source'=>SiteProfileService::IDENTITY_SOURCE],
+            'search_clinic_knowledge'=>['matches'=>[],'method'=>'lexical title and passage matching','scope'=>'Published clinic records only'],
+            'search_articles'=>['found'=>0,'articles'=>[]],
             'published_programmes'=>['programmes'=>[$programme]],
             'published_programme_detail'=>$programme + ['body'=>'Example programme overview.'],
             'published_programme_form'=>[
@@ -46,6 +51,11 @@ final class PublicDiscoveryService {
                 'x-webmcp'=>['name'=>$name,'description'=>$description,'inputSchema'=>$input,'outputSchema'=>$output],
                 'responses'=>['200'=>['description'=>'Published data. Resolve relative links against the site origin.',
                     'content'=>['application/json'=>['schema'=>$output,'example'=>self::readExample($name)]]]]];
+            if (in_array('query',$input['required'],true)) {
+                $operation['parameters'] = [['name'=>'query','in'=>'query','required'=>true,
+                    'description'=>'Search public topics only. Omit personal information.',
+                    'schema'=>$input['properties']['query'],'example'=>'coaching']];
+            }
             if (in_array('slug',$input['required'],true)) {
                 $operation['parameters'] = [['name'=>'slug','in'=>'path','required'=>true,
                     'description'=>'Use the final path segment of a published programme URL.',

@@ -6,6 +6,9 @@ use App\Services\{ProductService,CategoryService,PublicDiscoveryService,RateLimi
 final class ApiController extends BaseController {
     public function __construct(private ?RateLimiter $readLimiter = null) {}
 
+    public function siteIdentity(): void { $this->publicRead('published_site_identity'); }
+    public function searchClinic(): void { $this->publicRead('search_clinic_knowledge'); }
+    public function searchArticles(): void { $this->publicRead('search_articles'); }
     public function programmes(): void { $this->publicRead('published_programmes'); }
     public function programmeDetail(string $slug): void { $this->publicRead('published_programme_detail', ['slug'=>$slug]); }
     public function programmeForm(string $slug): void { $this->publicRead('published_programme_form', ['slug'=>$slug]); }
@@ -21,7 +24,12 @@ final class ApiController extends BaseController {
                 header('Retry-After: 60');
                 $this->jsonResponse(['error'=>'Too many requests'],429);
             }
-            if ($_GET !== [] || ($_SERVER['QUERY_STRING'] ?? '') !== '' || (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+            $query = $_SERVER['QUERY_STRING'] ?? '';
+            $search = in_array($name, ['search_clinic_knowledge','search_articles'], true);
+            if ($search && preg_match('/^query=([^&;]+)$/D', $query, $match) && !preg_match('/%(?![0-9a-f]{2})/i',$query)) {
+                $arguments = ['query'=>urldecode($match[1])];
+            }
+            if (($search ? !isset($arguments['query']) : ($_GET !== [] || $query !== '')) || (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
                 $this->jsonResponse(['error'=>'Invalid parameter or unexpected query'],400);
             }
             $result = PublicDiscoveryService::readRegistry()->invoke($name,$arguments);

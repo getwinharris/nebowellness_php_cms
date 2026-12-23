@@ -10,6 +10,9 @@ final class SecretService {
 
     /** A blank write-only field leaves its saved value in place. Only named fields may be cleared. */
     public static function integrationChanges(array $values): array {
+        if (array_key_exists('api_endpoint', $values)) {
+            $values['api_endpoint'] = self::validatedEndpoint($values['api_endpoint']);
+        }
         $removals = $values['remove_credentials'] ?? [];
         if (!is_array($removals)) throw new \InvalidArgumentException('Select the saved credentials to remove.');
         unset($values['remove_credentials'], $values['agent_api_key'], $values['support_bot_google_api_key'], $values['razorpay_key_secret']);
@@ -139,6 +142,19 @@ final class SecretService {
     public function saveSecret(string $key, string $value): void {
         $this->save([$key => $value]);
     }
+    private static function validatedEndpoint(mixed $value): string {
+        $url = is_string($value) ? trim($value) : null;
+        if ($url === '') return '';
+        $parts = $url === null ? false : parse_url($url);
+        if (!$parts || empty($parts['host']) || !filter_var($url,FILTER_VALIDATE_URL)
+            || array_intersect(['user','pass','query','fragment'],array_keys($parts))
+            || (strtolower($parts['scheme']??'') !== 'https' && !(($parts['scheme']??'') === 'http'
+                && in_array($parts['host'],['127.0.0.1','localhost','[::1]'],true)))) {
+            throw new \InvalidArgumentException('Enter an HTTPS model endpoint without credentials, query parameters or fragments.');
+        }
+        return rtrim($url,'/');
+    }
+
     public function getModelConfig(): array {
         $secrets = $this->all();
         $endpoint = $this->firstValue($secrets, ['api_endpoint'], ['BAPX_AI_ENDPOINT']);
@@ -152,17 +168,24 @@ final class SecretService {
                 $endpoint = 'https://api.openai.com/v1';
             }
         }
-        $provider = 'openai';
-        if (str_contains($endpoint, 'googleapis')) {
-            $provider = 'google';
-            // Google's generateContent lives under /models/. Saving the endpoint without
-            // that segment builds .../v1beta/<model>:generateContent, which 404s with
-            // "the model or endpoint does not exist". Accept either form.
-            $trimmed = rtrim($endpoint, '/');
-            if (!str_ends_with($trimmed, '/models')) $endpoint = $trimmed . '/models';
-            else $endpoint = $trimmed;
+        // https://ai.google.dev/gemini-api/docs/openai
+        // https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create
+        try { $endpoint = self::validatedEndpoint($endpoint); }
+        catch (\InvalidArgumentException) {
+            return ['provider'=>'unavailable','model'=>$model,'endpoint'=>'','apiKey'=>'','configured'=>false];
         }
-        elseif (str_contains($endpoint, 'anthropic')) $provider = 'anthropic';
+        $host = strtolower((string)parse_url($endpoint, PHP_URL_HOST));
+        $path = (string)parse_url($endpoint, PHP_URL_PATH);
+        $provider = 'openai';
+        if (str_ends_with($path, '/chat/completions')) {
+            $endpoint = substr($endpoint, 0, -strlen('/chat/completions'));
+        } elseif (($host === 'generativelanguage.googleapis.com' && !str_ends_with($path, '/openai'))
+            || ($host === '127.0.0.1' && in_array($path, ['/googleapis','/googleapis/models'], true))) {
+            $provider = 'google';
+            if (!str_ends_with($endpoint, '/models')) $endpoint .= '/models';
+        } elseif ($host === 'api.anthropic.com') {
+            $provider = 'anthropic';
+        }
         return compact('provider', 'model', 'endpoint', 'apiKey') + ['configured' => $apiKey !== ''];
     }
     private function decodeRecord(array $record): array {

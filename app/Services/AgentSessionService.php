@@ -15,6 +15,7 @@ final class AgentSessionService {
     public static function redact(string $text): string {
         // Best-effort credential minimisation; this is not a clinical data anonymizer.
         $text = preg_replace('/-----BEGIN [^-]*PRIVATE KEY-----[\s\S]*?-----END [^-]*PRIVATE KEY-----/i', '[redacted private key]', $text) ?? '';
+        $text = preg_replace('/nebo_mcp_[a-f0-9]{32}\.[a-f0-9]{64}/i', '[redacted]', $text) ?? '';
         $text = preg_replace('/\b(?:Bearer\s+[^\s,;]+|cfsk_[A-Za-z0-9_-]{8,}|sk-(?:proj-)?[A-Za-z0-9_-]{12,}|AIza[A-Za-z0-9_-]{25,})/i', '[redacted credential]', $text) ?? '';
         return preg_replace('/\b(password|passwd|api[_ -]?key|token|secret|otp|authorization)\s*[:=]\s*[^\s,;]+/i', '$1: [redacted]', $text) ?? '';
     }

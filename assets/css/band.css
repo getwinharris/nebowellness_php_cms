@@ -4833,6 +4833,10 @@ body.navigation-drawer-open :is(.mobile-cart-tray, .support-fab, .support-panel)
     aspect-ratio: 4/5; overflow: hidden; color: inherit; background: #e2dfd9;
 }
 .team-slide__media:disabled { opacity: 1; }
+.team-enhanced .team-slide__media[aria-pressed="false"] img { filter: grayscale(1); }
+@media (prefers-reduced-motion: no-preference) {
+    .team-enhanced .team-slide__media img { transition: filter .36s ease; }
+}
 .team-slide__media img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 28%; display: block; }
 .team-slide__media:focus-visible { outline: 3px solid var(--brand-focus); outline-offset: -4px; }
 .team-showcase .team-slide__media--initials {
@@ -5244,7 +5248,12 @@ html { scroll-padding-top: calc(var(--site-header-height) + 16px); }
 .agent-shell .ai-request-status .ai-request-status__note { padding-inline:0; }
 .agent-shell .agent-row--bot .agent-avatar { margin-top:6px; }
 .agent-bubble--user { background:var(--agent-ink); color:white; border-top-right-radius:4px; }
-.agent-bubble--error { background:#fff3f1; border:1px solid #eaafa7; color:#8b231e; border-top-left-radius:4px; }
+.agent-event { min-width:0; width:100%; font-size:.92rem; line-height:1.55; overflow-wrap:anywhere; color:var(--agent-ink); }
+.agent-event--error { max-width:42rem; padding-inline:14px; border-inline-start:3px solid #bd522e; }
+.agent-shell .agent-event .ai-request-status { background:transparent; border:0; margin-bottom:4px; }
+.agent-shell .agent-event--error .ai-request-status__label { color:#963a22; }
+.agent-event--error .agent-retry { margin-top:4px; }
+.agent-event :is(.crm-muted,.agent-trace-reference) { font-size:.78rem; color:var(--agent-muted); }
 .agent-therapy-link { display:flex; align-items:center; width:fit-content; min-height:44px; font-weight:600; color:var(--agent-ink); text-decoration:underline; }
 .agent-bubble :is(.crm-muted,.agent-trace-reference) { display:block; font-size:.78rem; color:var(--agent-muted); }
 
@@ -5300,12 +5309,18 @@ html { scroll-padding-top: calc(var(--site-header-height) + 16px); }
 .agent-suggestion span span { display:block; margin-top:2px; font-size:.8rem; color:var(--agent-muted); }
 .agent-suggestion:hover { border-color:#6aafa8; background:#f2fbfa; }
 .agent-shell #agent-privacy { text-align:center; color:var(--agent-muted); margin-block:12px 0; font-size:.78rem; line-height:1.45; }
-.agent-diagnostics { margin:10px auto 0; width:calc(100% - 32px); max-width:1040px; background:white; border:1px solid var(--agent-rule); border-radius:var(--radius-md); }
-.agent-diagnostics > summary { display:flex; gap:10px; align-items:center; padding:14px 20px; font-size:.9rem; font-weight:600; list-style:none; }
-.agent-diagnostics > summary::-webkit-details-marker { display:none; }
-.agent-diagnostics > summary svg:first-child { color:var(--agent-teal); }
-.agent-diagnostics > summary svg:last-child { margin-left:auto; }
-.agent-diagnostics[open] > summary svg:last-child { transform:rotate(180deg); }
+:is(.agent-diagnostics, .agent-guide) { margin:10px auto 0; width:calc(100% - 32px); max-width:1040px; background:white; border:1px solid var(--agent-rule); border-radius:var(--radius-md); }
+:is(.agent-diagnostics, .agent-guide) > summary { display:flex; gap:10px; align-items:center; padding:14px 20px; font-size:.9rem; font-weight:600; list-style:none; }
+:is(.agent-diagnostics, .agent-guide) > summary::-webkit-details-marker { display:none; }
+:is(.agent-diagnostics, .agent-guide) > summary svg:first-child { color:var(--agent-teal); }
+:is(.agent-diagnostics, .agent-guide) > summary svg:last-child { margin-left:auto; }
+:is(.agent-diagnostics, .agent-guide)[open] > summary svg:last-child { transform:rotate(180deg); }
+.agent-guide__content { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr)); gap:clamp(18px,4vw,44px); padding:clamp(16px,3vw,32px); border-top:1px solid var(--agent-rule); line-height:1.6; overflow-wrap:anywhere; }
+.agent-guide__content h3 { font-size:1.06rem; margin:0 0 .6rem; }
+.agent-guide__content p { margin:0 0 1em; }
+.agent-guide__content a { color:var(--agent-teal); text-decoration:underline; text-underline-offset:3px; }
+.agent-guide__content code { font-size:.9em; white-space:normal; }
+#agent-guide { scroll-margin-top:8rem; }
 .agent-workspace__rail { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,3fr); border-top:1px solid var(--agent-rule); }
 .agent-workspace .agent-workspace__panel { margin:0; min-width:0; border:0; box-shadow:none; overflow-wrap:anywhere; }
 .agent-workspace__panel h3 { font-size:1rem; margin:0 0 8px; scroll-margin-top:92px; }
@@ -5341,7 +5356,7 @@ html { scroll-padding-top: calc(var(--site-header-height) + 16px); }
     .agent-bubble { max-width:100%; padding:10px; }
     .agent-workflows { justify-content:start; }
     .agent-shell .agent-bubble--bot { padding:0; }
-    .agent-diagnostics > summary { padding-inline:12px; font-size:.85rem; }
+    :is(.agent-diagnostics, .agent-guide) > summary { padding-inline:12px; font-size:.85rem; }
 }
 .agent-workspace__metric { border-block-start:1px solid var(--color-border); padding-block:12px; }
 .agent-workspace__metric h4 { font-size:.85rem; margin:0 0 8px; }
@@ -5959,7 +5974,12 @@ html { scroll-padding-top: calc(var(--site-header-height) + 16px); }
     outline-offset: -3px;
 }
 .support-panel .support-turn { grid-template-columns: minmax(0, 1fr); }
-.support-panel .support-message--error { border-inline-start: 3px solid var(--color-error); }
+.support-panel .support-event { margin:0; padding-inline-start:10px; font-size:.875rem; color:var(--brand-deep-blue); border-inline-start:3px solid var(--brand-rule); }
+.support-panel .support-event--error { border-color:#bd522e; }
+.support-ticket-results { display:grid; gap:10px; min-width:0; padding:14px; color:var(--brand-deep-blue); background:var(--color-white); border:1px solid var(--brand-rule); border-radius:var(--radius-md); }
+.support-ticket-results > div { display:grid; min-width:0; gap:3px; padding-top:9px; border-top:1px solid var(--brand-rule); }
+.support-ticket-results code { font-size:.78rem; white-space:normal; overflow-wrap:anywhere; }
+.support-ticket-results p { margin:5px 0 0; white-space:pre-wrap; }
 .support-panel .support-archive-receipt {
     padding-inline-start: 9px;
     border-inline-start: 3px solid var(--color-success);
@@ -6156,8 +6176,8 @@ html { scroll-padding-top: calc(var(--site-header-height) + 16px); }
     display: block;
     margin-block: var(--space-xs);
 }
-.agent-shell .agent-bubble { scroll-margin-block-start:5rem; }
-.agent-shell .agent-bubble:focus,
+.agent-shell :is(.agent-bubble, .agent-event) { scroll-margin-block-start:5rem; }
+.agent-shell :is(.agent-bubble, .agent-event):focus,
 .agent-shell :is(.agent-messages, .agent-result-links a):focus-visible,
 :is(.agent-shell, #support-log) .agent-records summary:focus-visible {
     outline:2px solid var(--color-primary);

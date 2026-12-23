@@ -90,3 +90,22 @@ test('diagnostics reject a successful HTTP response that does not complete the c
  post=await route({probe_mode:['tools']});assert.equal(post.result.reason,'invalid_target');assert.equal(calls.length,beforeDenials);
 
 });
+
+test('endpoint configuration keeps compatible bases, strips full paths once and rejects embedded credentials',async()=>{
+ const {execFileSync}=require('node:child_process');
+ const run=endpoint=>JSON.parse(execFileSync('php',['-r',String.raw`
+    require 'app/bootstrap.php';
+    $config=(new App\Services\SecretService())->getModelConfig();
+    try { App\Services\SecretService::integrationChanges(['api_endpoint'=>getenv('BAPX_AI_ENDPOINT')]);$valid=true; }
+    catch(InvalidArgumentException) { $valid=false; }
+    echo json_encode([$config['provider'],$config['endpoint'],$valid]);`],
+    {cwd:path.join(__dirname,'..'),env:{...process.env,BAPX_TEST_MODE:'1',BAPX_AI_ENDPOINT:endpoint}}));
+ const google='https://generativelanguage.googleapis.com/v1beta';
+ assert.deepEqual(run(google),['google',google+'/models',true]);
+ for(const base of [google+'/openai','https://api.openai.com/v1','https://provider.test/googleapis/v1']){
+   for(const path of ['','/','/chat/completions','/chat/completions/']) assert.deepEqual(run(base+path),['openai',base,true]);
+ }
+ for(const bad of ['https://user:pass@provider.test/v1',google+'/openai/chat/completions?key=unsafe',google+'#anything','http://provider.test/v1']){
+   assert.deepEqual(run(bad),['unavailable','',false]);
+ }
+});

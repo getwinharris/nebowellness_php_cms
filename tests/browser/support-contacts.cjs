@@ -90,7 +90,8 @@ module.exports = async function supportContacts({browser, p, base, owner, width,
             const r = await fetch('/support/ask', {method:'POST',body:new URLSearchParams({message:'WhatsApp for fees'})});
             return r.json();
         });
-        assert.equal(result.response_mode,'application_action');
+        assert.equal(result.response_mode,'unavailable','Without a model key, offer real actions only');
+        assert.ok(result.error && !result.reply);
         assert.ok(result.actions.some(a=>a.type==='navigate' && a.path==='/contact'));
         const handoffs = result.actions.filter(a=>a.type==='whatsapp');
         assert.deepEqual(handoffs, enabled ? [{type:'whatsapp', label:'Continue on WhatsApp', topic:'fees'}] : []);

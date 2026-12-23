@@ -5,14 +5,15 @@ namespace App\Services;
 use stdClass;
 
 /**
- * Stateless Streamable HTTP for two pinned MCP revisions. Published read capabilities
+ * Stateless Streamable HTTP for two pinned MCP revisions. Grant-scoped read capabilities
  * only. NativeAbilityRegistry owns input/output schema and module validation.
  */
 final class McpReadService {
     public const VERSION='2026-07-28';
     public const LEGACY_VERSION='2025-11-25';
     private const SERVER_INFO=['name'=>'bapXcms','version'=>'1.0.0'];
-    private const INSTRUCTIONS='Authorized reads of published site and service content only. No owner or customer records, bookings, or mutations.';
+    private const INSTRUCTIONS='Read only the tools listed for the current grant. No customer records, bookings or mutations.';
+    private const OWNER_NAMES=['owner_dashboard_summary','appointment_summary','support_enquiries','campaign_pages','therapy_enquiry_summary'];
     public const MAX_BODY=32768;
     public const PUBLIC_NAMES=[
         'published_site_identity','published_consultation_fees','published_practitioners','published_programmes',
@@ -91,11 +92,15 @@ final class McpReadService {
                 return self::error(400,-32020,'Tool name header mismatch.',$id);
         }
         try {
-            $registry=new NativeAbilityRegistry($this->store,'support',(new SettingsService($this->store))->strictModules());
+            $owner=$grant['scope']===McpGrantService::OWNER_SCOPE;
+            $registry=new NativeAbilityRegistry($this->store,$owner?'admin':'support',(new SettingsService($this->store))->strictModules());
             $tools=[];
             foreach($registry->discover() as $definition){
-                if(in_array($definition['name'],self::PUBLIC_NAMES,true)&&$definition['category']==='published-clinic'&&
-                    ($definition['annotations']['readonly']??false)===true)$tools[$definition['name']]=$definition;
+                $published=$definition['category']==='published-clinic' && in_array($definition['name'],self::PUBLIC_NAMES,true);
+                $report=$owner && $definition['category']==='owner-operations' && in_array($definition['name'],self::OWNER_NAMES,true);
+                if (($published || $report) && ($definition['annotations']['readonly']??false)===true) {
+                    $tools[$definition['name']]=$definition;
+                }
             }
             ksort($tools,SORT_STRING);
             if($msg->method==='tools/list'){
@@ -117,7 +122,7 @@ final class McpReadService {
                 ['type'=>'text','text'=>'The tool could not complete the authorized read.']]],$legacy);
             return self::result($id,['isError'=>false,'structuredContent'=>(object)$result,
                 'content'=>[['type'=>'text','text'=>json_encode($result,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES)]]],$legacy);
-        }catch(\Throwable){return self::error(503,-32603,'Published capabilities unavailable.',$id);}
+        }catch(\Throwable){return self::error(503,-32603,'Authorized capabilities unavailable.',$id);}
     }
 
     private static function validClient(mixed $client):bool {

@@ -102,6 +102,10 @@ async function verify(browser, width, js, {profiles, html} = teams[0]) {
                 assert.equal(await portraits.nth(i).getAttribute('aria-pressed'), 'true');
                 assert.equal(await dots.nth(i).getAttribute('aria-pressed'), 'true');
                 await verifyBio(page.locator('#team-detail .team-slide__body:visible'), profiles[i]);
+                assert.ok(await portraits.evaluateAll(buttons => buttons.every(button => {
+                    const image = button.querySelector('img');
+                    return !image || getComputedStyle(image).filter === (button.ariaPressed === 'true' ? 'none' : 'grayscale(1)');
+                })), 'Only the selected portrait is in colour');
                 const img = portraits.nth(i).locator('img');
                 if (await img.count()) await img.evaluate(image => image.decode());
                 const bounds = await rail.boundingBox(), active = await portraits.nth(i).boundingBox();

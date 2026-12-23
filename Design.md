@@ -769,3 +769,9 @@ its divider settle into place as they enter the viewport. On long documents,
 articles and programmes a fine line beneath the header tracks page progress.
 These are optional native scroll effects. They must reverse with scroll, respect
 reduced motion and leave content, focus and navigation usable without animation.
+
+### Agent messages and Team selection
+
+Reserve the AI avatar and reply styling for completed model text. Give retry, private records, reports and workflow confirmations their own accessible status or result area. The operator guide stays inside Enterprise Agent. Visitors find chat help in the Help blog.
+
+The enhanced Team rail follows the saved practitioner display order. Only the selected portrait appears in colour. Match the pressed control, profile and pagination on keyboard, touch and pointer changes. Keep all portraits in colour in the static reading layout and skip the transition with reduced motion.

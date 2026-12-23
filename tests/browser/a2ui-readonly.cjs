@@ -43,7 +43,7 @@ const message={version:'1.0',createSurface:{
                     }
                     if(surface==='support' && sent===3) {
                         await delayedReply;
-                        return route.fulfill({json:{reply:'Long answer. '.repeat(200)}});
+                        return route.fulfill({json:{response_mode:'model_direct',reply:'Long answer. '.repeat(200)}});
                     }
                     const payload=surface==='support'?{reply:'Fixture text answer'}:{answer:'Fixture text answer'};
                     payload.response_mode='model_with_retrieval';
@@ -136,7 +136,9 @@ const message={version:'1.0',createSurface:{
                 await button.click();
                 const retry=page.getByRole('button',{name:'Retry request'});
                 await retry.waitFor();
-                const last=page.locator('.agent-row--bot').last();
+                const last=page.locator('#agent-messages .agent-row').last();
+                assert.equal(await last.locator('.agent-avatar, .agent-bubble').count(),0);
+                assert.ok(await last.locator('.agent-event--error[role=alert]').isVisible());
                 assert.equal(await last.locator('.agent-records, .agent-result-links, .crm-muted').count(),0);
                 assert.match(await page.locator('.agent-composer__status').innerText(),/failed/);
                 await input.fill('Keep this new draft');
@@ -153,6 +155,8 @@ const message={version:'1.0',createSurface:{
                 await input.fill('Manual draft');
                 await button.click();
                 await last.locator('.agent-draft__form').waitFor();
+                assert.equal(await last.locator('.agent-avatar, .agent-bubble').count(),0);
+                assert.ok(await last.locator('.agent-event--workflow').isVisible());
                 assert.match(await page.locator('.agent-composer__status').innerText(),/Manual form ready/);
                 for (const text of ['Malformed draft','Empty action']) {
                     await input.fill(text);

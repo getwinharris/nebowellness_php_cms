@@ -250,17 +250,29 @@
         return out;
     }
 
+    const isModelReply = mode => ['model_direct', 'model_with_retrieval'].includes(mode);
+
+    function identifyRow(row, content, who) {
+        row.className = 'agent-row agent-row--' + who;
+        if (who === 'user' || who === 'bot') {
+            const avatar = document.createElement('div');
+            avatar.className = 'agent-avatar agent-avatar--' + who;
+            avatar.setAttribute('aria-hidden', 'true');
+            avatar.textContent = who === 'user' ? 'You' : 'AI';
+            row.prepend(avatar);
+            content.className = 'agent-bubble agent-bubble--' + who;
+        } else {
+            content.className = 'agent-event agent-event--' + who;
+            if (who === 'error') content.setAttribute('role', 'alert');
+        }
+    }
+
     function addRow(who, html, before = null) {
         const row = document.createElement('div');
-        row.className = 'agent-row agent-row--' + who;
-        const avatar = document.createElement('div');
-        avatar.className = 'agent-avatar agent-avatar--' + (who === 'user' ? 'user' : 'bot');
-        avatar.setAttribute('aria-hidden', 'true');
-        avatar.textContent = who === 'user' ? 'You' : 'AI';
         const bubble = document.createElement('div');
-        bubble.className = 'agent-bubble agent-bubble--' + who;
         bubble.innerHTML = html;
-        row.appendChild(avatar); row.appendChild(bubble);
+        row.appendChild(bubble);
+        identifyRow(row, bubble, who);
         messages.insertBefore(row, before);
         messages.scrollTop = messages.scrollHeight;
         return bubble;
@@ -293,7 +305,7 @@
         if (data.response_mode === 'verified_form') {
             target.textContent = 'Verified enquiry form. ' + data.answer;
         } else {
-            target.innerHTML = renderMarkdown(data.answer || 'No response.');
+            target.innerHTML = renderMarkdown(data.answer);
             if (data.response_mode !== 'model_with_retrieval') return;
             if (!restored && data.a2ui) window.BapxA2ui?.append(target, data.a2ui);
         }
@@ -325,6 +337,8 @@
     function revealReply(bubble) {
         latestReply = bubble;
         bubble.tabIndex = -1;
+        resultJump.textContent = bubble.classList.contains('agent-event--error') ? 'Review request'
+            : bubble.classList.contains('agent-event') ? 'View result' : 'Read latest reply';
         resultJump.hidden = false;
         // Only reposition a hidden transcript for a newly arrived answer, not a normal round trip.
         if (directory && !directory.hidden) {
@@ -566,7 +580,7 @@
         status.classList.toggle('sr-only', typeof window.AgentRequestStatus?.start === 'function');
         status.textContent = 'Waiting for a response…';
 
-        const thinking = addRow('bot', '', retryRow);
+        const thinking = addRow('pending', '', retryRow);
         if (retryRow) retryRow.remove();
         // The composer already announces status if the optional timer asset fails to load.
         const progress = typeof window.AgentRequestStatus?.start === 'function'
@@ -594,11 +608,10 @@
             const completeDraft = draft?.kind === 'blog' && draft.action === '/admin/blog/save' &&
                 ['manual', 'generated', 'unavailable'].includes(draft.mode) && Array.isArray(draft.fields);
             const incomplete = !data || data.response_mode === 'unavailable' ||
-                (draft ? !completeDraft : typeof data.answer !== 'string' || !data.answer.trim());
+                (draft ? !completeDraft : !isModelReply(data.response_mode) || typeof data.answer !== 'string' || !data.answer.trim());
             if (!resp.ok || data?.error || incomplete) {
                 failed = true;
                 retry = resp.status >= 500 || (resp.ok && incomplete && !data?.error);
-                thinking.className = 'agent-bubble agent-bubble--error';
                 response.textContent = data?.error || (incomplete && resp.ok
                     ? 'No complete answer was available. Please try again.'
                     : 'The request failed. Please try again.');
@@ -623,12 +636,12 @@
         } catch (err) {
             failed = true;
             retry = true;
-            thinking.className = 'agent-bubble agent-bubble--error';
             response.textContent = abort.signal.aborted
                 ? 'The request timed out. You can retry it.'
                 : 'Could not reach the server. Check your connection and try again.';
         } finally {
             clearTimeout(timeout);
+            identifyRow(thinking.parentElement, thinking, failed ? 'error' : mode ? 'workflow' : 'bot');
             if (progress) progress.finish(failed, mode);
         }
         // The direct route belongs to the application. Never accept a fallback link from a response.
@@ -669,7 +682,8 @@
             showConversation(turns.length > 0);
             for (const entry of turns) {
                 addRow('user', escapeHtml(entry.question).replace(/\n/g, '<br>'));
-                const answer = addRow('bot', '');
+                if (typeof entry.response.answer !== 'string' || !entry.response.answer.trim() || entry.response.response_mode === 'unavailable') continue;
+                const answer = addRow(isModelReply(entry.response.response_mode) ? 'bot' : 'workflow', '');
                 renderAnswer(answer, entry.response, true);
                 appendTrace(answer, entry.trace_id);
                 latestReply = answer;

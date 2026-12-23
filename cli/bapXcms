@@ -35,7 +35,7 @@ set -euo pipefail
 #   bapXcms rea skill <native-id>    — read native reconstruction guidance
 #   bapXcms export:site <new-directory> — prepare an independent site without installation records or media
 #   bapXcms release:identity        — observe local deployed-source scope and Git revision
-#   bapXcms mcp:grants list|issue LABEL DAYS|revoke ID — delegate published read access
+#   bapXcms mcp:grants list|issue LABEL DAYS|issue-owner-reports LABEL DAYS|revoke ID — delegate scoped reads
 #   bapXcms release:verify <origin> — compare deployed source bytes and revision
 #   bapXcms serve                   — start dev server on 127.0.0.1:6020
 #   bapXcms smoke                   — run local smoke tests

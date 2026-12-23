@@ -68,6 +68,9 @@ $__clinicChannels = (new \App\Services\ClinicContactService())->channels();
 <?php if (in_array($view ?? '', ['public/home','public/about','public/contact','public/blog','public/blog-post','public/campaigns','public/campaign','public/cms-page','public/terms','public/privacy'], true)): ?>
 <script src="/assets/public-webmcp.js?v=<?= filemtime(app_path('assets/public-webmcp.js')) ?>" defer></script>
 <?php endif; ?>
+<?php if (($view ?? '') === 'public/support'): ?>
+<script src="/assets/session-webmcp.js?v=<?= filemtime(app_path('assets/session-webmcp.js')) ?>" defer></script>
+<?php endif; ?>
 <script src="/assets/header-contact.js?v=<?= filemtime(__DIR__ . '/../../assets/header-contact.js') ?>" defer></script>
 <script src="/assets/agent-status.js?v=<?= filemtime(__DIR__ . '/../../assets/agent-status.js') ?>" defer></script>
 <script src="/assets/agent-conversation.js?v=<?= filemtime(__DIR__ . '/../../assets/agent-conversation.js') ?>" defer></script>

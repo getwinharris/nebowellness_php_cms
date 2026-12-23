@@ -108,7 +108,7 @@ done
 
 | Group | Roles and journeys exercised |
 | --- | --- |
-| `smoke` | Click each admin sidebar link and Recent runs on phone and desktop. Compare the finder with the sidebar for each combination of Blog and Campaigns. Check no-script menus. The separate `owner-routes` run follows links through the PHP router and controllers with synthetic data, resolves cross-page fragments and activates cross-page shortcuts on desktop. Guest, customer and owner chat tools, keyboard controls and failure recovery. Media search, protected selection, confirmation, archive and restore. Simulated checkout, reconciliation and private receipt access. Team portraits, missing media, selection and no-script profiles for small and larger teams. |
+| `smoke` | Click each admin sidebar link and Recent runs on phone and desktop. Compare the finder with the sidebar for each combination of Blog and Campaigns. Check no-script menus. The separate `owner-routes` run follows links through the PHP router and controllers with synthetic data, resolves cross-page fragments and activates cross-page shortcuts on desktop. Guest, customer and owner chat tools, keyboard controls and failure recovery. The session WebMCP suite uses a registration shim in Chromium and checks every permitted read through the PHP router, including rejection after a role change. Media search, protected selection, confirmation, archive and restore. Simulated checkout, reconciliation and private receipt access. Team portraits, missing media, selection and no-script profiles for small and larger teams. |
 | `public` | Public pages, footer icons and keyboard navigation, legal documents, enquiries, Support directory, handoff and sources, and read-only result cards on both chat surfaces. |
 | `owner` | Owner tables, submit and Back behavior, section navigation and shared-form validation, owner report permissions and counts, appearance, profile, AI diagnostics and PageSpeed reports. |
 | `content` | Native page editing, form embeds, image selection, programme details and article suggestions and revisions. |
@@ -418,3 +418,5 @@ Git integration tracks `main`; changes merged to `main` are pulled to the live s
 https://nebowellness.com/. After merge, verify the deployed revision and live route health—merge
 status alone is not deployment proof. See `docs/README.md`, `docs/deployment-hostinger.md`,
 `AGENTS.md`, and `docs/systematic-map.mmd` for the verified navigation and operating contracts.
+
+For native browser execution, run `BAPX_NATIVE_WEBMCP=1 node tests/browser/session-webmcp.cjs` with a compatible Chrome build. This enables experimental browser features in an isolated profile and exercises real registration, discovery and invocation against the synthetic router. The ordinary smoke run uses a registration shim.

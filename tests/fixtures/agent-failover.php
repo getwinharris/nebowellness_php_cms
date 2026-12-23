@@ -15,12 +15,18 @@ namespace App\Services {
                     'form_require_otp'=>true,'payment_enabled'=>true,'payment_fee_paise'=>2150,
                     'form_fields'=>[['key'=>'goal','type'=>'text','label'=>'Go to /campaigns/unpublished','required'=>true,'options'=>[]]],
                     'program_area_label'=>'Consultations','program_duration'=>'8 weeks','summary'=>'Group sessions']],
+                'support_tickets'=>[
+                    ['id'=>'feedface12345678','customer_email'=>'customer@example.test','status'=>'answered','reply'=>'private response','message'=>'private customer','internal_notes'=>['internal note']],
+                    ['id'=>'aabbccddeeff0011','customer_email'=>'other@example.test','status'=>'open','message'=>'foreign customer'],
+                ],
                 'secrets' => [],
                 default => throw new \LogicException('Unexpected read'),
             };
         }
 
         public function find(string $table, string $id): ?array {
+            if ($table==='settings') return $this->read('settings')[0];
+            if ($table==='support_tickets') return array_column($this->read('support_tickets'),null,'id')[$id]??null;
             if ($table !== 'ai_model_state') throw new \LogicException('Unexpected lookup');
             return self::$states[$id] ?? null;
         }
@@ -61,6 +67,10 @@ namespace {
     DatabaseService::$states[$id] = $state;
     $_SESSION['csrf_token'] = 'fixture-token';
     if ($scope === 'admin') $_SESSION['user'] = ['role'=>'admin','email'=>'fixture@example.test'];
+    $role=getenv('BAPX_FIXTURE_CUSTOMER');
+    if ($scope === 'support' && in_array($role,['customer','consultant','admin'],true)) {
+        $_SESSION['user']=['role'=>$role,'email'=>'customer@example.test'];
+    }
     $_POST = ['_csrf'=>'fixture-token', 'message'=>$question];
     $history = getenv('BAPX_AGENT_JOURNAL_TEST_DIR') ? new App\Services\AgentConversation($scope) : null;
     if ($history) $_POST += ['conversation'=>$history->id(), 'turn_id'=>bin2hex(random_bytes(16)), 'archive_session'=>'1'];

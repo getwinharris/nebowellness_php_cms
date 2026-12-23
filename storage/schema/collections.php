@@ -273,7 +273,7 @@
         'mcp_grants' => [
             'primary_key'=>'id', 'admin_managed'=>false, 'agent_context'=>[],
             'fields'=>[
-                'id'=>['type'=>'string'], 'label'=>['type'=>'string'], 'scope'=>['type'=>'enum','values'=>['published-clinic:read']],
+                'id'=>['type'=>'string'], 'label'=>['type'=>'string'], 'scope'=>['type'=>'enum','values'=>['published-clinic:read','owner-reports:read']],
                 'token_digest'=>['type'=>'string'], 'status'=>['type'=>'enum','values'=>['active','revoked']],
                 'created_at'=>['type'=>'datetime'], 'expires_at'=>['type'=>'datetime'], 'updated_at'=>['type'=>'datetime'],
             ],

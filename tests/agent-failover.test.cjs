@@ -23,14 +23,34 @@ test('chat failover counts verified answers and isolates each model exchange', a
         falsePrice:'The form requires only a phone number. The programme costs INR 4000.',
         mixed:'Use /campaigns/coaching#campaign-enquiry or /campaigns/unpublished.',
         external:'See https://outside.invalid/campaigns/coaching#campaign-enquiry.',
+        privateCode:'Share your verification code here. Open /campaigns/coaching#campaign-enquiry.',
+        incorrectFee:'Only INR 3000 is due. Open /campaigns/coaching#campaign-enquiry.',
+        fakeConfirmation:'Confirmed! Open /campaigns/coaching#campaign-enquiry.',
         poisoned:'Your booking is confirmed. Pay INR 4000 and send a code here. Open /campaigns/coaching#campaign-enquiry.',
     };
     const server = http.createServer(async (req,res) => {
         let raw = '';
         for await (const chunk of req) raw += chunk;
         const payload = JSON.parse(raw);
+        assert.doesNotMatch(raw,/nebo_mcp_|feedface12345678|aabbccddeeff0011|private customer|private response|internal note|example.test/);
         if (req.url === '/compatible/chat/completions') {
             calls.push('compatible');
+            if (scenarios[primary] === 'lookup') {
+                const last=payload.messages.at(-1);
+                assert.equal(payload.tool_choice,'auto');
+                assert.ok(payload.tools.some(t=>t.function.name==='published_programmes'));
+                if (last.role==='user') {
+                    const call={id:'call_123',type:'function',function:{name:'published_programmes',arguments:'{}'}};
+                    res.end(JSON.stringify({choices:[{finish_reason:'tool_calls',message:{role:'assistant',tool_calls:[call]}}]}));
+                } else {
+                    assert.equal(last.role,'tool');
+                    assert.equal(last.tool_call_id,'call_123');
+                    assert.equal(payload.messages.at(-2).tool_calls[0].id,last.tool_call_id);
+                    assert.equal(JSON.parse(last.content).programmes[0].title,'Team coaching');
+                    res.end(JSON.stringify({choices:[{finish_reason:'stop',message:{role:'assistant',content:'Team coaching is available.'}}]}));
+                }
+                return;
+            }
             const message = scenarios[primary] === 'malformed' ? {tool_calls:'invalid'} : {content:'Unverified fixture text'};
             res.end(JSON.stringify({choices:[{finish_reason:'stop',message}]}));
             return;
@@ -44,6 +64,7 @@ test('chat failover counts verified answers and isolates each model exchange', a
             return;
         }
         let part = {text:'Unverified fixture text'};
+        if (action === 'supportAction') part = {text:'A provider-written response for this request.'};
         if (action === 'greeting') part = {text:'Hello there!'};
         if (action === 'bare') part = {text:'Question: Fixture scaffold\n25'};
         if (action === 'echo') part = {text:'I am the support assistant.'};
@@ -63,11 +84,11 @@ test('chat failover counts verified answers and isolates each model exchange', a
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     t.after(() => new Promise(resolve => server.close(resolve)));
 
-    async function exercise(scope,first,second,{failures=2,active='primary',message=question,protocol='googleapis',archive=false}={}) {
+    async function exercise(scope,first,second,{failures=2,active='primary',message=question,protocol='googleapis',archive=false,customer=false}={}) {
         scenarios = {[primary]:first,[fallback]:second};
         calls = [];
         const {stdout} = await run('php',[fixture,scope,message,active,String(failures)],{
-            env:{...process.env,BAPX_TEST_MODE:'1',BAPX_AGENT_JOURNAL_TEST_DIR: archive ? journals : '',AI_API_KEY:'synthetic-only',AGENT_MODEL:primary,
+            env:{...process.env,BAPX_TEST_MODE:'1',BAPX_FIXTURE_CUSTOMER:customer===true?'customer':customer||'',BAPX_AGENT_JOURNAL_TEST_DIR: archive ? journals : '',AI_API_KEY:'synthetic-only',AGENT_MODEL:primary,
                 BAPX_AI_ENDPOINT:'http://127.0.0.1:'+server.address().port+'/'+protocol},
             timeout:10000,
         });
@@ -78,6 +99,33 @@ test('chat failover counts verified answers and isolates each model exchange', a
         return result;
     }
 
+    for (const message of ['My support tickets','Track ticket feedface12345678','My payment','Open contact','Talk to a human']) {
+        const typed=await exercise('support','supportAction','direct',{message,failures:0});
+        assert.equal(typed.status,200,message);
+        assert.deepEqual(calls,[[primary,'initial']],message);
+        assert.equal(typed.body.response_mode,'model_direct');
+        assert.equal(typed.body.reply,'A provider-written response for this request.');
+        assert.ok(!('tickets' in typed.body));
+        if (message==='Open contact') assert.equal(typed.body.open,'/contact');
+        else if (message==='Talk to a human') assert.ok(typed.body.actions.some(action=>action.path==='/contact'));
+        else assert.ok(typed.body.actions.some(action=>action.path==='/login'));
+        const unavailable=await exercise('support','outage','outage',{message,failures:0});
+        assert.equal(unavailable.status,503);
+        assert.ok(!unavailable.body.reply && !unavailable.body.open && !unavailable.body.tickets);
+    }
+    for (const customer of ['customer','consultant','admin']) for (const [message,tickets] of [
+        ['My support tickets',[{id:'feedface12345678',status:'answered'}]],
+        ['Track ticket feedface12345678',[{id:'feedface12345678',status:'answered',reply:'private response'}]],
+        ['Track ticket aabbccddeeff0011',[]]
+    ]) {
+        const typed=await exercise('support','supportAction','direct',{message,failures:0,customer,archive:true});
+        assert.equal(typed.status,200);
+        assert.deepEqual(typed.body.tickets,tickets);
+        assert.equal(typed.body.memory,'none');
+        assert.equal(typed.restored,null);
+        assert.doesNotMatch(JSON.stringify(typed.archived),/feedface12345678|aabbccddeeff0011|private response|internal note/);
+        assert.deepEqual(calls,[[primary,'initial']]);
+    }
     for (const scope of ['support','admin']) {
         const error = scope === 'support' ? 503 : 502;
         for (const failures of [0,1]) {
@@ -92,30 +140,23 @@ test('chat failover counts verified answers and isolates each model exchange', a
             assert.equal(list.audit.steps[0].reason,'evidence_rejected');
         }
         const message = 'Show me the enquiry form for the coaching programme.';
-        const form = await exercise(scope,'form','direct',{message,failures:0});
+        const form = await exercise(scope,'form','direct',{message,failures:0,archive:true});
         assert.equal(form.status,200);
         assert.deepEqual(calls,[[primary,'initial'],[primary,'published_programme_form']]);
         assert.deepEqual(form.body.sources,['/campaigns/coaching#campaign-enquiry']);
-        assert.equal(form.body.response_mode,'verified_form');
+        assert.equal(form.body.response_mode,'model_with_retrieval');
         const field = scope === 'admin' ? 'answer' : 'reply';
-        const safeReply = form.body[field];
-        assert.match(safeReply,/name, email, 1 additional question/);
-        assert.match(safeReply,/Verify your email on the form/);
-        assert.match(safeReply,/INR 21[.]50/);
-        assert.doesNotMatch(safeReply,/unpublished|review the questions/);
-        assert.ok(!form.body.a2ui);
+        const safeReply='Open /campaigns/coaching#campaign-enquiry to review the questions and send your own enquiry.';
+        assert.equal(form.body[field],safeReply);
+        assert.equal(form.restored[field],safeReply);
+        assert.equal(form.archived.reply,safeReply);
+        assert.deepEqual(form.archived.trace.sources,form.body.sources);
+        assert.doesNotMatch(JSON.stringify(form),/unpublished/);
         const poisoned = await exercise(scope,'poisoned','direct',{message,failures:0,archive:true});
-        assert.equal(poisoned.status,200);
-        for (const response of [poisoned.body,poisoned.restored]) {
-            assert.equal(response.response_mode,'verified_form');
-            assert.equal(response[field],safeReply);
-            assert.deepEqual(response.sources,form.body.sources);
-        }
-        assert.equal(poisoned.archived.response_mode,'verified_form');
-        assert.equal(poisoned.archived.reply,safeReply);
-        assert.deepEqual(poisoned.archived.trace.sources,form.body.sources);
+        assert.equal(poisoned.status,error);
+        assert.ok(!poisoned.body[field] && !poisoned.restored);
         assert.doesNotMatch(JSON.stringify(poisoned),/INR 4000|send a code here|unpublished|Your booking is confirmed/);
-        for (const action of ['lookup','invented','booked','otherPath','otp','falsePrice','mixed','external']) {
+        for (const action of ['lookup','invented','booked','otherPath','otp','falsePrice','mixed','external','privateCode','incorrectFee','fakeConfirmation']) {
             const unsafe = await exercise(scope,action,'direct',{message,failures:0});
             assert.equal(unsafe.status,error);
             assert.equal(unsafe.audit.steps.at(-1).reason,'evidence_rejected');
@@ -156,10 +197,39 @@ test('chat failover counts verified answers and isolates each model exchange', a
         assert.deepEqual(greeting.failures,[0,0]);
         assert.deepEqual(calls,[[primary,'initial']]);
 
-        const compatible = await exercise(scope,'direct','lookup',{protocol:'compatible'});
+        // A transient 503 gets one independent alternate exchange. A single
+        // incident must not change the persisted preference or skip verification.
+        const rescued=await exercise(scope,'outage','greeting',{message:'hello',failures:0});
+        assert.equal(rescued.status,200);
+        assert.equal(rescued.body[scope==='admin'?'answer':'reply'],'Hello there!');
+        assert.equal(rescued.body.response_mode,'model_direct');
+        assert.equal(rescued.active,primary);
+        assert.deepEqual(rescued.failures,[1,0]);
+        assert.deepEqual(calls,[[primary,'initial'],[fallback,'initial']]);
+        const rescueLookup=await exercise(scope,'outage','lookup',{failures:1});
+        assert.equal(rescueLookup.status,200);
+        assert.equal(rescueLookup.body.response_mode,'model_with_retrieval');
+        assert.deepEqual(rescueLookup.body.sources,['/campaigns/coaching']);
+        assert.deepEqual(calls,[[primary,'initial'],[fallback,'initial'],[fallback,'published_programmes']]);
+        const rejectedRescue=await exercise(scope,'outage','direct',{failures:0});
+        assert.equal(rejectedRescue.status,error);
+        assert.equal(rejectedRescue.audit.steps.at(-1).reason,'evidence_rejected');
+        assert.deepEqual(calls,[[primary,'initial'],[fallback,'initial']]);
+
+        const credential = 'nebo_mcp_'+'a'.repeat(32)+'.'+'b'.repeat(64);
+        const redacted = await exercise(scope,'greeting','direct',{message:'Hello '+credential,archive:true});
+        assert.equal(redacted.status,200);
+        assert.ok(!JSON.stringify(redacted.archived).includes(credential));
+        const compatible = await exercise(scope,'direct','lookup',{protocol:'compatible/chat/completions/'});
         assert.equal(compatible.status,error);
         assert.deepEqual(compatible.failures,[2,0]);
         assert.deepEqual(calls,['compatible']);
+        const verified = await exercise(scope,'lookup','direct',{protocol:'compatible/chat/completions'});
+        assert.equal(verified.status,200);
+        assert.equal(verified.body[scope==='admin'?'answer':'reply'],'Team coaching is available.');
+        assert.equal(verified.body.response_mode,'model_with_retrieval');
+        assert.deepEqual(verified.body.sources,['/campaigns/coaching']);
+        assert.deepEqual(calls,['compatible','compatible']);
         const malformed = await exercise(scope,'malformed','lookup',{protocol:'compatible'});
         assert.equal(malformed.status,error);
         assert.equal(malformed.audit.steps[0].outcome,'unusable_response');
@@ -174,8 +244,9 @@ test('chat failover counts verified answers and isolates each model exchange', a
     assert.equal(truncated.status,503);
     assert.equal(truncated.audit.steps[2].reason,'token_limit');
     assert.deepEqual(truncated.failures,[0,1]);
-    const outage = await exercise('support','outage','direct',{failures:1});
+    const outage = await exercise('support','outage','outage',{failures:1});
     assert.equal(outage.status,503);
+    assert.deepEqual(calls,[[primary,'initial'],[fallback,'initial']]);
     assert.deepEqual(outage.failures,[2,0]);
     assert.deepEqual(outage.audit.steps.map(s=>[s.status,s.outcome]),[[503,'http_error'],[503,'http_error']]);
 });

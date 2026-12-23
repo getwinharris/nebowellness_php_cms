@@ -4,18 +4,8 @@ namespace App\Services;
 /**
  * The one place the product talks to a model provider.
  *
- * There used to be two. AdminController resolved the endpoint and model through
- * SecretService::getModelConfig(), so it used whatever was saved in Admin →
- * Integrations. SupportBotService built its own URL, hardcoding
- * generativelanguage.googleapis.com and defaulting to gemma-4-31b-it, so it ignored
- * that configuration entirely: changing the model in the admin fixed the admin agent
- * and left the customer-facing widget calling a model that answered 404. Every reply
- * on the public site fell back to a canned menu, and nothing in the UI said why.
- *
- * Callers get raw model text and decide how to clean and present it, because the two
- * agents want different fallbacks. Failures come back as a readable sentence rather
- * than an exception — a support widget must not 500 because a key expired — and
- * isError() lets a caller tell a failure from an answer.
+ * Both surfaces accept provider text only after verification. Transport errors
+ * are returned to the controller as status information, outside assistant turns.
  */
 final class AiClient
 {
@@ -193,7 +183,7 @@ final class AiClient
         $this->lastModel = $model;
         $startedAt = microtime(true);
         $attempt = fn(string $target, int $timeout): string => $verify($this->completeGoogleWithTools(
-            $config, $target, $prompt, $tools, $maxTokens, $temperature, $maxRounds, $timeout, $requireTool
+            $config, $target, $prompt, $tools, $maxTokens, $temperature, $maxRounds, $timeout, $requireTool, false, $configuredModel === AiModelRouter::PRIMARY
         ));
         return $this->routeGoogleResult($configuredModel, $model, $attempt($model, 20), $attempt, $startedAt);
     }
@@ -208,7 +198,8 @@ final class AiClient
         int $maxRounds,
         int $timeout = 20,
         bool $requireTool = true,
-        bool $requireComplete = false
+        bool $requireComplete = false,
+        bool $alternateAvailable = false
     ): string {
         $endpoint = rtrim((string)($config['endpoint'] ?? ''), '/');
         $url = $endpoint . '/' . rawurlencode($model) . ':generateContent';
@@ -236,7 +227,7 @@ final class AiClient
             ],JSON_UNESCAPED_SLASHES|JSON_INVALID_UTF8_SUBSTITUTE|JSON_THROW_ON_ERROR);
             if (strlen($payload)>220000) return 'AI request failed: context budget exceeded.';
             $status=0;
-            $body=$this->post($url,$payload,$headers,$status,$remaining,'google',$model,true);
+            $body=$this->post($url,$payload,$headers,$status,$remaining,'google',$model,true,$alternateAvailable);
             if ($status!==200||$body===false) return self::describeFailure($status,$body,$this->transportError);
             // Preserve the provider's content object exactly, including opaque
             // thought signatures and empty argument objects. Associative decoding
@@ -310,7 +301,7 @@ final class AiClient
             $remaining=(int)ceil($deadline-microtime(true));
             if ($remaining<=0) return 'AI request failed: tool deadline exhausted.';
             $payload=json_encode(['model'=>$model,'messages'=>$messages,'tools'=>$tools->completionDeclarations(),
-                'tool_choice'=>$round===0&&$requireTool?'required':'auto','parallel_tool_calls'=>false]+[str_contains((string)$config['endpoint'],'api.openai.com')?'max_completion_tokens':'max_tokens'=>$maxTokens],
+                'tool_choice'=>$round===0&&$requireTool?'required':'auto','parallel_tool_calls'=>false]+[strtolower((string)parse_url($url,PHP_URL_HOST))==='api.openai.com'?'max_completion_tokens':'max_tokens'=>$maxTokens],
                 JSON_INVALID_UTF8_SUBSTITUTE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);
             if (strlen($payload)>220000) return 'AI request failed: context budget exceeded.';
             $status=0;
@@ -416,7 +407,7 @@ final class AiClient
         $payload = (string)json_encode([
             'model' => $model,
             'messages' => [['role' => 'user', 'content' => $prompt]],
-            (str_contains($endpoint,'api.openai.com')?'max_completion_tokens':'max_tokens') => $maxTokens,
+            (strtolower((string)parse_url($url,PHP_URL_HOST))==='api.openai.com'?'max_completion_tokens':'max_tokens') => $maxTokens,
         ], JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         $headers = ['Content-Type: application/json'];
         if ($provider === 'anthropic') {
@@ -487,7 +478,12 @@ final class AiClient
 
         if (trim($answer) === '') $answer = 'AI request failed: the provider returned an empty response.';
         $nextModel = $this->router->recordFailure($usedModel);
-        if ($nextModel === $usedModel) return $answer;
+        // Capacity errors get one immediate attempt on the other configured
+        // Gemma route. The persistent preference still changes only at its threshold.
+        if ($nextModel === $usedModel) {
+            if (!str_starts_with($answer, 'AI request failed (HTTP 503).') || microtime(true)-$startedAt >= 27) return $answer;
+            $nextModel = $usedModel === AiModelRouter::PRIMARY ? AiModelRouter::FALLBACK : AiModelRouter::PRIMARY;
+        }
 
         $remaining = max(1, 29 - (int)ceil(microtime(true) - $startedAt));
         $this->lastModel = $nextModel;
@@ -560,7 +556,7 @@ final class AiClient
     }
 
     /** @return string|false */
-    private function post(string $url, string $payload, array $headers, ?int &$status, int $timeout, string $provider, string $model, bool $withTools = false)
+    private function post(string $url, string $payload, array $headers, ?int &$status, int $timeout, string $provider, string $model, bool $withTools = false, bool $alternateAvailable = false)
     {
         // Hosted Gemma can briefly return 503 before accepting a generation.
         // Retry the identical REST request once, without replaying any PHP tool.
@@ -587,7 +583,7 @@ final class AiClient
             // Do not retry configuration errors, quota exhaustion, ambiguous
             // transport timeouts or unsupported providers. The router still
             // counts a failed logical turn only after this bounded retry.
-            if ($attempt !== 0 || $provider !== 'google' || $status !== 503 || $this->transportError !== 0) return $body;
+            if ($alternateAvailable || $attempt !== 0 || $provider !== 'google' || $status !== 503 || $this->transportError !== 0) return $body;
             $delayMs = 1000 + random_int(0, 250);
             if ($deadline - hrtime(true) <= ($delayMs + 1000) * 1000000) return $body;
             usleep($delayMs * 1000);

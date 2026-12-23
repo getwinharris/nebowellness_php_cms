@@ -129,13 +129,17 @@ final class AgentToolRegistry implements ModelToolSet
         $required=$this->requiredEvidence($question);
         foreach ($required as $group) if (!$trace->usedNativeTool($group)) return false;
         if ($trace->usedNativeTool(['published_programme_form'])) {
-            // The application renders a single form. It cannot answer a separate
-            // evidence requirement or combine links from different lookups.
+            // The form invitation must point to the one observed form. A
+            // correct URL does not authorize any other claim or transaction.
             foreach ($required as $group) if ($group!==['published_programme_form']) return false;
             $url=$this->modelResults['published_programme_form']['url']??'';
             if (!in_array($url,$trace->sources(),true)) return false;
             if (preg_match_all('~[^\s(\[<>]*/[^\s)\]<>]*~u',$answer,$links)!==1
                 || rtrim(ltrim($links[0][0],'*`'),'.,!?*`')!==$url) return false;
+            $intro=str_replace($url,'',$answer);
+            // Only display a short, read-only invitation. Reject rather than
+            // rewrite claims, private data requests and transaction instructions.
+            if (mb_strlen($intro)>240 || preg_match('~[\p{N}\p{Sc}@<>]|\b(?:book\w*|reserv\w*|appoint\w*|schedul\w*|confirm\w*|approv\w*|paid|pay\w*|charg\w*|pric\w*|cost\w*|free|fees?|INR|USD|receiv\w*|submitted|sent|complet(?:ed|ion)|success\w*|register\w*|requir\w*|fields?|names?|phone|address|email|personal|details?|passwords?|OTP|codes?|verif\w*|pin|chat|here in|message me|share|upload)\b~iu',$intro)) return false;
         } elseif (str_contains($answer,'#campaign-enquiry')) return false;
         if ($trace->hasNativeToolAnswer()) return self::matchesIdentityFacts($question,$answer,$this->modelResults['published_site_identity']??[]);
         // A direct answer is not evidence of current records. In addition to the
@@ -150,7 +154,7 @@ final class AgentToolRegistry implements ModelToolSet
     public function replyMetadata(AgentRunTrace $trace): array {
         if (!$trace->hasNativeToolAnswer()) return ['response_mode'=>'model_direct','sources'=>[]];
         if ($trace->usedNativeTool(['published_programme_form'])) {
-            return ['response_mode'=>'verified_form','sources'=>[$this->modelResults['published_programme_form']['url']]];
+            return ['response_mode'=>'model_with_retrieval','sources'=>[$this->modelResults['published_programme_form']['url']]];
         }
         return ['response_mode'=>'model_with_retrieval','sources'=>$trace->sources()];
     }
