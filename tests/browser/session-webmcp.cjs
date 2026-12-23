@@ -82,11 +82,9 @@ async function verify(browser,role,width) {
         assert.equal(results.published_programmes.programmes.length,1);
         assert.equal(results.published_programme_form.url,'/campaigns/coaching#campaign-enquiry');
         assert.equal(results.published_practitioners.practitioners[0].name,'Alex Example');
-        assert.equal(await page.locator('#agent-guide').count(),owner?1:0);
+        assert.equal(await page.locator('#agent-guide').count(),0);
+        assert.equal(await page.locator('#menu-agents a[href="/admin/agent-activity#agent-guide"]').count(),owner?1:0);
         if (owner) {
-            await page.locator('#agent-guide').click();
-            assert.ok(await page.locator('.agent-guide__content').isVisible());
-            assert.match(await page.locator('.agent-guide__content').innerText(),/issue-owner-reports/);
             assert.equal(results.appointment_summary.by_status.completed,1);
             assert.equal(results.support_enquiries.total,1);
             assert.equal(results.campaign_pages.found,2);

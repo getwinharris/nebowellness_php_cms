@@ -51,7 +51,7 @@ final class SecretService {
     public function razorpayReadyForCurrentHost(array $secrets): bool {
         return !empty($secrets['razorpay_key_id']) && !empty($secrets['razorpay_key_secret']);
     }
-    public function all(): array {
+    public function all(bool $requireStorage = false): array {
         $env = $this->envSecrets();
         try {
             $db = $this->store ?? new DatabaseService();
@@ -70,7 +70,8 @@ final class SecretService {
                 $stored['cashfree_unavailable'] = true;
             }
             return $this->normalize(array_replace(array_filter($env, fn($value) => $value !== ''), $stored));
-        } catch (\Throwable) {
+        } catch (\Throwable $failure) {
+            if ($requireStorage) throw $failure;
             return $this->normalize(['cashfree_unavailable'=>true] + array_filter($env, fn($value) => $value !== ''));
         }
     }

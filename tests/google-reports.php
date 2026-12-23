@@ -109,3 +109,55 @@ $tests['integration credentials are write-only and explicit disconnect preserves
     $process = proc_open([PHP_BINARY, app_path('tests/fixtures/integration-secrets.php')], [], $pipes);
     assertTrue(is_resource($process) && proc_close($process) === 0, 'Encrypted secret-store merge preserves omitted fields and clears legacy fallback aliases');
 };
+
+$tests['Dashboard GA4 views are scoped to web traffic and independent of Search Console'] = function (): void {
+    $client = new GoogleSiteKitClient();
+    $key = openssl_pkey_new(['private_key_bits'=>2048,'private_key_type'=>OPENSSL_KEYTYPE_RSA]);
+    openssl_pkey_export($key,$pem);
+    $settings = GoogleSiteKitClient::settings(['google_reporting_property'=>'12345','google_search_property'=>'sc-domain:example.org',
+        'google_reporting_key'=>json_encode(['type'=>'service_account','client_email'=>'reader@example.test','private_key'=>$pem])]);
+    $now = strtotime('2026-11-12 12:00 UTC');
+    $calls = $cache = [];
+    $mode = 'success';
+    $post = static function ($url,$body,$token) use (&$calls, &$mode): array {
+        $calls[] = $url;
+        if ($token === '') {
+            $claims = json_decode(base64_decode(strtr(explode('.',$body['assertion'])[1],'-_','+/')),true);
+            assertSame('https://www.googleapis.com/auth/analytics.readonly',$claims['scope'],'Only GA4 access');
+            return ['access_token'=>'temporary'];
+        }
+        assertSame('https://analyticsdata.googleapis.com/v1beta/properties/12345:runReport',$url,'Only selected GA4 property');
+        assertSame([['name'=>'screenPageViews']],$body['metrics'],'Views are distinct from sessions');
+        assertSame('web',$body['dimensionFilter']['filter']['stringFilter']['value'],'Exclude app screens');
+        assertSame('platform',$body['dimensionFilter']['filter']['fieldName'],'Filter by platform');
+        return match ($mode) {
+            'empty'=>['rowCount'=>0], 'broken'=>['rows'=>[['metricValues'=>[['value'=>'-7']]]]],
+            'access'=>throw new RuntimeException('denied',403), 'failure'=>throw new RuntimeException('offline',503),
+            default=>['rows'=>[['metricValues'=>[['value'=>'83']]]]],
+        };
+    };
+    $read = static function ($offset = 0, $days = 7, $cacheOnly = false) use ($client,&$settings,&$cache,$post,$now): array {
+        return $client->reports($settings,$days,$cache,$post,$now+$offset,true,$cacheOnly)['views'];
+    };
+    assertSame('deferred',$read(0,7,true)['state'],'Initial render does not block on Google');
+    assertSame([],$calls,'No provider calls on page render');
+    $report = $read();
+    assertSame(83,$report['data']['totals']['Views'],'Read the web view total');
+    assertSame(['startDate'=>'2026-11-06','endDate'=>'2026-11-12'],$report['dates'],'Include today');
+    assertSame('connected',$read(60,7,true)['state'],'Cache available in server-rendered dashboard');
+    assertSame(2,count($calls),'One token and one report');
+    assertSame('2026-10-14',$read(0,30)['dates']['startDate'],'Independent month window');
+    $mode = 'failure';
+    assertSame('stale',$read(2000)['state'],'Same reporting dates can show a marked stale total');
+    assertSame('unavailable',$read(86400)['state'],'Never mislabel an earlier window');
+    $mode = 'access';
+    assertSame('access',$read(3000)['state'],'Access denial is explicit');
+    assertSame('deferred',$read(3000,30,true)['state'],'Access denial drops other ranges');
+    $mode = 'broken';
+    assertSame('unavailable',$read()['state'],'Reject invalid counts');
+    $mode = 'empty';
+    assertSame('empty',$read()['state'],'No GA4 rows is distinct from an outage');
+    unset($settings['google_reporting_key']);
+    assertSame('setup',$read()['state'],'Disconnect invalidates any successful result');
+    assertTrue(!str_contains(json_encode($cache),'temporary'),'Access tokens never enter the report cache');
+};

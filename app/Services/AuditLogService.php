@@ -34,7 +34,7 @@ final class AuditLogService {
     }
 
     /** Operational metadata only: never retain prompts, replies, identities or secrets. */
-    public function agentRun(string $surface, string $outcome, float $startedAt, ?AgentRunTrace $trace = null): void {
+    public function agentRun(string $surface, string $outcome, float $startedAt, ?AgentRunTrace $trace = null, ?string $command = null): void {
         if (!in_array($surface, ['support', 'admin'], true)) return;
         if (!in_array($outcome, self::OUTCOMES, true)) return;
         $trace?->recordOutcome($outcome);
@@ -42,7 +42,23 @@ final class AuditLogService {
             'surface' => $surface,
             'outcome' => $outcome,
             'duration_ms' => max(0, (int)round((microtime(true) - $startedAt) * 1000)),
-        ] + ($trace?->metadata() ?? []), ['email' => 'system', 'name' => 'Agent monitoring']);
+        ] + ($surface === 'admin' && $outcome === 'draft' && $command === 'create-blog' ? ['draft_kind'=>'blog'] : [])
+          + ($trace?->metadata() ?? []), ['email' => 'system', 'name' => 'Agent monitoring']);
+    }
+
+    /** Historical generic drafts cannot distinguish blog articles from other content. */
+    public function blogDraftCount(int $start, int $end): int {
+        $rows = $this->store->query(
+            "SELECT COUNT(*) AS total FROM audit_events WHERE _created_at BETWEEN ? AND ?
+             AND JSON_UNQUOTE(JSON_EXTRACT(_data,'$.event')) = 'agent.run'
+             AND JSON_UNQUOTE(JSON_EXTRACT(_data,'$.meta.surface')) = 'admin'
+             AND JSON_UNQUOTE(JSON_EXTRACT(_data,'$.meta.outcome')) = 'draft'
+             AND JSON_UNQUOTE(JSON_EXTRACT(_data,'$.meta.draft_kind')) = 'blog'",
+            [date('Y-m-d H:i:s', $start), date('Y-m-d H:i:s', $end)]
+        );
+        $total = filter_var($rows[0]['total'] ?? null, FILTER_VALIDATE_INT, ['options'=>['min_range'=>0]]);
+        if ($total === false) throw new \UnexpectedValueException('Invalid blog draft count.');
+        return $total;
     }
 
     public static function agentSummary(array $events, ?int $now = null, ?int $cutoff = null): array {

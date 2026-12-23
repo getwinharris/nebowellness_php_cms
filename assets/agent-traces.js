@@ -1,15 +1,23 @@
 (() => {
     const panel = document.querySelector('[data-agent-traces]');
-    function showTarget() {
-        if (!['#agent-guide', '#agent-traces-title', '#agent-health-title'].includes(location.hash)) return;
-        const title = document.getElementById(location.hash.slice(1));
+    function showTarget(hash) {
+        if (!['#agent-guide', '#agent-traces-title', '#agent-health-title', '#agent-insights', '#provider-performance'].includes(hash)) return;
+        const title = document.getElementById(hash.slice(1));
         const section = title?.closest('details');
         if (section) section.open = true;
         title?.focus({preventScroll:true});
         title?.scrollIntoView({block:'start'});
     }
-    window.addEventListener('hashchange', showTarget);
-    showTarget();
+    // Open before native fragment navigation, including when a collapsed
+    // disclosure is selected again and the URL hash does not change.
+    document.addEventListener('click', event => {
+        if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+        const link = event.target.closest('a[href]');
+        if (link?.hash && link.origin === location.origin && link.pathname === location.pathname &&
+            link.search === location.search && !link.target) showTarget(link.hash);
+    });
+    window.addEventListener('hashchange', () => showTarget(location.hash));
+    showTarget(location.hash);
     const filters = panel?.querySelector('[data-trace-filters]');
     if (!filters) return;
 

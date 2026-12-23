@@ -95,6 +95,7 @@ function store(req,res) {
    if(sql.replace(/\s+/g,' ')==="SELECT id, _updated_at AS updated_at, JSON_UNQUOTE(JSON_EXTRACT(_data,'$.surface')) AS surface, JSON_LENGTH(JSON_EXTRACT(_data,'$.events')) AS turns, JSON_UNQUOTE(JSON_EXTRACT(_data,'$.actor_type')) AS actor_type FROM agent_sessions WHERE _updated_at >= ? ORDER BY _updated_at DESC LIMIT 100")return ok({data:[]});
   }
   if(mode==='reports'||mode==='navigation'||mode==='owner-routes'){
+   if(sql.replace(/\s+/g,' ')==="SELECT COUNT(*) AS total FROM audit_events WHERE _created_at BETWEEN ? AND ? AND JSON_UNQUOTE(JSON_EXTRACT(_data,'$.event')) = 'agent.run' AND JSON_UNQUOTE(JSON_EXTRACT(_data,'$.meta.surface')) = 'admin' AND JSON_UNQUOTE(JSON_EXTRACT(_data,'$.meta.outcome')) = 'draft' AND JSON_UNQUOTE(JSON_EXTRACT(_data,'$.meta.draft_kind')) = 'blog'")return ok({data:[{total:0}]});
    const audit="SELECT _data FROM audit_events WHERE JSON_UNQUOTE(JSON_EXTRACT(_data, '$.event')) = 'agent.run' ";
    if([audit+'AND _created_at BETWEEN ? AND ?',audit+"AND _created_at <= ? AND JSON_TYPE(JSON_EXTRACT(_data, '$.meta.trace_id')) = 'STRING' ORDER BY _created_at DESC, id DESC LIMIT 12"].includes(sql.replace(/\s+/g,' ')))return ok({data:[]});
   }
@@ -258,7 +259,7 @@ async function viewport(width){
  if(mode==='handoff'){
   await require('./support-contacts.cjs')({browser,p,base,owner,width,go,dim,db,errors,writes:()=>writes,stage:label=>{stage=width+' '+label;}});
  }else if(mode==='owner-routes'){
-  await require('./owner-routes.cjs')({p,base,width,go,dim,ownerRoutes,stage:label=>{stage=width+' '+label;}});
+  await require('./owner-routes.cjs')({p,base,width,go,dim,db,ownerRoutes,stage:label=>{stage=width+' '+label;}});
   assert.equal(writes,0,'owner GETs must never write');
  }else if(mode==='navigation'){
   await require('./site-navigation.cjs')({browser,ctx,p,base,width,go,dim,db,errors,writes:()=>writes,stage:label=>{stage=width+' '+label;}});

@@ -81,19 +81,25 @@ final class GoogleSiteKitClient {
     }
 
     /** Cache aggregate results only in this owner's session. Never persist access tokens or provider errors. */
-    public function reports(array $settings, int $days, array &$cache, ?callable $post = null, ?int $now = null): array {
+    public function reports(array $settings, int $days, array &$cache, ?callable $post = null, ?int $now = null, bool $viewsOnly = false, bool $cacheOnly = false): array {
         $now ??= time();
-        $days = in_array($days, [7, 28, 90], true) ? $days : 28;
-        $dates = ['startDate'=>gmdate('Y-m-d', $now - $days * 86400), 'endDate'=>gmdate('Y-m-d', $now - 86400)];
+        $days = $viewsOnly ? ($days === 30 ? 30 : 7) : (in_array($days, [7, 28, 90], true) ? $days : 28);
+        $end = $viewsOnly ? $now : $now - 86400;
+        $dates = ['startDate'=>gmdate('Y-m-d', $end - ($days - 1) * 86400), 'endDate'=>gmdate('Y-m-d', $end)];
         $properties = ['analytics'=>(string)($settings['google_reporting_property'] ?? ''), 'search'=>(string)($settings['google_search_property'] ?? '')];
         $key = (string)($settings['google_reporting_key'] ?? '');
         $identity = hash('sha256', json_encode([$properties, $key], JSON_THROW_ON_ERROR));
         if (($cache['identity'] ?? '') !== $identity) $cache = ['identity'=>$identity, 'ranges'=>[]];
-        $post ??= self::post(...);
+        $sources = $properties;
+        if ($viewsOnly) {
+            $sources = ['views'=>$properties['analytics']];
+            $properties['search'] = '';
+        }
+        $post ??= $viewsOnly ? static fn($url, $body, $token) => self::post($url, $body, $token, 2) : self::post(...);
         $token = null;
         $tokenError = null;
         $reports = [];
-        foreach ($properties as $source => $property) {
+        foreach ($sources as $source => $property) {
             $state = ['property'=>$property, 'dates'=>$dates, 'state'=>'setup', 'fetched'=>null, 'data'=>null];
             if ($property === '' || $key === '') {
                 $reports[$source] = $state;
@@ -103,6 +109,11 @@ final class GoogleSiteKitClient {
             $sameDates = ($prior['dates'] ?? []) === $dates;
             if ($sameDates && $prior['fetched'] > $now - 1800) {
                 $reports[$source] = $prior;
+                continue;
+            }
+            if ($cacheOnly) {
+                $state['state'] = 'deferred';
+                $reports[$source] = $state;
                 continue;
             }
             try {
@@ -115,17 +126,24 @@ final class GoogleSiteKitClient {
                         throw $failure;
                     }
                 }
-                $data = $source === 'analytics' ? $this->analytics($property, $dates, $token, $post) : $this->search($property, $dates, $token, $post);
+                $data = match ($source) {
+                    'views' => $this->views($property, $dates, $token, $post),
+                    'analytics' => $this->analytics($property, $dates, $token, $post),
+                    'search' => $this->search($property, $dates, $token, $post),
+                };
                 $state['state'] = $data['totals'] === [] && !array_filter($data['tables']) ? 'empty' : 'connected';
                 $state['data'] = $data;
                 $state['fetched'] = $now;
                 $cache['ranges'][$days][$source] = $state;
             } catch (\Throwable $failure) {
                 if (in_array($failure->getCode(), [400,401,403,404], true)) {
-                    foreach ($cache['ranges'] as &$range) unset($range[$source]);
+                    foreach ($cache['ranges'] as &$range) {
+                        if ($source === 'search') unset($range['search']);
+                        else unset($range['analytics'], $range['views']);
+                    }
                     unset($range);
                     $state['state'] = 'access';
-                } elseif ($prior && $prior['fetched'] > $now - 7 * 86400) {
+                } elseif ($prior && (!$viewsOnly || $sameDates) && $prior['fetched'] > $now - 7 * 86400) {
                     $state = $prior;
                     $state['state'] = 'stale';
                 } else {
@@ -135,6 +153,22 @@ final class GoogleSiteKitClient {
             $reports[$source] = $state;
         }
         return $reports;
+    }
+
+    private function views(string $property, array $dates, string $token, callable $post): array {
+        // https://developers.google.com/analytics/devguides/reporting/data/v1/api-schema
+        // A property may also have app streams. Only count views from the web platform.
+        $data = $post('https://analyticsdata.googleapis.com/v1beta/properties/'.rawurlencode($property).':runReport', [
+            'dateRanges'=>[$dates], 'metrics'=>[['name'=>'screenPageViews']],
+            'dimensionFilter'=>['filter'=>['fieldName'=>'platform', 'stringFilter'=>['matchType'=>'EXACT','value'=>'web']]],
+        ], $token);
+        if (!isset($data['rows']) && !isset($data['metricHeaders']) && !isset($data['rowCount'])) {
+            throw new \UnexpectedValueException('Missing views report.');
+        }
+        if (($data['rows'] ?? []) === [] && ($data['rowCount'] ?? 0) === 0) return ['totals'=>[], 'tables'=>[]];
+        $count = filter_var($data['rows'][0]['metricValues'][0]['value'] ?? null, FILTER_VALIDATE_INT, ['options'=>['min_range'=>0]]);
+        if ($count === false) throw new \UnexpectedValueException('Invalid web view count.');
+        return ['totals'=>['Views'=>$count], 'tables'=>[]];
     }
 
     private function token(string $key, array $properties, callable $post, int $now): string {
@@ -202,13 +236,13 @@ final class GoogleSiteKitClient {
         return ['totals'=>$totals, 'tables'=>$tables];
     }
 
-    private static function post(string $url, array $body, string $token): array {
+    private static function post(string $url, array $body, string $token, int $timeout = 6): array {
         $json = $token !== '';
         $headers = ['Content-Type: '.($json ? 'application/json' : 'application/x-www-form-urlencoded')];
         if ($json) $headers[] = 'Authorization: Bearer '.$token;
         $ch = curl_init($url);
         curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER=>true, CURLOPT_POST=>true, CURLOPT_FOLLOWLOCATION=>false, CURLOPT_CONNECTTIMEOUT=>3,
-            CURLOPT_TIMEOUT=>6, CURLOPT_HTTPHEADER=>$headers, CURLOPT_POSTFIELDS=>$json ? json_encode($body, JSON_THROW_ON_ERROR) : http_build_query($body)]);
+            CURLOPT_TIMEOUT=>$timeout, CURLOPT_HTTPHEADER=>$headers, CURLOPT_POSTFIELDS=>$json ? json_encode($body, JSON_THROW_ON_ERROR) : http_build_query($body)]);
         $raw = curl_exec($ch);
         $status = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
         $data = is_string($raw) ? json_decode($raw, true) : null;
