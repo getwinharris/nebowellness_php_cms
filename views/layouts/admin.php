@@ -164,7 +164,7 @@ $__active = static fn(string $path): string => $__path === $path ? ' class="acti
         // Link only to rendered sections and available workflows. Plain fragments also work without JS.
         $__links = match ($__path) {
             '/admin' => ['Agent health'=>'#agent-insights', 'Recent sessions'=>'#recent-sessions'],
-            '/admin/agent' => ['Recent runs'=>'#agent-traces-title', 'Session archive'=>'/admin/agent-sessions'],
+            '/admin/agent' => ['Agent guide'=>'#agent-guide','Recent runs'=>'#agent-traces-title', 'Session archive'=>'/admin/agent-sessions'],
             '/admin/agent-sessions' => ['Recent sessions'=>'#session-queue', 'Enterprise Agent'=>'/admin/agent'],
             '/admin/appearance' => ['Artwork'=>'#artwork-title', 'Colours'=>'#colours-title', 'Site profile'=>'/admin/site-profile'],
             '/admin/appointments' => ['Therapy requests'=>'/admin/therapy', 'Session analytics'=>'/admin/consultation-analytics'],

@@ -23,6 +23,9 @@ final class ProjectMapService {
 
     /** Public reads have fixed routes and handlers. An ability name is never taken from user input. */
     public const PUBLIC_READS = [
+        'published_site_identity'=>['/api/v1/public/site','siteIdentity'],
+        'search_clinic_knowledge'=>['/api/v1/public/search','searchClinic'],
+        'search_articles'=>['/api/v1/public/articles/search','searchArticles'],
         'published_programmes'=>['/api/v1/public/programmes','programmes'],
         'published_programme_detail'=>['/api/v1/public/programmes/{slug}','programmeDetail'],
         'published_programme_form'=>['/api/v1/public/programmes/{slug}/form','programmeForm'],
@@ -162,6 +165,9 @@ final class ProjectMapService {
         ];
         foreach (self::PUBLIC_READS as $name=>[$path,$handler]) {
             $dependencies = match ($name) {
+                'published_site_identity'=>['SiteProfileService','ClinicContactService'],
+                'search_articles'=>['ClinicKnowledgeService','BlogService'],
+                'search_clinic_knowledge'=>['ClinicKnowledgeService','BlogService','ConsultantService','ConsultationFeeService','CampaignPageService'],
                 'published_practitioners'=>['ClinicKnowledgeService','ConsultantService'],
                 'published_consultation_fees'=>['ConsultationFeeService'],
                 'published_programme_form'=>['CampaignPageService'],
@@ -322,7 +328,7 @@ final class ProjectMapService {
             '/api/consultations/{id}/status|POST' => 'API — update appointment status',
             '/consultation/initiate|POST' => 'Retired consultation submission — redirects to /contact#contact-form',
             '/reviews/product|POST'    => 'Submit product review',
-            '/support/ask|POST' => 'Support bot — AI-powered Q&A',
+            '/support/ask|POST' => 'Support chat and session tools',
 
 
             '/admin'            => 'Admin dashboard — counts overview',

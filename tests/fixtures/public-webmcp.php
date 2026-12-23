@@ -6,12 +6,17 @@ namespace App\Services {
     final class DatabaseService {
         public array $grant = [];
         public bool $campaigns = true;
+        public static bool $browser = false;
 
         public function read(string $name): array {
             return match ($name) {
-                'settings' => [['id'=>SettingsService::SETTINGS_ID, 'module_blog'=>'0', 'module_campaigns'=>(int)$this->campaigns,
+                'settings' => [['id'=>SettingsService::SETTINGS_ID, 'module_blog'=>(int)self::$browser,
+                    'site_profile'=>['version'=>1,'published'=>array_replace(array_fill_keys(array_keys(\App\Services\SiteProfileService::FIELDS),''),['name'=>'Practice','short_name'=>'Site','admin_name'=>'Private brand','organization_type'=>'Organization'])], 'module_campaigns'=>(int)$this->campaigns,
                     'consultation_fees'=>[ConsultationFeeService::normalize(['title'=>'Initial consultation','currency'=>'INR',
                         'amount'=>'500.00','min_minutes'=>'30','max_minutes'=>'30','status'=>'published'], 'intro')]]],
+                'users' => [['email'=>'customer@example.test']],
+                'support_tickets' => [['id'=>'f00d0000f00d0000','message'=>'Private question','customer_email'=>'customer@example.test']],
+                'contact_submissions' => [],
                 'appointments' => [['status'=>'completed','email'=>'customer@example.test','notes'=>'Private appointment']],
                 'consultants' => [['name'=>'Alex Example','status'=>'visible','email'=>'private@example.test'],
                     ['name'=>'Private profile','status'=>'hidden']],
@@ -40,6 +45,24 @@ namespace {
     use App\Services\{AgentToolRegistry, DatabaseService, McpGrantService, McpReadService, NativeAbilityRegistry, PublicDiscoveryService, RateLimiter, SettingsService};
 
     if (PHP_SAPI !== 'cli' || getenv('BAPX_TEST_MODE') !== '1') exit(2);
+    // The browser fixture supplies the authenticated actor independently of POST data.
+    if (($argv[1]??'')==='session') {
+        [$path,$role,$post]=array_slice($argv,2);
+        if (!in_array($path,['/support/ask','/admin/agent/ask'],true) ||
+            !in_array($role,['guest','customer','admin'],true)) exit(3);
+        $_SERVER['REQUEST_URI']=$path;
+        $_SERVER['REQUEST_METHOD']='POST';
+        require dirname(__DIR__,2).'/app/bootstrap.php';
+        DatabaseService::$browser=true;
+        $_SESSION=['csrf_token'=>'fixture-token'];
+        if ($role!=='guest') $_SESSION['user']=['role'=>$role,'email'=>$role.'@example.test'];
+        parse_str($post,$_POST);
+        if (($_POST['intent']??null)!=='webmcp') exit(4);
+        http_response_code(200);
+        ob_start(static fn(string $body):string=>json_encode(['status'=>http_response_code(),'body'=>$body],JSON_THROW_ON_ERROR));
+        (new App\Router(require app_path('app/routes.php')))->dispatch('POST',$path);
+        exit;
+    }
     $_SERVER['REQUEST_URI'] = '/mcp';
     require dirname(__DIR__, 2).'/app/bootstrap.php';
     $db = new DatabaseService();
@@ -84,13 +107,25 @@ namespace {
     $check($summary['total']===1 && !str_contains(json_encode($summary),'customer@example.test'), 'Owner aggregate only');
     $check(isset($support->executeModelCall('appointment_summary',[],null)['error']), 'Customer cannot retrieve owner counts');
     $check(!isset($list['appointment_summary']) && !isset($list['clinic_context']), 'External MCP does not list internal tools');
+    $db->grant['scope']=McpGrantService::OWNER_SCOPE;
+    $reports=array_column($call('tools/list')[1]['result']['tools'],null,'name');
+    $check(isset($reports['appointment_summary'],$reports['campaign_pages'],$reports['support_enquiries'],
+        $reports['therapy_enquiry_summary'],$reports['owner_dashboard_summary']) && !isset($reports['clinic_context']), 'Separate owner report grant');
+    $check((array)$call('tools/call',['name'=>'appointment_summary'])[1]['result']['structuredContent']===$summary, 'Authorized report');
+    $check($call('tools/call',['name'=>'clinic_context'])[0]===400,'Session data not delegated');
+    $db->grant['status']='revoked';
+    $check($call('tools/call',['name'=>'appointment_summary'])[0]===401,'Stale grant rejected');
+    $db->grant['status']='active';
+    $db->grant['scope']=McpGrantService::SCOPE;
+    $check($call('tools/call',['name'=>'appointment_summary'])[0]===400,'Published grant cannot use prior access');
     $native = new NativeAbilityRegistry($db,'support',$modules);
     $paths = PublicDiscoveryService::readOperations();
     $public = PublicDiscoveryService::readRegistry();
     $results = [];
     $form = 'published_programme_form';
-    foreach (['published_programmes','published_programme_detail',$form,'published_practitioners','published_consultation_fees'] as $name) {
+    foreach (['published_programmes','published_programme_detail',$form,'published_practitioners','published_consultation_fees','published_site_identity','search_clinic_knowledge'] as $name) {
         $args = in_array($name,['published_programme_detail',$form],true) ? ['slug'=>'coaching'] : [];
+        if ($name==='search_clinic_knowledge') $args=['query'=>'coaching'];
         $result = $native->invoke($name,$args);
         $check(!isset($result['error']) && isset($list[$name]), 'Missing native or MCP read '.$name);
         foreach ([$guest,$support,$admin] as $chat) {

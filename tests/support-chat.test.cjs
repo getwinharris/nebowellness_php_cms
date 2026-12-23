@@ -71,7 +71,7 @@ function boot({ storage = new Map(), fetch, hasTurns = false } = {}) {
 }
 
 function response(reply, actions = []) {
-    return { ok: true, headers: { get: () => null }, json: async () => ({ reply, actions }) };
+    return { ok: true, headers: { get: () => null }, json: async () => ({ response_mode:'model_direct', reply, actions }) };
 }
 
 test('a starter leaves the typed draft and submission count unchanged', () => {
@@ -101,7 +101,7 @@ test('live and restored reply markup remains text and only allowed links render'
         assert.equal(body.get('_csrf'), 'fixture-token');
         return { ok: true, json: async () => ({
             conversation: '1'.repeat(32), turns: [{ question: 'Clinic hours?', response: {
-                reply, actions: [
+                response_mode:'model_direct', reply, actions: [
                     { type: 'navigate', path: '/contact', label: 'Contact' },
                     { type: 'navigate', path: '//example.invalid', label: 'External' }
                 ]
@@ -195,7 +195,7 @@ test('retrieved text survives without a renderer, source paths are unique and st
 test('programme form sources use the verified same-site visitor handoff only', async () => {
     const path = '/campaigns/team-coaching#campaign-enquiry';
     const reply = {
-        reply:'Review the form', response_mode:'verified_form',
+        reply:'Review the form', response_mode:'model_with_retrieval',
         sources:[path,path+'?user_id=other','//outside.invalid'+path,'/campaigns/draft#other'],
     };
     const chat = boot({fetch: async () => ({...response(''), json: async () => reply})});
@@ -203,13 +203,13 @@ test('programme form sources use the verified same-site visitor handoff only', a
     chat.message.value='Enquiry form';
     await chat.submit();
     const restored = boot({hasTurns:true,fetch:async () => ({ok:true,json:async () => ({
-        conversation:'1'.repeat(32),turns:[{question:'Enquiry form',response:reply}],
+        conversation:'1'.repeat(32),turns:[{question:'Enquiry form',response:{...reply,response_mode:'verified_form'}}],
     })})});
     restored.panel.dataset.programmes='1';
     await restored.open();
     for (const current of [chat,restored]) {
         const rows=current.log.children[0].children;
-        assert.equal(rows[1].children[0].textContent,'Verified enquiry form:');
+        assert.equal(rows[1].children[0].textContent,current===chat?'Support AI:':'Verified enquiry form:');
         const links=rows.find(row=>row.className==='support-actions').children;
         assert.deepEqual(links.map(link=>link.href),[path]);
         assert.equal(links[0].textContent,'Enquiry form · team coaching');
@@ -265,4 +265,37 @@ test('unavailable never becomes an AI answer and an edited quick question is a p
     chat.starter.events.click();
     assert.equal(chat.message.value, 'Typed replacement');
     assert.equal(chat.submissions(), 1);
+});
+
+
+test('only a verified model response can appear as a new Support AI message', async () => {
+    for (const mode of [undefined,'application_action','verified_form','fallback','unavailable']) {
+        const chat = boot({fetch: async () => ({...response(''),json: async () => ({
+            response_mode: mode,reply:'Unexpected response',
+        })})});
+        chat.message.value='Question';
+        await chat.submit();
+        const turn = chat.log.children[0];
+        assert.equal(turn.children[1].role,'alert');
+        assert.doesNotMatch(JSON.stringify(turn),/Support AI|Unexpected response/);
+        assert.equal(chat.send.textContent,'Retry');
+    }
+});
+
+test('ticket data is literal, separate from model prose and absent after restoring history', async () => {
+    const reply = {response_mode:'model_direct',reply:'See the account panel.',memory:'none',
+        tickets:[{id:'a'.repeat(32),status:'answered',reply:'<script>never()</script>'}]};
+    const chat = boot({fetch: async () => ({...response(''),json:async () => reply})});
+    chat.message.value='My tickets';
+    await chat.submit();
+    const turn=chat.log.children[0];
+    const tickets=turn.children.find(node=>node.className==='support-ticket-results');
+    assert.equal(tickets.children[1].children[2].textContent,reply.tickets[0].reply);
+    assert.doesNotMatch(JSON.stringify(turn.children[1]),/never/);
+    assert.doesNotMatch(JSON.stringify([...chat.storage]),/never/);
+    const restored=boot({hasTurns:true,fetch:async()=>({ok:true,json:async()=>({
+        conversation:'1'.repeat(32),turns:[{question:'My tickets',response:reply}],
+    })})});
+    await restored.open();
+    assert.doesNotMatch(JSON.stringify(restored.log.children),/never|support-ticket-results/);
 });

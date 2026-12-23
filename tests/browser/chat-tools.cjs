@@ -34,9 +34,13 @@ async function exercise(browser, role, width, mode='on') {
         if (target.pathname===url) return route.fulfill({contentType:'text/html',body:html});
         if (target.pathname===url+'/ask') {
             attempts++;
+            if (!owner && attempts === 2) {
+                return route.fulfill({json:{response_mode:'model_direct',memory:'none',reply:'Account panel below.',
+                    tickets:[{id:'f'.repeat(32),status:'answered',reply:'<img src=x onerror=alert(1)> Staff update'}]}});
+            }
             if (owner && attempts > 1) {
                 if (answerGate) await answerGate;
-                return route.fulfill({json:{answer:'Reply ' + attempts + '. ' + 'Content. '.repeat(240)}});
+                return route.fulfill({json:{response_mode:'model_direct',answer:'Reply ' + attempts + '. ' + 'Content. '.repeat(240)}});
             }
             return route.fulfill({status:503,json:{error:'Synthetic provider unavailable',response_mode:'unavailable'}});
         }
@@ -153,7 +157,11 @@ async function exercise(browser, role, width, mode='on') {
         }
         await activate(send);
         await page.getByText('Synthetic provider unavailable',{exact:false}).waitFor();
+        const error = page.locator(owner ? '.agent-event--error' : '.support-event--error');
+        assert.equal(await error.getAttribute('role'),'alert');
+        assert.equal(await error.locator('.agent-avatar, .agent-bubble, .support-message').count(),0);
         if (owner) {
+            assert.equal(await page.locator('.agent-row--error .agent-avatar').count(),0);
             await input.fill(draft);
             await activate(toggle);
         }
@@ -187,6 +195,20 @@ async function exercise(browser, role, width, mode='on') {
             const reply = await log.getByText(/Reply 3/).first().boundingBox();
             const frame = await log.boundingBox();
             assert.ok(reply.y >= frame.y && reply.y < frame.y + frame.height - 20, JSON.stringify({reply,frame}));
+        } else {
+            await input.fill('My support tickets');
+            await activate(send);
+            await page.locator('#support-log').getByText(/Account panel below/).waitFor();
+            const tickets=page.locator('.support-ticket-results');
+            assert.equal(await tickets.count(),role==='customer'?1:0);
+            if (role==='customer') {
+                assert.equal(await tickets.locator('code').textContent(),'f'.repeat(32));
+                assert.equal(await tickets.locator('p').textContent(),'<img src=x onerror=alert(1)> Staff update');
+                assert.equal(await tickets.locator('img,script,[onerror]').count(),0);
+                assert.equal(await page.locator('.support-message .support-ticket-results').count(),0);
+                assert.ok(await tickets.evaluate(node=>node.scrollWidth<=node.clientWidth));
+                await snapshot('tickets');
+            }
         }
         assert.deepEqual(errors,[]);
     } finally { await page.close(); }

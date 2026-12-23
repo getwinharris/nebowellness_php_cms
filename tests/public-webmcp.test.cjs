@@ -118,7 +118,7 @@ test('WebMCP uses real public schemas and agrees with scoped MCP, guest, custome
     }});
     assert.deepEqual([...tools.keys()].sort(), Object.keys(results).sort());
     for (const [name, tool] of tools) {
-        const args = tool.inputSchema.required.length ? {slug:'coaching'} : {};
+        const args = name.startsWith('search_') ? {query:'coaching'} : tool.inputSchema.required.length ? {slug:'coaching'} : {};
         assert.deepEqual(await tool.execute(args), results[name]);
     }
     assert.equal(results.published_programmes.programmes[0].title,'Team coaching');

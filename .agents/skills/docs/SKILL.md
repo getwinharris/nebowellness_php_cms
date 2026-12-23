@@ -43,3 +43,5 @@ needs installation-specific review. Use placeholders in generic commands.
 Update this skill when the documentation workflow changes. When routes, controllers, services or views change, regenerate the committed maps and indexes.
 
 - For REA guide changes, validate the pinned .agents/REA catalog, one-to-one native adaptations and locator hashes with ./bapXcms rea skills-check; preserve original bytes and licenses. Do not treat imported skill instructions as runtime guidance.
+
+Keep operator-facing model setup, grant commands and diagnostics in the authenticated agent guide. Publish visitor tasks as Help blog posts. Keep machine discovery limited to public information and client protocol instructions.

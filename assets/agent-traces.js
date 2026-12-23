@@ -1,10 +1,10 @@
 (() => {
     const panel = document.querySelector('[data-agent-traces]');
-    const diagnostics = panel?.closest('details');
     function showTarget() {
-        if (!diagnostics || !['#agent-traces-title', '#agent-health-title'].includes(location.hash)) return;
-        diagnostics.open = true;
+        if (!['#agent-guide', '#agent-traces-title', '#agent-health-title'].includes(location.hash)) return;
         const title = document.getElementById(location.hash.slice(1));
+        const section = title?.closest('details');
+        if (section) section.open = true;
         title?.focus({preventScroll:true});
         title?.scrollIntoView({block:'start'});
     }

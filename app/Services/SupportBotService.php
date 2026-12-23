@@ -18,47 +18,46 @@ final class SupportBotService {
         $message = trim($message);
         if ($message === '') throw new \InvalidArgumentException('Message is required.');
 
-        // Ticket tracking and explicit navigation are application operations, not AI answers.
-        $ticketReply = $this->ticketReply($message, (string)($user['email'] ?? ''));
-        if ($ticketReply !== null) {
-            if (preg_match('/\btickets?\b/i',$message) && !empty($user['email'])) $this->trace->tool('track_support_ticket','ok',$startedAt);
-            $result=$this->finishReply($ticketReply,'fallback',$startedAt);
-            $result['response_mode']='application_action';
-            $result['memory']='none';
-            if (self::requestsHandoff($message)) {
-                $handoff=(new ClinicContactService())->handoff($message);
-                if ($handoff) $result['actions'][]=$handoff;
-            }
-            return $result;
-        }
-        $tools=new AgentToolRegistry($this->store,scope:'support',contextLoader:fn()=> $this->toolContext($user,$message),question:$message);
-        $context=['signed_in'=>!empty($user['email'])];
-        if (!$context['signed_in'] && $this->isPrivateAccountQuestion($message)) {
-            return array_replace($this->finishReply('Sign in at /login to access your own account.','private_account',$startedAt,$context),['response_mode'=>'application_action','memory'=>'none']);
-        }
-        // Only an explicit navigation command needs the destination catalogue here.
-        // Ordinary dialogue must reach inference before the model chooses a lookup.
-        if (preg_match('/^(?:please )?(?:open|go to|take me to|navigate to)\s+/i',$message)) {
-            $context=$tools->retrieve('clinic_context',[],$this->trace);
-            if (isset($context['error'])) return $this->unavailable($message,$startedAt,'Site information is temporarily unavailable.');
-            $destination=$this->destination($message,$context);
-            if ($destination !== null) {
-                $result=$this->finishReply('Open '.$destination['label'].'.','fallback',$startedAt,$context);
-                $result['response_mode']='application_action'; $result['open']=$destination['path'];
-                $result['actions']=[['type'=>'navigate','label'=>$destination['label'],'path'=>$destination['path']]];
-                return $result;
-            }
-        }
-        $candidate=$this->modelReply($message,$context,$previous,$tools);
+        $customer=($user['role']??null)==='customer' && filter_var($user['email']??'',FILTER_VALIDATE_EMAIL);
+        $ticketRequest=$this->ticketRequest($message);
+        $private=$ticketRequest!==null || $this->isPrivateAccountQuestion($message);
+        $context=['signed_in'=>$customer, 'ticket_panel'=>$ticketRequest!==null && $customer];
+        // References and private support records never go to the provider. Do not
+        // replay previous turns into account lookups or remember their panels.
+        $question=preg_replace('/\b[a-f0-9]{16,32}\b/i','[private reference]',\App\Services\AgentSessionService::redact($message))??'';
+        $tools=new AgentToolRegistry($this->store,scope:'support',contextLoader:fn()=> $this->toolContext($user,$message),question:$question);
+        $candidate=$this->modelReply($question,$context,$private?'':$previous,$tools);
         if ($candidate===null || $candidate==='') {
             return $this->unavailable($message,$startedAt,'The AI could not produce a verified response right now. Please retry or contact our team.');
         }
-        $evidence=$tools->modelResults();
-        $result=$this->finishReply($candidate,'model',$startedAt,$evidence['clinic_context']??$context);
+
+        // Only the original explicit command can authorize a local action.
+        // Neither generated text nor a tool argument chooses an account or opens a URL.
+        $observed=$tools->modelResults()['clinic_context']??[];
+        $destination=$this->destination($message,$observed);
+        if ($destination===null && preg_match('/^(?:please )?(?:open|go to|take me to|navigate to)\s+/i',$message)) {
+            $pages=$tools->retrieve('clinic_context',[],$this->trace);
+            if (!isset($pages['error'])) $destination=$this->destination($message,$pages);
+        }
+        $extra=[];
+        if ($ticketRequest!==null && $customer) {
+            $extra['tickets']=$this->ticketPanel($ticketRequest,$user['email']);
+            $this->trace->tool('track_support_ticket','ok',$startedAt);
+        }
+        $result=$this->finishReply($candidate,'model',$startedAt,$observed)+$extra;
         $result=array_replace($result,$tools->replyMetadata($this->trace));
         if ($result['response_mode']==='model_with_retrieval' && ($ui=$tools->observedUi($this->trace->id))!==null) $result['a2ui']=$ui;
-
-        if ($this->isPrivateAccountQuestion($message)||preg_match('/\b(?:cart|checkout)\b/i',$message)) $result['memory']='none';
+        if ($private && !$customer) {
+            $result['actions']=[['type'=>'navigate','label'=>'Sign in','path'=>'/login']];
+        } elseif ($destination!==null) {
+            $result['open']=$destination['path'];
+            $result['actions']=[['type'=>'navigate','label'=>$destination['label'],'path'=>$destination['path']]];
+        } elseif (self::requestsHandoff($message)) {
+            $result['actions']=[['type'=>'navigate','label'=>'Contact our team','path'=>'/contact']];
+            $handoff=(new ClinicContactService())->handoff($message);
+            if ($handoff) $result['actions'][]=$handoff;
+        }
+        if ($private || self::requestsHandoff($message) || preg_match('/\b(?:cart|checkout)\b/i',$message)) $result['memory']='none';
         return $result;
     }
 
@@ -72,36 +71,9 @@ final class SupportBotService {
             !self::matchesRetrievedFacts($question, $candidate, $tools->modelResults()) => 'fact_mismatch',
             default => null,
         };
-        if ($reason === null) {
-            if ($trace->usedNativeTool(['published_programme_form'])) {
-                return self::programmeFormReply($tools->modelResults()['published_programme_form']);
-            }
-            return $candidate;
-        }
+        if ($reason === null) return $candidate;
         $trace->markProviderResponseUnusable($reason);
         return null;
-    }
-
-    /** Use only the schema-checked result. Model prose and custom field text never reach the chat. */
-    private static function programmeFormReply(array $form): string {
-        $required=[];
-        $extra=0;
-        foreach ($form['fields'] as $field) {
-            if (!$field['required']) continue;
-            if ($field['group']==='standard' && in_array($field['key'],['name','email','phone','message'],true)) {
-                $required[]=$field['key'];
-            } else {
-                $extra++;
-            }
-        }
-        if ($extra) $required[]=$extra.' additional '.($extra===1?'question':'questions');
-        $text='Open the enquiry form below. Required fields include '.implode(', ',$required).'.';
-        if ($form['email_verification_required']) $text.=' Verify your email on the form. Never share verification codes in chat.';
-        if ($form['programme_fee_paise']!==null) {
-            $text.=' The programme fee is INR '.ConsultationFeeService::amountInput($form['programme_fee_paise'])
-                .'. Signed-in customers can pay after staff approval and a proposed time.';
-        }
-        return $text.' This chat has not submitted an enquiry, booked a time or taken payment.';
     }
 
     public static function matchesRetrievedFacts(string $question,string $answer,array $evidence): bool {
@@ -138,24 +110,23 @@ final class SupportBotService {
         return (bool)preg_match('/^(?:human|whatsapp(?: support)?|contact support|(?:talk|speak) to (?:a (?:person|human)|the (?:clinic|team)|support))(?: (?:about|for) (?:fees?|payments?|a consultation|an appointment|programmes?|programs?|services?))?[?.!]*$/iD', $message);
     }
 
-    private function ticketReply(string $message, string $email): ?string {
-        if (self::requestsHandoff($message)) {
-            return $email === '' ? 'Contact our team at /contact.' : 'To send a support ticket, enter your message and select Send to team. You can also use /contact.';
+    /** Empty string selects the list. A reference selects one record. */
+    private function ticketRequest(string $message): ?string {
+        if (preg_match('/^(?:show |list )?(?:my )?(?:support )?tickets[?.!]*$/iD',$message)) return '';
+        return preg_match('/^(?:track|check|status of) (?:support )?ticket\s+([a-f0-9]{16}(?:[a-f0-9]{16})?)[?.!]*$/iD',$message,$match)
+            ? strtolower($match[1]) : null;
+    }
+
+    /** Private UI data only. No customer message, contact details or staff notes. */
+    private function ticketPanel(string $reference,string $email): array {
+        $tickets=new SupportTicketService($this->store);
+        if ($reference!=='') {
+            $row=$tickets->track($email,$reference);
+            return $row===null ? [] : [$row];
         }
-        $list = preg_match('/^(?:show |list )?(?:my )?(?:support )?tickets[?.!]*$/i', $message);
-        if (!$list && !preg_match('/^(?:track|check|status of) (?:support )?ticket\s+([a-f0-9]{16,32})[?.!]*$/i', $message, $match)) return null;
-        if ($email === '') return 'Sign in at /login to see your support tickets, or contact our team at /contact.';
-        $tickets = new SupportTicketService($this->store);
-        if (!$list) {
-            $ticket = $tickets->track($email, strtolower($match[1]));
-            if ($ticket === null) return 'No ticket with that reference was found for this account.';
-            return 'Ticket ' . $ticket['id'] . ' is ' . ($ticket['status'] ?? 'open') . '.'
-                . (empty($ticket['reply']) ? '' : ' Team reply: ' . $ticket['reply']);
-        }
-        $rows = $tickets->forUser($email);
-        usort($rows, static fn(array $a, array $b): int => strcmp((string)($b['created_at'] ?? ''), (string)($a['created_at'] ?? '')));
-        $recent = array_map(static fn(array $row): string => $row['id'] . ' (' . ($row['status'] ?? 'open') . ')', array_slice($rows, 0, 5));
-        return $recent === [] ? 'You have no support tickets.' : 'Recent tickets: ' . implode(', ', $recent) . '. Type “track ticket” followed by a reference to check its status and team reply.';
+        $rows=$tickets->forUser($email);
+        usort($rows,static fn(array $a,array $b):int=>strcmp((string)($b['created_at']??''),(string)($a['created_at']??'')));
+        return array_map(static fn(array $row):array=>['id'=>$row['id'],'status'=>$row['status']??'open'],array_slice($rows,0,5));
     }
 
     private function destination(string $message, array $context): ?array {
@@ -214,6 +185,9 @@ final class SupportBotService {
         $prompt=$tools->instructions($message)."\nAnswer directly and briefly in the customer's language. Use tools for clinic-specific facts; for a greeting or general explanation, answer naturally without a lookup. "
             ."Use the returned tool evidence, do not introduce yourself or cite an unrelated article. "
             ."No diagnoses, promised results, or invented prices. If the requested data is missing, say so. "
+            ."Private account records are not visible to you. Never invent a ticket status or claim you contacted staff. "
+            .($context['ticket_panel'] ? "A separate private panel displays this customer's ticket lookup. Refer to that panel without predicting its contents. " : '')
+            .(!$context['signed_in'] ? "For private records, invite the customer to sign in at /login. " : '')
             ."Use actual returned source paths.\n"
             .'Retail commerce is retired. Help with service requests, published information and contact support.'
             ."\nCustomer context JSON: ".json_encode(['signed_in'=>$context['signed_in']??false,'campaigns'=>module_on('campaigns'),'blog'=>module_on('blog')],JSON_THROW_ON_ERROR)
@@ -301,7 +275,7 @@ final class SupportBotService {
      */
     private function isPrivateAccountQuestion(string $message): bool {
         return (bool)preg_match(
-            '/\b(?:my|our|this)\s+(?:order|orders|delivery|shipment|package|parcel|payment|refund)\b/i',
+            '/\b(?:my|our|this)\s+(?:orders?|delivery|shipment|package|parcel|payments?|refunds?|appointments?|bookings?|receipts?|tickets?|support tickets?|account|therapy requests?)\b/i',
             $message
         ) || (bool)preg_match(
             '/\border\s+(?:history|status|number|id)\b|\btrack\s+(?:my|the|this)\b|\border\s+#?\d+/i',

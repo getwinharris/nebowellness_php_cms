@@ -5248,7 +5248,12 @@ html { scroll-padding-top: calc(var(--site-header-height) + 16px); }
 .agent-shell .ai-request-status .ai-request-status__note { padding-inline:0; }
 .agent-shell .agent-row--bot .agent-avatar { margin-top:6px; }
 .agent-bubble--user { background:var(--agent-ink); color:white; border-top-right-radius:4px; }
-.agent-bubble--error { background:#fff3f1; border:1px solid #eaafa7; color:#8b231e; border-top-left-radius:4px; }
+.agent-event { min-width:0; width:100%; font-size:.92rem; line-height:1.55; overflow-wrap:anywhere; color:var(--agent-ink); }
+.agent-event--error { max-width:42rem; padding-inline:14px; border-inline-start:3px solid #bd522e; }
+.agent-shell .agent-event .ai-request-status { background:transparent; border:0; margin-bottom:4px; }
+.agent-shell .agent-event--error .ai-request-status__label { color:#963a22; }
+.agent-event--error .agent-retry { margin-top:4px; }
+.agent-event :is(.crm-muted,.agent-trace-reference) { font-size:.78rem; color:var(--agent-muted); }
 .agent-therapy-link { display:flex; align-items:center; width:fit-content; min-height:44px; font-weight:600; color:var(--agent-ink); text-decoration:underline; }
 .agent-bubble :is(.crm-muted,.agent-trace-reference) { display:block; font-size:.78rem; color:var(--agent-muted); }
 
@@ -5310,6 +5315,12 @@ html { scroll-padding-top: calc(var(--site-header-height) + 16px); }
 .agent-diagnostics > summary svg:first-child { color:var(--agent-teal); }
 .agent-diagnostics > summary svg:last-child { margin-left:auto; }
 .agent-diagnostics[open] > summary svg:last-child { transform:rotate(180deg); }
+.agent-guide__content { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr)); gap:clamp(18px,4vw,44px); padding:clamp(16px,3vw,32px); border-top:1px solid var(--agent-rule); line-height:1.6; overflow-wrap:anywhere; }
+.agent-guide__content h3 { font-size:1.06rem; margin:0 0 .6rem; }
+.agent-guide__content p { margin:0 0 1em; }
+.agent-guide__content a { color:var(--agent-teal); text-decoration:underline; text-underline-offset:3px; }
+.agent-guide__content code { font-size:.9em; white-space:normal; }
+#agent-guide { scroll-margin-top:8rem; }
 .agent-workspace__rail { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,3fr); border-top:1px solid var(--agent-rule); }
 .agent-workspace .agent-workspace__panel { margin:0; min-width:0; border:0; box-shadow:none; overflow-wrap:anywhere; }
 .agent-workspace__panel h3 { font-size:1rem; margin:0 0 8px; scroll-margin-top:92px; }
@@ -5963,7 +5974,12 @@ html { scroll-padding-top: calc(var(--site-header-height) + 16px); }
     outline-offset: -3px;
 }
 .support-panel .support-turn { grid-template-columns: minmax(0, 1fr); }
-.support-panel .support-message--error { border-inline-start: 3px solid var(--color-error); }
+.support-panel .support-event { margin:0; padding-inline-start:10px; font-size:.875rem; color:var(--brand-deep-blue); border-inline-start:3px solid var(--brand-rule); }
+.support-panel .support-event--error { border-color:#bd522e; }
+.support-ticket-results { display:grid; gap:10px; min-width:0; padding:14px; color:var(--brand-deep-blue); background:var(--color-white); border:1px solid var(--brand-rule); border-radius:var(--radius-md); }
+.support-ticket-results > div { display:grid; min-width:0; gap:3px; padding-top:9px; border-top:1px solid var(--brand-rule); }
+.support-ticket-results code { font-size:.78rem; white-space:normal; overflow-wrap:anywhere; }
+.support-ticket-results p { margin:5px 0 0; white-space:pre-wrap; }
 .support-panel .support-archive-receipt {
     padding-inline-start: 9px;
     border-inline-start: 3px solid var(--color-success);
@@ -6160,8 +6176,8 @@ html { scroll-padding-top: calc(var(--site-header-height) + 16px); }
     display: block;
     margin-block: var(--space-xs);
 }
-.agent-shell .agent-bubble { scroll-margin-block-start:5rem; }
-.agent-shell .agent-bubble:focus,
+.agent-shell :is(.agent-bubble, .agent-event) { scroll-margin-block-start:5rem; }
+.agent-shell :is(.agent-bubble, .agent-event):focus,
 .agent-shell :is(.agent-messages, .agent-result-links a):focus-visible,
 :is(.agent-shell, #support-log) .agent-records summary:focus-visible {
     outline:2px solid var(--color-primary);

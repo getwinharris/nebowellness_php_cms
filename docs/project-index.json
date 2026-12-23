@@ -3,7 +3,7 @@
     "source": "App\\Services\\ProjectMapService::scan()",
     "note": "Authoritative inventory of what exists. If it is not here, it does not exist — do not assume, add it first.",
     "summary": {
-        "routes": 128,
+        "routes": 131,
         "controllers": 14,
         "services": 78,
         "views": 73,
@@ -957,6 +957,22 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/public/articles/search",
+            "name": "api.v1.search_articles",
+            "controller": "ApiController@searchArticles",
+            "view": "public/openapi",
+            "services": [
+                "ClinicKnowledgeService",
+                "BlogService",
+                "SettingsService",
+                "PublicDiscoveryService",
+                "NativeAbilityRegistry",
+                "AbilitySchema",
+                "RateLimiter"
+            ]
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/public/consultation-fees",
             "name": "api.v1.published_consultation_fees",
             "controller": "ApiController@consultationFees",
@@ -1026,6 +1042,41 @@
             "view": "public/openapi",
             "services": [
                 "CampaignPageService",
+                "SettingsService",
+                "PublicDiscoveryService",
+                "NativeAbilityRegistry",
+                "AbilitySchema",
+                "RateLimiter"
+            ]
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/public/search",
+            "name": "api.v1.search_clinic_knowledge",
+            "controller": "ApiController@searchClinic",
+            "view": "public/openapi",
+            "services": [
+                "ClinicKnowledgeService",
+                "BlogService",
+                "ConsultantService",
+                "ConsultationFeeService",
+                "CampaignPageService",
+                "SettingsService",
+                "PublicDiscoveryService",
+                "NativeAbilityRegistry",
+                "AbilitySchema",
+                "RateLimiter"
+            ]
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/public/site",
+            "name": "api.v1.published_site_identity",
+            "controller": "ApiController@siteIdentity",
+            "view": "public/openapi",
+            "services": [
+                "SiteProfileService",
+                "ClinicContactService",
                 "SettingsService",
                 "PublicDiscoveryService",
                 "NativeAbilityRegistry",

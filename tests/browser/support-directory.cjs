@@ -81,7 +81,7 @@ const {render, root, alpha, state} = require('../fixtures/site-profile-data.cjs'
             assert.equal(posts,0);
             assert.equal(await message.inputValue(),'Keep this draft');
             await select(page.locator('#support-form button[type=submit]').first());
-            await page.locator('.support-message--error').waitFor();
+            await page.locator('.support-event--error[role=alert]').waitFor();
             assert.equal(await page.locator('.support-turn #support-directory').count(),1);
             assert.equal(await message.inputValue(),'Keep this draft');
             slow = true;

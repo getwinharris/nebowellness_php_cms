@@ -19,7 +19,7 @@ $configuredCredentials = array_filter($credentialFields, static fn(string $key):
         </p>
         <div class="admin-form__row">
             <label>Agent Name<input name="agent_name" value="<?= e($secrets['agent_name']??'Agent') ?>" placeholder="Agent"></label>
-            <label>API Endpoint (base URL)<input name="api_endpoint" value="<?= e($secrets['api_endpoint']??'') ?>" placeholder="https://api.openai.com/v1"></label>
+            <label>API endpoint (base or Chat Completions URL)<input name="api_endpoint" value="<?= e($secrets['api_endpoint']??'') ?>" placeholder="https://api.openai.com/v1"></label>
             <label>API Key<input type="password" name="ai_api_key" placeholder="<?= isset($configuredCredentials['ai_api_key']) ? 'Saved · leave blank to keep' : 'sk-... or AIza...' ?>" autocomplete="new-password"></label>
         </div>
         <div class="admin-form__row">
@@ -29,7 +29,7 @@ $configuredCredentials = array_filter($credentialFields, static fn(string $key):
         <p>
             Current model: <strong><?= e($secrets['agent_model'] ?? $secrets['support_bot_model'] ?? 'gemma-4-31b-it') ?></strong>.
             OpenRouter: endpoint <code>https://openrouter.ai/api/v1</code>.
-            Google: endpoint <code>https://generativelanguage.googleapis.com/v1beta/models/</code>.
+            Google supports <code>https://generativelanguage.googleapis.com/v1beta/models/</code> and <code>https://generativelanguage.googleapis.com/v1beta/openai/</code>. See the <a href="/admin/agent#agent-guide">agent guide</a>.
         </p>
         </section>
         <section class="connection-fields" id="mail-settings" data-owner-area="Outgoing email" tabindex="-1">

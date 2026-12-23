@@ -7,8 +7,8 @@ flowchart LR
   classDef arch fill:#f1f5f9,stroke:#475569,color:#1e293b
   classDef nav fill:#fff7ed,stroke:#c2410c,color:#7c2d12
 
-  subgraph ARCH["Architecture Overview — 128 routes, 14 controllers, 78 services, 73 views, 0 data files, 22 tools"]
-    arch_routes["> Routes: 128 (Public + Auth + Payment + Admin + Support)"]:::arch
+  subgraph ARCH["Architecture Overview — 131 routes, 14 controllers, 78 services, 73 views, 0 data files, 22 tools"]
+    arch_routes["> Routes: 131 (Public + Auth + Payment + Admin + Support)"]:::arch
     arch_ctrl["> Controllers: 14"]:::arch
     arch_svc["> Services: 78"]:::arch
     arch_views["> Views: 73"]:::arch
@@ -75,6 +75,9 @@ flowchart LR
     route_get_blog["GET /blog — Blog listing — all posts with category filters"]:::route
     route_get_blog_slug["GET /blog/{slug} — Blog post — rendered from GitHub-sourced markdown"]:::route
     route_get_blog_category_slug["GET /blog/category/{slug} — Blog listing filtered by category"]:::route
+    route_get_api_v1_public_site["GET /api/v1/public/site"]:::route
+    route_get_api_v1_public_search["GET /api/v1/public/search"]:::route
+    route_get_api_v1_public_articles_search["GET /api/v1/public/articles/search"]:::route
     route_get_api_v1_public_programmes["GET /api/v1/public/programmes"]:::route
     route_get_api_v1_public_programmes_slug["GET /api/v1/public/programmes/{slug}"]:::route
     route_get_api_v1_public_programmes_slug_form["GET /api/v1/public/programmes/{slug}/form"]:::route
@@ -103,7 +106,7 @@ flowchart LR
 
   subgraph ROUTES_SUPPORT["SUPPORT Routes"]
     route_get_support["GET /support"]:::route
-    route_post_support_ask["POST /support/ask — Support bot — AI-powered Q&A"]:::route
+    route_post_support_ask["POST /support/ask — Support chat and session tools"]:::route
   end
 
   subgraph ROUTES_ADMIN["ADMIN Routes"]
@@ -781,18 +784,24 @@ flowchart LR
   controller_admincontroller --> service_blogdraftservice
   route_post_admin_blog_enhance_content --> controller_admincontroller
   route_post_admin_blog_ai_draft --> controller_admincontroller
-  route_get_api_v1_public_programmes --> controller_apicontroller
-  controller_apicontroller --> service_clinicknowledgeservice
-  controller_apicontroller --> service_campaignpageservice
+  route_get_api_v1_public_site --> controller_apicontroller
+  controller_apicontroller --> service_siteprofileservice
+  controller_apicontroller --> service_cliniccontactservice
   controller_apicontroller --> service_abilityschema
   controller_apicontroller --> service_ratelimiter
   controller_apicontroller -. renders .-> view_public_openapi
+  route_get_api_v1_public_search --> controller_apicontroller
+  controller_apicontroller --> service_clinicknowledgeservice
+  controller_apicontroller --> service_blogservice
+  controller_apicontroller --> service_consultantservice
+  controller_apicontroller --> service_consultationfeeservice
+  controller_apicontroller --> service_campaignpageservice
+  route_get_api_v1_public_articles_search --> controller_apicontroller
+  route_get_api_v1_public_programmes --> controller_apicontroller
   route_get_api_v1_public_programmes_slug --> controller_apicontroller
   route_get_api_v1_public_programmes_slug_form --> controller_apicontroller
   route_get_api_v1_public_practitioners --> controller_apicontroller
-  controller_apicontroller --> service_consultantservice
   route_get_api_v1_public_consultation_fees --> controller_apicontroller
-  controller_apicontroller --> service_consultationfeeservice
   view_public_home -. includes .-> view_partials_home_figures
   view_public_home -. includes .-> view_partials_care_icon
   view_public_home -. includes .-> view_partials_therapy_products
@@ -812,6 +821,9 @@ flowchart LR
   view_public_reset_password -. includes .-> view_partials_account_landscape
   view_layouts_app -. includes .-> view_partials_chat_directory
   view_admin_agent -. includes .-> view_partials_chat_directory
+  view_partials_chat_directory -. reads .-> route_get_api_v1_public_site
+  view_partials_chat_directory -. reads .-> route_get_api_v1_public_search
+  view_partials_chat_directory -. reads .-> route_get_api_v1_public_articles_search
   view_partials_chat_directory -. reads .-> route_get_api_v1_public_programmes
   view_partials_chat_directory -. reads .-> route_get_api_v1_public_programmes_slug
   view_partials_chat_directory -. reads .-> route_get_api_v1_public_programmes_slug_form

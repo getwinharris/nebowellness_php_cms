@@ -3920,6 +3920,30 @@
         "cms-13"
       ],
       "summary": "Trace menu paths to GET routes and shared services to their callers. Cover role destinations, branch interaction, disabled modules and sidebar links in disposable browsers. Menu activation and static wiring do not establish complete workflows or live acceptance. No coverage change."
+    },
+    {
+      "id": "agent-scoped-tools-dec23",
+      "date": "2026-12-23",
+      "issues": [
+        82,
+        128,
+        203,
+        267
+      ],
+      "components": [
+        "mcp-01",
+        "mcp-02",
+        "mcp-03",
+        "mcp-04",
+        "mcp-05",
+        "completion-01",
+        "completion-02",
+        "completion-06",
+        "harness-03",
+        "harness-07",
+        "a2ui-06"
+      ],
+      "summary": "AiClient and SecretService normalize Chat Completions URLs and retry a Gemma capacity error on the alternate model. SupportBotService and AdminController keep provider text separate from local state. PublicDiscoveryService, browserTools and McpReadService project NativeAbilityRegistry reads with session or explicit grant checks. See tests/agent-failover.test.cjs, tests/ai-probe.test.cjs, tests/public-webmcp.test.cjs and tests/browser/session-webmcp.cjs. No completion credit for native browser or live provider acceptance. Team order remains hosted and tests/browser/team-showcase.cjs checks active colour."
     }
   ]
 }

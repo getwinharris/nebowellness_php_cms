@@ -42,14 +42,14 @@ query_examples:
   - "rg -n -B4 -A12 'type: \"skill\"' .agents/index.yaml"
   - "rg -n '<term>' docs/project-index.json .agents/map.mmd .agents/index.yaml"
 summary:
-  concepts: 383
-  relationships: 377
+  concepts: 387
+  relationships: 383
   by_type:
-    blog: 5
+    blog: 6
     controller: 14
     doc: 59
     image: 40
-    route: 128
+    route: 131
     schema: 27
     service: 78
     skill: 32
@@ -81,6 +81,15 @@ concepts:
       - "help"
     filename: "how-to-request-a-consultation.md"
     header_image: "/assets/images/blog/how-to-request-a-consultation.webp"
+  - id: "blog:how-to-use-support"
+    type: "blog"
+    title: "How to use Support and check an answer"
+    description: "Ask a question, follow the source link and keep personal details out of chat."
+    resource: "content/blog/posts/how-to-use-support.md"
+    tags:
+      - "help"
+    filename: "how-to-use-support.md"
+    header_image: "/assets/images/blog/contact-form-guide.webp"
   - id: "blog:sustainable-wellness-habits"
     type: "blog"
     title: "Building wellness habits that fit your life"
@@ -742,15 +751,16 @@ concepts:
   - id: "image:assets/images/blog/contact-form-guide.webp"
     type: "image"
     title: "contact-form-guide.webp"
-    description: "Image with no static repository reference detected."
+    description: "Image referenced by 1 project resource(s)."
     resource: "assets/images/blog/contact-form-guide.webp"
     tags:
       - "image"
-      - "unreferenced"
+      - "used"
     filename: "contact-form-guide.webp"
     mime: "image/webp"
-    usage_count: 0
-    used_in: []
+    usage_count: 1
+    used_in:
+      - "content/blog/posts/how-to-use-support.md"
   - id: "image:assets/images/blog/gut-health-food.webp"
     type: "image"
     title: "gut-health-food.webp"
@@ -1924,6 +1934,26 @@ concepts:
     controller: "ApiController@temples"
     services: []
     view: "public/404"
+  - id: "route:get__api_v1_public_articles_search"
+    type: "route"
+    title: "GET /api/v1/public/articles/search"
+    description: "api.v1.search_articles"
+    resource: "app/routes.php"
+    tags:
+      - "code"
+      - "route"
+    method: "GET"
+    path: "/api/v1/public/articles/search"
+    controller: "ApiController@searchArticles"
+    services:
+      - "ClinicKnowledgeService"
+      - "BlogService"
+      - "SettingsService"
+      - "PublicDiscoveryService"
+      - "NativeAbilityRegistry"
+      - "AbilitySchema"
+      - "RateLimiter"
+    view: "public/openapi"
   - id: "route:get__api_v1_public_consultation_fees"
     type: "route"
     title: "GET /api/v1/public/consultation-fees"
@@ -2016,6 +2046,49 @@ concepts:
     controller: "ApiController@programmeForm"
     services:
       - "CampaignPageService"
+      - "SettingsService"
+      - "PublicDiscoveryService"
+      - "NativeAbilityRegistry"
+      - "AbilitySchema"
+      - "RateLimiter"
+    view: "public/openapi"
+  - id: "route:get__api_v1_public_search"
+    type: "route"
+    title: "GET /api/v1/public/search"
+    description: "api.v1.search_clinic_knowledge"
+    resource: "app/routes.php"
+    tags:
+      - "code"
+      - "route"
+    method: "GET"
+    path: "/api/v1/public/search"
+    controller: "ApiController@searchClinic"
+    services:
+      - "ClinicKnowledgeService"
+      - "BlogService"
+      - "ConsultantService"
+      - "ConsultationFeeService"
+      - "CampaignPageService"
+      - "SettingsService"
+      - "PublicDiscoveryService"
+      - "NativeAbilityRegistry"
+      - "AbilitySchema"
+      - "RateLimiter"
+    view: "public/openapi"
+  - id: "route:get__api_v1_public_site"
+    type: "route"
+    title: "GET /api/v1/public/site"
+    description: "api.v1.published_site_identity"
+    resource: "app/routes.php"
+    tags:
+      - "code"
+      - "route"
+    method: "GET"
+    path: "/api/v1/public/site"
+    controller: "ApiController@siteIdentity"
+    services:
+      - "SiteProfileService"
+      - "ClinicContactService"
       - "SettingsService"
       - "PublicDiscoveryService"
       - "NativeAbilityRegistry"
@@ -4672,7 +4745,13 @@ relationships:
     to: "service:AbilitySchema"
     relation: "uses"
   - from: "controller:ApiController"
+    to: "service:BlogService"
+    relation: "uses"
+  - from: "controller:ApiController"
     to: "service:CampaignPageService"
+    relation: "uses"
+  - from: "controller:ApiController"
+    to: "service:ClinicContactService"
     relation: "uses"
   - from: "controller:ApiController"
     to: "service:ClinicKnowledgeService"
@@ -4697,6 +4776,9 @@ relationships:
     relation: "uses"
   - from: "controller:ApiController"
     to: "service:SettingsService"
+    relation: "uses"
+  - from: "controller:ApiController"
+    to: "service:SiteProfileService"
     relation: "uses"
   - from: "controller:AuthController"
     to: "service:AuthService"
@@ -5070,6 +5152,9 @@ relationships:
   - from: "route:get__api_temples"
     to: "controller:ApiController"
     relation: "handled_by"
+  - from: "route:get__api_v1_public_articles_search"
+    to: "controller:ApiController"
+    relation: "handled_by"
   - from: "route:get__api_v1_public_consultation_fees"
     to: "controller:ApiController"
     relation: "handled_by"
@@ -5083,6 +5168,12 @@ relationships:
     to: "controller:ApiController"
     relation: "handled_by"
   - from: "route:get__api_v1_public_programmes__slug__form"
+    to: "controller:ApiController"
+    relation: "handled_by"
+  - from: "route:get__api_v1_public_search"
+    to: "controller:ApiController"
+    relation: "handled_by"
+  - from: "route:get__api_v1_public_site"
     to: "controller:ApiController"
     relation: "handled_by"
   - from: "route:get__auth_google"

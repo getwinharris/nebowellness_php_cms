@@ -160,6 +160,7 @@ final class AgentConversation
     {
         $previous = [];
         foreach (array_slice($this->state['turns'], -4) as $turn) {
+            if (!in_array($turn['response']['response_mode'] ?? '', ['model_direct','model_with_retrieval'],true)) continue;
             $previous[] = [
                 'question' => mb_substr(AgentSessionService::redact($turn['question']), 0, 400),
                 'reply' => mb_substr(AgentSessionService::redact($turn['response']['answer'] ?? $turn['response']['reply']), 0, 600),

@@ -534,8 +534,10 @@ final class AdminController extends BaseController {
     }
 
     public function agentAsk(): void{
+        if (($_POST['intent']??null)==='webmcp') { $this->browserTools('admin'); return; }
         if (array_key_exists('quick_report', $_POST)) { $this->quickReport(); return; }
         $message = is_string($_POST['message'] ?? null) ? trim($_POST['message']) : '';
+        $message = \App\Services\AgentSessionService::redact($message);
         $chat = new AgentConversation('admin');
         $turnId = $this->handleConversation($chat, $message);
         if ($message === '' || mb_strlen($message) > 8000) {
@@ -588,16 +590,19 @@ final class AdminController extends BaseController {
             if ($attachments['context'] !== '') {
                 $context .= "\n\nDocuments the owner attached with @:" . $attachments['context'];
             }
-            if (!empty($modelConfig['apiKey'])) {
-                if ($turnId !== null) $context .= $chat->promptContext();
-                $answer = $this->callAiApi($modelConfig, $message, $context, $trace, $tools);
-            } else {
-                $answer = "AI model not configured. Go to Admin → Integrations and set api_endpoint, ai_api_key, and agent_model.";
+            if (empty($modelConfig['apiKey'])) {
+                (new AuditLogService())->agentRun('admin', 'error', $startedAt, $trace);
+                $this->jsonResponse(['error'=>'Set up a model API key in Integrations before starting a chat.',
+                    'response_mode'=>'unavailable','missing'=>$attachments['missing']],503);
+                return;
             }
-            $failed = empty($modelConfig['apiKey']) || $answer === '' || \App\Services\AiClient::isError($answer);
+            if ($turnId !== null) $context .= $chat->promptContext();
+            $answer = $this->callAiApi($modelConfig, $message, $context, $trace, $tools);
+            $failed = $answer === '' || \App\Services\AiClient::isError($answer) || !$trace->hasCompletedInference();
             (new AuditLogService())->agentRun('admin', $failed ? 'error' : 'model', $startedAt, $trace);
             if ($failed) {
-                $this->jsonResponse(['error'=>'The model could not answer. Try again or use a clinic workflow from the sidebar.', 'missing'=>$attachments['missing']],502);
+                $this->jsonResponse(['error'=>'The model could not answer. Retry or check the request in Recent runs.',
+                    'response_mode'=>'unavailable','missing'=>$attachments['missing']],502);
                 return;
             }
             $response = ['answer' => $answer, 'missing' => $attachments['missing']] + $tools->replyMetadata($trace);

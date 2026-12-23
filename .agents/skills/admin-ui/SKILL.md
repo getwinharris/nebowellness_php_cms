@@ -286,3 +286,5 @@ router, CSRF, module gates, unavailable data, legacy rows and role rejection.
 Run `node tests/browser/agent-workspace.cjs` for refresh, keyboard navigation,
 delayed replies and draft preservation. Confirm totals against the linked
 inbox filter and keep production counts out of public screenshots.
+
+For Enterprise Agent, verify the Agent guide deep link, keyboard navigation, retry status without an AI avatar and real model text after recovery. Check that operator instructions and grant commands are absent from the public guide and Help blog.

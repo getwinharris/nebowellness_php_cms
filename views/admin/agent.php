@@ -32,6 +32,7 @@ $__suggestions = [
     ['article', 'Draft an article', 'Review before saving', $__blogEnabled ? '/create-blog' : null],
 ];
 ?>
+<script src="/assets/session-webmcp.js?v=<?= filemtime(app_path('assets/session-webmcp.js')) ?>" defer></script>
 <div class="agent-workspace">
 <section class="agent-shell" aria-label="Agent workspace">
     <div class="agent-conversation-tools">
@@ -218,6 +219,23 @@ $__suggestions = [
             </details>
         <?php endforeach; ?>
     </section>
+    </div>
+</details>
+<details class="agent-diagnostics agent-guide">
+    <summary id="agent-guide"><?php $__icon('lock') ?> Agent guide <?php $__icon('chevron') ?></summary>
+    <div class="agent-guide__content">
+        <div>
+            <h3>Connect the model</h3>
+            <p>Both chats use <a href="/admin/integrations#model-settings">Model settings</a>. Enter the model ID, its matching key and an OpenAI-compatible base such as <code>https://api.openai.com/v1</code>. A full Chat Completions URL also works. For Google, choose the native models URL or its <code>/v1beta/openai</code> base.</p>
+            <p>Save, then <a href="/admin/integrations#test-ai">verify text and tools</a>. Try a greeting and ask for current consultation fees. Open <a href="#agent-traces-title">Recent runs</a> to check the provider result and tool call. HTTP 503 means the provider was unavailable. Retry later. Reports remain available independently.</p>
+        </div>
+        <div>
+            <h3>Check who can read what</h3>
+            <p>On Support, visitors can search public pages and signed-in customers can find their own service links. Here you can also read report totals and programme drafts. Supported browsers discover these WebMCP tools automatically. Access is checked again on every call.</p>
+            <h3>Connect a trusted MCP client</h3>
+            <p>Use Streamable HTTP at <code><?= e(\App\Services\SeoService::publicUrl('/mcp')) ?></code>. In a private server terminal, issue a seven-day public read grant with <code>./bapXcms mcp:grants issue Client 7</code>. Use <code>issue-owner-reports</code> instead only for a client approved to see private reports and draft summaries.</p>
+            <p>Store the one-time bearer token in the client’s secret manager. Check <code>tools/list</code> and test <code>published_practitioners</code> with <code>{}</code>. Find the grant ID with <code>./bapXcms mcp:grants list</code>. Remove access using <code>./bapXcms mcp:grants revoke ID</code>. Never paste tokens into chat.</p>
+        </div>
     </div>
 </details>
 <nav class="agent-workflows" aria-label="Operations links">

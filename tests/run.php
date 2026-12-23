@@ -1340,7 +1340,7 @@ $tests['agent conversations isolate surfaces, accounts, replay and quoted contex
         $_SESSION = [];
         $support = new App\Services\AgentConversation('support');
         for ($i = 0; $i < 15; $i++) {
-            $support->remember(str_pad((string)$i, 32, 'f'), "Question {$i}", ['reply' => "Answer {$i}", 'sensitive' => 'discard this']);
+            $support->remember(str_pad((string)$i, 32, 'f'), "Question {$i}", ['reply' => "Answer {$i}", 'response_mode'=>$i===12?'verified_form':'model_direct', 'sensitive' => 'discard this']);
         }
         $resumed = new App\Services\AgentConversation('support');
         $snapshot = $resumed->snapshot();
@@ -1350,7 +1350,8 @@ $tests['agent conversations isolate surfaces, accounts, replay and quoted contex
         assertTrue(!str_contains(json_encode($snapshot), 'discard this'), 'Unknown provider fields never enter session history');
         assertTrue(str_contains($resumed->promptContext(), 'Question 11') && !str_contains($resumed->promptContext(), 'Question 10'), 'Only the last four turns reach the provider');
         $lastId = str_pad('14', 32, 'f');
-        assertSame(['reply' => 'Answer 14'], $resumed->replay($lastId, 'Question 14')['response'], 'An accepted retry returns its original response');
+        assertTrue(!str_contains($resumed->promptContext(), 'Question 12'), 'Scripted legacy messages stay out of new prompts');
+        assertSame(['reply' => 'Answer 14', 'response_mode'=>'model_direct'], $resumed->replay($lastId, 'Question 14')['response'], 'An accepted retry returns its original response');
         try {
             $resumed->replay($lastId, 'Different question');
             throw new RuntimeException('Conflicting retry should fail');
@@ -2442,6 +2443,7 @@ $tests['public discovery honors media preferences and uses canonical, script-saf
     $contract = json_decode(ob_get_clean(), true, 512, JSON_THROW_ON_ERROR);
     assertSame([
         '/', '/llms.txt', '/ai-assistants.txt', '/sitemap.xml',
+        '/api/v1/public/site', '/api/v1/public/search', '/api/v1/public/articles/search',
         '/api/v1/public/programmes', '/api/v1/public/programmes/{slug}', '/api/v1/public/programmes/{slug}/form',
         '/api/v1/public/practitioners', '/api/v1/public/consultation-fees',
     ], array_keys($contract['paths']), 'Only reviewed public discovery and read operations are advertised');
@@ -2733,8 +2735,10 @@ $tests['support assistant answers signed-out visitors instead of printing a menu
     $service = file_get_contents(app_path('app/Services/SupportBotService.php'));
     assertTrue(!str_contains($service, "\$reply = !\$context['signed_in'] ? \$this->fallbackReply"),
         'Guests must not be short-circuited past the model for every question');
-    assertTrue(str_contains($service, "!\$context['signed_in'] && \$this->isPrivateAccountQuestion(\$message)"),
-        'Only a personal-account question should short-circuit a guest');
+    assertTrue(!str_contains($service,'function ticketReply(') && !str_contains($service,'function programmeFormReply('),
+        'Typed requests must never be answered with a ticket or programme script');
+    assertTrue(str_contains($service, 'if ($private && !$customer)') && str_contains($service, "'path'=>'/login'"),
+        'Private access remains guarded with a separate sign-in action');
     assertTrue(str_contains($service, 'Answer directly and briefly'),
         'Prompt should forbid answering anything beyond the question');
     assertTrue(str_contains($service, 'do not introduce yourself'),

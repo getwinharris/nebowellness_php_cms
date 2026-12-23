@@ -8,6 +8,44 @@ abstract class BaseController {
     protected array $seoOverrides = [];
     private ?\Closure $agentJournal = null;
 
+    /** Session-only browser reads. Only the authenticated admin controller can choose admin. */
+    protected function browserTools(string $surface): void {
+        $this->isApiRequest = true;
+        header('Cache-Control: private, no-store');
+        $this->validateCsrf();
+        $this->checkRateLimit('agent-tools-'.$surface, 60, 60);
+        $user = (new \App\Services\AuthService())->user();
+        if ($surface === 'admin' && ($user['role']??null)!=='admin' && empty($user['is_admin'])) {
+            $this->jsonResponse(['error'=>'Admin access required.'],403);
+        }
+        $list = ($_POST['method']??null)==='tools/list';
+        $fields = $list ? ['intent','method','_csrf'] : ['intent','method','_csrf','name','arguments'];
+        if ($_FILES || array_diff(array_keys($_POST),$fields) || (!$list && (
+            ($_POST['method']??null)!=='tools/call' || !is_string($_POST['name']??null) ||
+            !is_string($_POST['arguments']??null) || strlen($_POST['arguments'])>8192 ||
+            !(($args=json_decode($_POST['arguments'],false,8)) instanceof \stdClass)
+        ))) $this->jsonResponse(['error'=>'Invalid tool request.'],400);
+        try {
+            $db = new \App\Services\DatabaseService();
+            $modules = (new \App\Services\SettingsService($db))->strictModules();
+            $registry = new \App\Services\NativeAbilityRegistry($db,$surface,$modules,
+                $surface==='support' ? fn()=>(new \App\Services\AgentContextService($db))->supportContext($user,false,[]) : null);
+            $allowed = [];
+            foreach ($registry->discover() as $tool) {
+                if (($tool['annotations']['readonly']??false)!==true) continue;
+                $allowed[$tool['name']] = ['name'=>$tool['name'],'description'=>$tool['description'],
+                    'inputSchema'=>$tool['input_schema'],'outputSchema'=>$tool['output_schema']];
+            }
+            if ($list) $this->jsonResponse(['tools'=>array_values($allowed)]);
+            if (!isset($allowed[$_POST['name']])) $this->jsonResponse(['error'=>'Tool unavailable.'],403);
+            $result = $registry->invoke($_POST['name'],(array)$args);
+            if (isset($result['error'])) $this->jsonResponse(['error'=>'The requested information is unavailable.'],422);
+            $this->jsonResponse(['result'=>$result]);
+        } catch (\Throwable) {
+            $this->jsonResponse(['error'=>'Tools temporarily unavailable.'],503);
+        }
+    }
+
     protected function journalResponse(AgentConversation $chat, ?string $turnId, string $message, \App\Services\AgentRunTrace $trace, bool $archive): void {
         if ($turnId === null) return;
         $this->agentJournal = static function(array $data, int $status) use ($chat,$turnId,$message,$trace,$archive): array {

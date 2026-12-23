@@ -102,7 +102,9 @@
     const supportPages = new Set([
         '/', '/#team', '/about', '/login', '/support', '/contact', '/contact#contact-form', '/contact#consultation-fees',
     ]);
-    if (form.querySelector('.support-panel__handoff')) supportPages.add('/account/therapy');
+    const canViewTickets = !!form.querySelector('.support-panel__handoff');
+    if (canViewTickets) supportPages.add('/account/therapy');
+    const isModelReply = mode => ['model_direct', 'model_with_retrieval'].includes(mode);
 
     function isActionPath(path) {
         if (typeof path !== 'string' || path.length > 256) return false;
@@ -117,7 +119,13 @@
     function appendMessage(turn, speaker, value) {
         const line = document.createElement('p');
         line.className = speaker === 'You' ? 'support-message support-message--customer' : 'support-message';
-        if (speaker === 'Support unavailable') line.className += ' support-message--error';
+        if (speaker !== 'You' && speaker !== 'Support AI') {
+            line.className = 'support-event';
+            if (speaker === 'Support unavailable') {
+                line.className += ' support-event--error';
+                line.setAttribute('role', 'alert');
+            }
+        }
         const label = document.createElement('strong');
         label.textContent = speaker + ':';
         line.append(label, ' ' + value);
@@ -243,7 +251,37 @@
 
     function replyLabel(mode) {
         if (mode === 'verified_form') return 'Verified enquiry form';
-        return mode === 'application_action' ? 'Support action' : 'Support AI';
+        return isModelReply(mode) ? 'Support AI' : 'Support action';
+    }
+
+    // Ticket details belong to the current account. Never restore or persist this panel.
+    function appendTickets(turn, tickets) {
+        if (!canViewTickets || !Array.isArray(tickets) || tickets.length > 5) return;
+        const titles = { open: 'Open', answered: 'Answered', closed: 'Closed' };
+        if (!tickets.every(item => item && typeof item.id === 'string' &&
+            /^(?:[a-f0-9]{16}|[a-f0-9]{32})$/.test(item.id) && Object.hasOwn(titles, item.status) &&
+            (item.reply == null || typeof item.reply === 'string'))) return;
+        const section = document.createElement('section');
+        section.className = 'support-ticket-results';
+        section.setAttribute('aria-label', 'Your support tickets');
+        const heading = document.createElement('strong');
+        heading.textContent = tickets.length ? 'Your support tickets' : 'No matching tickets in your account';
+        section.append(heading);
+        for (const ticket of tickets) {
+            const row = document.createElement('div');
+            const state = document.createElement('strong');
+            state.textContent = titles[ticket.status];
+            const reference = document.createElement('code');
+            reference.textContent = ticket.id;
+            row.append(state, reference);
+            if (ticket.reply) {
+                const reply = document.createElement('p');
+                reply.textContent = ticket.reply;
+                row.append(reply);
+            }
+            section.append(row);
+        }
+        turn.append(section);
     }
 
     function appendSources(turn, sources) {
@@ -324,6 +362,7 @@
                 const turn = document.createElement('div');
                 turn.className = 'support-turn';
                 appendMessage(turn, 'You', entry.question);
+                if (typeof entry.response.reply !== 'string' || !entry.response.reply.trim() || entry.response.response_mode === 'unavailable') continue;
                 latestReply = appendMessage(turn, replyLabel(entry.response.response_mode), entry.response.reply);
                 appendActions(turn, validActions(entry.response.actions));
                 if (['verified_form', 'model_with_retrieval'].includes(entry.response.response_mode)) appendSources(turn, entry.response.sources);
@@ -487,7 +526,7 @@
             traceId = response.headers.get('X-Agent-Trace');
             if (response.status >= 400 && response.status < 500 && ![408, 429].includes(response.status)) canRetry = false;
             const result = await response.json();
-            failed = !response.ok || result.response_mode === 'unavailable' || !!result.error || typeof result.reply !== 'string' || !result.reply.trim();
+            failed = !response.ok || (isTicket ? result.response_mode === 'unavailable' : !isModelReply(result.response_mode)) || !!result.error || typeof result.reply !== 'string' || !result.reply.trim();
             if (isTicket && !failed && (result.response_mode !== 'application_action' ||
                 typeof result.ticket_id !== 'string' || !/^(?:[a-f0-9]{16}|[a-f0-9]{32})$/.test(result.ticket_id))) {
                 throw Error('Missing ticket receipt');
@@ -495,6 +534,7 @@
             actions = validActions(result.actions);
             reply = failed ? String(result.error || 'Unable to answer right now.') : result.reply;
             responseLine = appendMessage(turn, failed ? 'Support unavailable' : replyLabel(result.response_mode), reply);
+            if (!failed && !isTicket && result.memory === 'none') appendTickets(turn, result.tickets);
             appendActions(turn, actions);
             if (!failed && result.response_mode === 'model_with_retrieval') {
                 if (!window.BapxA2ui?.append(turn, result.a2ui)) {
@@ -510,7 +550,7 @@
                 writeStorage(ticketKey, null);
             }
             appendArchiveStatus(turn, result.archive_status);
-            if (!failed && result.response_mode === 'application_action' && actions.some(action => action.type === 'navigate' && action.path === result.open)) openPath = result.open;
+            if (!failed && !isTicket && isModelReply(result.response_mode) && actions.some(action => action.type === 'navigate' && action.path === result.open)) openPath = result.open;
         } catch {
             failed = true;
             const guidance = isTicket
