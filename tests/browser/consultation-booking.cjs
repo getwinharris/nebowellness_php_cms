@@ -21,6 +21,24 @@ async function programmeBooking({browser,p,base,width,go,dim,db,stage}){
     assert.equal(await p.locator('.campaign-page a[href="/book"]').count(),0);
     settings.booking_schedule.enabled=true;
 
+    if (width===375) {
+        stage('programme enquiry retry across a scheduling change');
+        const form=p.locator('#campaign-enquiry form');
+        const csrf=await form.locator('[name=_csrf]').inputValue();
+        const token=await form.locator('[name=submission_token]').inputValue();
+        db.campaign_pages.active.form_phone='required';
+        for(const [submission_token,notice] of [[token,/questions or price have changed/],[token,/expired/]]){
+            const rejected=await p.request.post(base+programmePath+'/enquire',{
+                form:{_csrf:csrf,submission_token}, maxRedirects:0
+            });
+            assert.equal(rejected.status(),302);
+            assert.equal(rejected.headers().location,programmePath+'#campaign-enquiry');
+            await p.reload({waitUntil:'domcontentloaded'});
+            assert.match(await p.locator('#campaign-enquiry [role=alert]').innerText(),notice);
+            assert.notEqual(await form.locator('[name=submission_token]').inputValue(),token);
+            assert.equal(await form.locator('.otp-send').count(),1);
+        }
+    }
     stage('programme directory');
     await go(p,'/campaigns');
     await dim(p);

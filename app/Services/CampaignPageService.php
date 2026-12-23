@@ -8,6 +8,7 @@ final class CampaignPageService {
         'form_button' => 'Request a call back',
     ];
     public const FORM_NOTE = 'Submitting this form sends an enquiry. A session is arranged separately with our team.';
+    public const BOOKING_HANDOFF = 'Open the booking page at /book. Choose a consultation there to review availability and any verification requirements.';
     public const FORM_HANDOFF = 'Open the service page to submit an enquiry. The visitor completes any verification there. An enquiry does not reserve a time, confirm a booking or take payment.';
     public const FIELD_TYPES = [
         'text' => 'Short text',
@@ -295,10 +296,13 @@ final class CampaignPageService {
     public function publishedForm(string $slug): ?array {
         $settings = new SettingsService($this->store);
         if (empty($settings->strictModules()['campaigns'])) return null;
-        // A booking link has no public programme form or questions to disclose.
-        if (AppointmentService::publicLinks($settings->strictPublic())['services']) return null;
         $page = $this->findPublished($slug);
         if ($page === null) return null;
+        if (AppointmentService::publicLinks($settings->public())['services']) {
+            // A link has no enquiry questions. The booking flow owns its own checks and prices.
+            return ['url'=>'/book','fields'=>[],'email_verification_required'=>false,
+                'programme_fee_paise'=>null,'next_step'=>self::BOOKING_HANDOFF];
+        }
         return self::formDefinition($page);
     }
 

@@ -17,7 +17,7 @@ The native skills `rea-wp-abilities-api` and `rea-wp-playground` separate domain
 | published_practitioners | GET /api/v1/public/practitioners | Shared read |
 | published_consultation_fees | GET /api/v1/public/consultation-fees | Shared read |
 
-The programme list follows the published homepage selection. The service directory also links to individual published pages. Resolve the slug from a published programme URL. The form lookup describes public questions and the enquiry handoff. A consultation display fee does not create an offer. No tool calculates open slots or claims that an enquiry reserves a time.
+The programme list follows the published homepage selection. The service directory also links to individual published pages. Resolve the slug from a published programme URL. The form lookup returns /book with empty enquiry fields when central booking is available. Otherwise it describes public questions and the enquiry handoff. A consultation display fee does not create an offer. No tool calculates open slots or claims that an enquiry reserves a time.
 
 ## Browser discovery and execution
 

@@ -157,10 +157,26 @@ namespace {
     $settings['booking_schedule'] = ['enabled'=>true]+App\Services\BookingSchedule::fromSettings([]);
     $cache = new ReflectionProperty(SettingsService::class, 'cache');
     $cache->setValue(null,$settings);
-    $check(isset($native->invoke($form,['slug'=>'coaching'])['error']), 'Booking handoff hides unused enquiry fields');
+    $handoff = $native->invoke($form,['slug'=>'coaching']);
+    $check($handoff===['url'=>'/book','fields'=>[],'email_verification_required'=>false,
+        'programme_fee_paise'=>null,'next_step'=>App\Services\CampaignPageService::BOOKING_HANDOFF], 'Only the booking handoff is published');
+    $check($public->invoke($form,['slug'=>'coaching'])===$handoff, 'Public booking handoff');
+    $check(isset($native->invoke($form,['slug'=>'draft'])['error']), 'Booking does not expose drafts');
+    foreach ([$guest,$support,$admin] as $chat) {
+        $trace=new App\Services\AgentRunTrace();
+        for ($i=0;$i<12;$i++) $trace->source('/campaigns/example-'.$i);
+        $check($chat->executeModelCall($form,['slug'=>'coaching'],$trace)===$handoff && $trace->sources()[0]==='/book', 'Booking evidence');
+        $trace->provider('google','fixture',200,0,microtime(true),true);
+        $question='Where is the programme form?';
+        $check($chat->acceptsEvidence($question,'Open the booking page at /book.',$trace),'Verified invitation');
+        foreach (['Booking confirmed at /book','Send your phone to /book','Open the booking page at /book?x=1',
+                  'Open the booking page at https://outside.invalid/book','Open /campaigns/coaching#campaign-enquiry'] as $unsafe) {
+            $check(!$chat->acceptsEvidence($question,$unsafe,$trace),'Reject unverified booking claims and links');
+        }
+    }
     $settings['consultation_fees'][0]['bookable'] = false;
     $cache->setValue(null,$settings);
-    $check(!isset($native->invoke($form,['slug'=>'coaching'])['error']), 'No bookable service preserves enquiries');
+    $check($native->invoke($form,['slug'=>'coaching'])===$results[$form], 'No bookable service preserves enquiries');
     SettingsService::flushCache();
     $db->campaigns = false;
     foreach ([$guest,$support,$admin] as $chat) $check(isset($chat->executeModelCall($form,['slug'=>'coaching'],null)['error']), 'Stale module denied');

@@ -9,7 +9,11 @@ sections use the same closing band. Directory cards still open programme details
 A GET creates no hold, enquiry token or payment. The calendar owns availability
 and validates each reservation. Programme approval and price remain separate.
 No personal data or programme selection is added to the link. The public form
-lookup omits unavailable forms, and preview controls remain noninteractive.
+lookup validates the published slug, then returns the exact /book destination,
+empty enquiry fields, no programme payment quote and a short invitation.
+This does not assert that the separate booking flow has no verification.
+Both chats require a successful lookup and the exact observed path before
+displaying the invitation. Preview controls remain noninteractive.
 
 Disabled scheduling or an empty bookable catalogue restores the existing enquiry
 path. Preserve pending responses and validation errors on the original page.

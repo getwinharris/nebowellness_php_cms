@@ -389,7 +389,7 @@ final class PublicController extends BaseController {
         $this->validateCsrf();
         $token = is_string($_POST['submission_token'] ?? null) ? $_POST['submission_token'] : '';
         if (!preg_match('/^[a-f0-9]{32}$/', $token) || !isset($_SESSION['campaign_tokens'][$slug][$token])) {
-            $this->flash('This form has expired. Please try again.', 'error');
+            $_SESSION['campaign_form'] = ['slug'=>$slug, 'errors'=>['This form has expired. Please try again.']];
             $this->redirect('/campaigns/' . rawurlencode($slug) . '#campaign-enquiry');
         }
         if ($_SESSION['campaign_tokens'][$slug][$token] === 'done') {
@@ -399,12 +399,12 @@ final class PublicController extends BaseController {
         $quote = CampaignPageService::paymentSnapshot($page);
         if ($_SESSION['campaign_tokens'][$slug][$token] !== CampaignPageService::enquirySnapshot($page)) {
             unset($_SESSION['campaign_tokens'][$slug][$token]);
-            $this->flash('The programme, questions or price have changed. Review the updated details before sending your enquiry.', 'error');
+            $_SESSION['campaign_form'] = ['slug'=>$slug, 'errors'=>['The programme, questions or price have changed. Review the updated details before sending your enquiry.']];
             $this->redirect('/campaigns/' . rawurlencode($slug) . '#campaign-enquiry');
         }
         $this->checkRateLimit('campaign-enquiry', 3, 120);
         if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 40000) {
-            $this->flash('The enquiry is too long. Please shorten it.', 'error');
+            $_SESSION['campaign_form'] = ['slug'=>$slug, 'errors'=>['The enquiry is too long. Please shorten it.']];
             $this->redirect('/campaigns/' . rawurlencode($slug) . '#campaign-enquiry');
         }
         $length = static fn(string $value): int => preg_match_all('/./us', $value) ?: 0;

@@ -46,7 +46,7 @@ $menuRead = ($ownerRoutes && $path==='/blog') || in_array($path,$ownerRoutes,tru
     || $path==='/campaigns'
     || ($path==='/logout' && (getenv('QA_NAVIGATION')==='1' || getenv('QA_CUSTOMER_TOKEN')))
 );
-if (!$menuRead && !preg_match('~^/(book(?:/calendar|/pay)?|account/intake|admin/appointments|admin/agent(?:/ask)?|admin/therapy|payment/therapy/cashfree/webhook/test|admin/settings(?:/save)?|admin/appearance(?:/save)?|admin/site-profile(?:/save)?|contact|support/ask|admin/campaigns|admin/campaign_pages/save|admin/integrations(?:/save)?|campaigns/(?:demo|details)-[0-9]+|login|register|auth/google(?:/callback)?|forgot-password|reset-password|account/(?:therapy(?:/[a-z]+/(?:receipt|cashfree-return|pay|verify))?|dashboard(?:/orders|/install)?|orders/(?:fixture|private)(?:/invoice)?))$~D',$path)) {http_response_code(404);exit;}
+if (!$menuRead && !preg_match('~^/(book(?:/calendar|/pay)?|account/intake|admin/appointments|admin/agent(?:/ask)?|admin/therapy|payment/therapy/cashfree/webhook/test|admin/settings(?:/save)?|admin/appearance(?:/save)?|admin/site-profile(?:/save)?|contact|support/ask|admin/campaigns|admin/campaign_pages/save|admin/integrations(?:/save)?|campaigns/(?:demo|details)-[0-9]+|campaigns/demo-[0-9]+/enquire|login|register|auth/google(?:/callback)?|forgot-password|reset-password|account/(?:therapy(?:/[a-z]+/(?:receipt|cashfree-return|pay|verify))?|dashboard(?:/orders|/install)?|orders/(?:fixture|private)(?:/invoice)?))$~D',$path)) {http_response_code(404);exit;}
 if (getenv('BAPX_DB_MODE')!=='remote'||!preg_match('~^http://localhost:[0-9]+/remotedb$~D',getenv('BAPX_REMOTE_DB_URL'))) exit;
 function curl_exec($handle) {
     $url=curl_getinfo($handle,CURLINFO_EFFECTIVE_URL);

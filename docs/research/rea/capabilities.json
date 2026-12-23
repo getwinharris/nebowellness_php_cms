@@ -4028,7 +4028,7 @@
       "date": "2026-12-23",
       "issues": [284],
       "components": ["cms-02", "service-01", "service-08"],
-      "summary": "Reviewed app/Services/AppointmentService.php, app/Services/CampaignPageService.php, views/public/campaign.php and views/partials/campaign-enquiry.php. tests/browser/consultation-booking.cjs exercises native links, fallback forms and calendar entry. tests/browser/cms-forms.cjs checks published embeds and previews. tests/fixtures/public-webmcp.php checks that unavailable form fields stay private. No capability increase or live credit."
+      "summary": "Reviewed app/Services/AppointmentService.php, app/Services/CampaignPageService.php, views/public/campaign.php and views/partials/campaign-enquiry.php. tests/browser/consultation-booking.cjs exercises native links, fallback forms and calendar entry. tests/browser/cms-forms.cjs checks published embeds and previews. tests/fixtures/public-webmcp.php checks app/Services/AgentToolRegistry.php and app/Services/NativeAbilityRegistry.php for an observed /book link without unused fields, unverified claims or private data. No capability increase or live credit."
     },
     {
       "id": "285-programme-card-spacing",

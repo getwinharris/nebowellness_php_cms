@@ -6,7 +6,7 @@ const {execFileSync} = require('node:child_process');
 const {randomBytes} = require('node:crypto');
 
 exports.mutation = ({body, db, ok, reject}) => {
-    const {action, collection, record, records, address} = body;
+    const {action, collection, record, address} = body;
     if (action === 'register_customer' && collection === 'users' &&
         record?.role === 'customer' && record.email === 'new@example.test' &&
         record.password_hash && record.accepted_terms_at && address?.is_default === true &&
@@ -27,10 +27,12 @@ exports.mutation = ({body, db, ok, reject}) => {
         }
     }
     // SMTP is intentionally absent. The real mail service records the failed delivery attempt.
-    if (action === 'replace' && collection === 'mail_queue' && records?.length === 1 &&
-        records[0].status === 'failed' && db.mail_queue?.[records[0].id]?.status === 'pending') {
-        db.mail_queue[records[0].id] = records[0];
-        return ok({});
+    if (action === 'upsert' && collection === 'mail_queue' && record?.status === 'failed' &&
+        db.mail_queue?.[record.id]?.status === 'pending' && record.failed_at &&
+        record.last_error === 'Email delivery is not configured.' &&
+        Object.keys(record).every(key => ['id','status','last_error','failed_at'].includes(key))) {
+        Object.assign(db.mail_queue[record.id], record);
+        return ok({record:db.mail_queue[record.id]});
     }
     return reject();
 };
