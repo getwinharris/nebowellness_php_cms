@@ -4969,9 +4969,6 @@ body { overflow-x: clip; }
         animation-duration: .42s;
     }
     .editorial-stack .chapter-item-arrived:focus-within { animation: none; }
-    .editorial-stack .program-slide.is-rail-current {
-        box-shadow: inset 0 -1px 0 var(--brand-rule);
-    }
 }
 @media (max-width: 743px) and (prefers-reduced-motion: no-preference) {
     .stack-ready:not(.stack-keyboard-flow) > .nebo-home-hero {
@@ -6495,10 +6492,13 @@ html[data-chat-viewport], html[data-chat-viewport] body { height:100%; overflow:
 }
 
 #program-rail .program-slide__body {
+    min-width: 0;
     min-height: 0;
-    padding: 24px 0 8px;
+    padding: 22px clamp(14px, 1.25vw, 20px) 12px;
     gap: 11px;
+    overflow-wrap: anywhere;
 }
+#program-rail .program-slide__body:not(:has(.program-slide__meta)) { grid-template-rows: auto 1fr auto; }
 
 #program-rail .program-slide__meta {
     color: var(--brand-deep-blue);
@@ -6510,7 +6510,8 @@ html[data-chat-viewport], html[data-chat-viewport] body { height:100%; overflow:
 #program-rail .program-slide h3 {
     color: var(--color-ink);
     font-size: clamp(1.15rem, 1.5vw, 1.45rem);
-    font-weight: 450;
+    font-weight: 600;
+    line-height: 1.27;
     text-wrap: balance;
 }
 
@@ -6754,7 +6755,7 @@ html[data-chat-viewport], html[data-chat-viewport] body { height:100%; overflow:
     #program-rail { margin-inline-end: 0; }
     #program-rail .program-slide { flex-basis: min(280px, 80vw); }
     #program-rail .program-slide__media { aspect-ratio: 7 / 8; max-height: 330px; }
-    #program-rail .program-slide__body { padding: 18px 0 8px; gap: 8px; }
+    #program-rail .program-slide__body { padding: 18px 16px 10px; gap: 8px; }
     #program-rail .program-slide h3 { font-size: 1.3rem; }
 }
 
@@ -7537,7 +7538,7 @@ main:has(> :is(.campaign-index, .campaign-page)) { padding-block-start: 0; paddi
         box-shadow: var(--booking-selection, inset 0 0 transparent), inset 0 0 0 3px var(--card-edge);
     }
     /* Inset edges remain visible inside clipped rails and on full-bleed images. */
-    [data-card-feedback=on] :is(.program-slide__card-link,.team-slide__media,.nebo-care-mosaic__card,
+    [data-card-feedback=on] :is(.team-slide__media,.nebo-care-mosaic__card,
         .therapy-feature,.therapy-product,.blog-card):is([data-card-hover],[data-card-press],[data-card-key]):not(:focus-visible) {
         outline: 2px solid var(--card-edge);
         outline-offset: -2px;
