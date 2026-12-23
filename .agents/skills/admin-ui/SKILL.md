@@ -297,4 +297,15 @@ Run `node tests/browser/agent-workspace.cjs` for refresh, keyboard navigation,
 delayed replies and draft preservation. Confirm totals against the linked
 inbox filter and keep production counts out of public screenshots.
 
-For Enterprise Agent, verify the Agent guide deep link, keyboard navigation, retry status without an AI avatar and real model text after recovery. Check that operator instructions and grant commands are absent from the public guide and Help blog.
+On `/admin`, compare the 7 and 30 day totals against synthetic confirmations,
+contacts and inbox tickets. Keep the all-date queues stable while switching
+ranges. Check missing, denied and stale GA4 reporting. Only show blog draft
+generation with an explicit source marker. Never count it as publication.
+
+On `/admin/agent`, wheel over a long transcript and then the composer. Check
+that only the transcript moves, the document fits the viewport and the composer
+stays centred in the main panel. Repeat with multiline text, short windows,
+the menu and the reports dialog. Without scripts, check workflow links.
+
+On Agent activity, verify the Agent guide and Recent runs deep links from
+both the sidebar and the finder. In Enterprise Agent, check keyboard navigation, retry status without an AI avatar and real model text after recovery. Check that operator instructions and grant commands are absent from the public guide and Help blog.

@@ -1,7 +1,7 @@
 (() => {
     const panel = document.querySelector('[data-agent-traces]');
     function showTarget() {
-        if (!['#agent-guide', '#agent-traces-title', '#agent-health-title'].includes(location.hash)) return;
+        if (!['#agent-guide', '#agent-traces-title', '#agent-health-title', '#agent-insights', '#provider-performance'].includes(location.hash)) return;
         const title = document.getElementById(location.hash.slice(1));
         const section = title?.closest('details');
         if (section) section.open = true;

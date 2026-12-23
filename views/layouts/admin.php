@@ -66,17 +66,19 @@ $__active = static fn(string $path): string => $__path === $path ? ' class="acti
                     <svg class="admin-nav-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
                 </summary>
             <?php }; ?>
-            <details class="admin-nav-group"<?= in_array($__path, ['/admin/agent', '/admin/agent-sessions', '/admin/support-tickets'], true) ? ' open' : '' ?>>
+            <details class="admin-nav-group"<?= in_array($__path, ['/admin/agent', '/admin/agent-activity', '/admin/agent-sessions'], true) ? ' open' : '' ?>>
                 <?php $__summary('Agent activity', 'M2 12h5l3-9 4 18 3-9h5') ?>
                 <div class="admin-submenu" id="menu-agents">
-                    <a href="/admin/agent#agent-traces-title">Recent runs</a>
+                    <a href="/admin/agent-activity"<?= $__active('/admin/agent-activity') ?>>Agent analytics</a>
+                    <a href="/admin/agent-activity#agent-traces-title">Recent runs</a>
+                    <a href="/admin/agent-activity#agent-guide">Agent guide</a>
                     <a href="/admin/agent-sessions"<?= $__active('/admin/agent-sessions') ?>>Agent sessions</a>
-                    <a href="/admin/support-tickets"<?= $__active('/admin/support-tickets') ?>>Support inbox</a>
                 </div>
             </details>
-            <details class="admin-nav-group"<?= in_array($__path, ['/admin/customers', '/admin/contact-submissions', '/admin/therapy'], true) ? ' open' : '' ?>>
+            <details class="admin-nav-group"<?= in_array($__path, ['/admin/customers', '/admin/contact-submissions', '/admin/therapy', '/admin/support-tickets'], true) ? ' open' : '' ?>>
                 <?php $__summary('Enquiries', 'M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M12.5 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM16 3a4 4 0 0 1 0 8m1 3a5 5 0 0 1 5 5v2') ?>
                 <div class="admin-submenu" id="menu-enquiries">
+                    <a href="/admin/support-tickets"<?= $__active('/admin/support-tickets') ?>>Support inbox</a>
                     <a href="/admin/customers"<?= $__active('/admin/customers') ?>>Customers</a>
                     <a href="/admin/contact-submissions"<?= $__active('/admin/contact-submissions') ?>>Contacts</a>
                     <a href="/admin/therapy"<?= $__active('/admin/therapy') ?>>Therapy requests</a>
@@ -168,8 +170,8 @@ $__active = static fn(string $path): string => $__path === $path ? ' class="acti
         <?php
         // Link only to rendered sections and available workflows. Plain fragments also work without JS.
         $__links = match ($__path) {
-            '/admin' => ['Agent health'=>'#agent-insights', 'Recent sessions'=>'#recent-sessions'],
-            '/admin/agent' => ['Agent guide'=>'#agent-guide','Recent runs'=>'#agent-traces-title', 'Session archive'=>'/admin/agent-sessions'],
+            '/admin' => ['Follow-up'=>'#follow-up', 'Recent sessions'=>'#recent-sessions'],
+            '/admin/agent-activity' => ['Agent health'=>'#agent-insights','Recent runs'=>'#agent-traces-title','Agent guide'=>'#agent-guide','Session archive'=>'/admin/agent-sessions'],
             '/admin/agent-sessions' => ['Recent sessions'=>'#session-queue', 'Enterprise Agent'=>'/admin/agent'],
             '/admin/appearance' => ['Artwork'=>'#artwork-title', 'Colours'=>'#colours-title', 'Pointer and cards'=>'#appearance-motion', 'Site profile'=>'/admin/site-profile'],
             '/admin/appointments' => ['Therapy requests'=>'/admin/therapy', 'Session analytics'=>'/admin/consultation-analytics'],
@@ -194,6 +196,7 @@ $__active = static fn(string $path): string => $__path === $path ? ' class="acti
             default => [],
         };
         ?>
+        <?php if ($__path !== '/admin/agent'): ?>
         <div class="admin-page-nav">
         <?php if ($__path !== '/admin'): ?>
         <nav aria-label="Breadcrumb" class="admin-breadcrumb">
@@ -234,6 +237,7 @@ $__active = static fn(string $path): string => $__path === $path ? ' class="acti
             </nav>
         <?php endif; ?>
         </div>
+        <?php endif; ?>
         <div class="admin-body">
         <?php
         $__flash = $_SESSION['flash'] ?? null;

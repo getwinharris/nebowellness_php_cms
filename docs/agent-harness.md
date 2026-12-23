@@ -108,7 +108,7 @@ Each selection uses the signed-in admin session and CSRF token. The report reads
 
 Both chats send typed questions to the configured model. A successful turn contains provider prose in `model_direct` or `model_with_retrieval`. Navigation, ticket receipts, signed-in ticket details and errors use separate application controls. References are removed from ticket prompts and private panels stay outside conversation memory. For native Gemma chat, a capacity error can try the other supported model within the time limit. A retry starts with fresh tool evidence. Diagnostics stay pinned to the selected model.
 
-The [Chat Completions contract](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) uses an assistant tool call and a tool message with the matching call ID. Accept a base or a complete endpoint. Preserve the [Google compatibility base](https://ai.google.dev/gemini-api/docs/openai). Test each transport and an unavailable provider separately. The private operator guide lives in Enterprise Agent under Agent guide. Publish visitor instructions as Help articles.
+The [Chat Completions contract](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) uses an assistant tool call and a tool message with the matching call ID. Accept a base or a complete endpoint. Preserve the [Google compatibility base](https://ai.google.dev/gemini-api/docs/openai). Test each transport and an unavailable provider separately. Open [Agent activity → Agent guide](/admin/agent-activity#agent-guide) for the private operator guide. Publish visitor instructions as Help articles.
 
 ## External MCP reads
 

@@ -1,4 +1,15 @@
 (() => {
+    // Preserve previously bookmarked fragments after separating activity from chat.
+    function activityBookmark() {
+        const oldChat = location.pathname === '/admin/agent' && ['#agent-guide','#agent-traces-title','#agent-health-title'].includes(location.hash);
+        const oldHealth = location.pathname === '/admin' && ['#agent-insights','#provider-performance'].includes(location.hash);
+        if (oldChat || oldHealth) {
+            const days = new URLSearchParams(location.search).get('days') === '30' ? '?days=30' : '';
+            location.replace('/admin/agent-activity' + days + location.hash);
+        }
+    }
+    activityBookmark();
+    window.addEventListener('hashchange', activityBookmark);
     const editor = document.querySelector('#resource-form, #consultant-form');
     if (editor) document.getElementById('record-list')?.addEventListener('click', event => {
         if (!event.target.closest('.edit-item')) return;

@@ -20,31 +20,46 @@ final class AdminController extends BaseController {
         $this->seoKey = 'admin';
     }
 
-    public function dashboard(): void{
-        $shopEnabled = module_on('shop');
-        $productCount = $shopEnabled ? count((new ResourceService('products'))->all()) : 0;
-        $orderCount = $shopEnabled ? count((new ResourceService('orders'))->all()) : 0;
-        // Preserve historical records alongside scheduled visits. Never count temporary holds.
-        $appointments = (new \App\Services\AppointmentService())->all();
-        $dashboardDays = ($_GET['days'] ?? null) === '30' ? 30 : 7;
-        $agentMonitoring = null;
-        try { $agentMonitoring = (new AuditLogService())->dashboardForPeriod($dashboardDays); }
-        catch (\Throwable) { /* Monitoring must not prevent dashboard access. */ }
-        usort($appointments, static fn(array $a, array $b): int => strcmp(
-            (string)($b['created_at'] ?? $b['preferred_date'] ?? ''),
-            (string)($a['created_at'] ?? $a['preferred_date'] ?? '')
-        ));
+    public function dashboard(): void {
+        header('Cache-Control: private, no-store');
+        $days = ($_GET['days'] ?? '') === '30' ? 30 : 7;
+        $now = time();
+        $load = ($_GET['views'] ?? '') === '1';
+        $views = $this->dashboardViews($days, $now, $load);
+        if ($load && ($_SERVER['HTTP_ACCEPT'] ?? '') === 'application/json') {
+            $this->jsonResponse($views);
+            return;
+        }
         $this->render('admin/dashboard', [
-            'pageTitle' => 'Dashboard',
-            'productCount' => $productCount,
-            'orderCount' => $orderCount,
-            'bookingCount' => count($appointments),
-            'appointments' => array_slice($appointments, 0, 5),
-            'agentMonitoring' => $agentMonitoring,
-            'dashboardDays' => $dashboardDays,
-            'shopEnabled' => $shopEnabled,
-            'campaignsEnabled' => module_on('campaigns'),
+            'pageTitle'=>'Dashboard',
+            'business'=>(new \App\Services\BusinessDashboardService())->overview($days, $now),
+            'views'=>$views,
         ]);
+    }
+
+    private function dashboardViews(int $days, int $now, bool $load): array {
+        try {
+            $_SESSION['google_report_cache'] ??= [];
+            $reports = (new \App\Integrations\GoogleSiteKit\GoogleSiteKitClient())->reports(
+                (new SecretService())->all(requireStorage: true), $days, $_SESSION['google_report_cache'],
+                now: $now, viewsOnly: true, cacheOnly: !$load
+            );
+            $report = $reports['views'];
+        } catch (\Throwable) {
+            $report = ['state'=>'unavailable'];
+        }
+        $state = $report['state'];
+        $count = $report['data']['totals']['Views'] ?? null;
+        $note = match ($state) {
+            'connected' => 'GA4 · '.gmdate('M j, H:i', $report['fetched']).' UTC',
+            'stale' => 'Cached · '.gmdate('M j, H:i', $report['fetched']).' UTC',
+            'empty' => 'GA4 returned no data',
+            'setup' => 'Set up GA4 reporting',
+            'access' => 'Check GA4 access',
+            'deferred' => 'Load GA4 views',
+            default => 'GA4 unavailable',
+        };
+        return ['value'=>$count === null ? '—' : number_format($count), 'note'=>$note, 'state'=>$state];
     }
     public function products(): void{
         $this->requireModule('shop');
@@ -473,16 +488,22 @@ final class AdminController extends BaseController {
         // Everything the owner may write @ against, so the chat can autocomplete rather
         // than making them remember slugs and filenames.
         $attachables = (new \App\Services\AgentAttachmentService())->catalogue();
-        $agentMonitoring = null;
-        $agentTraces = [];
+        $this->render('admin/agent',['pageTitle'=>'Enterprise Agent','modelConfig'=>$modelConfig,'attachables'=>$attachables,'campaignsEnabled'=>module_on('campaigns')]);
+    }
+    public function agentActivity(): void {
+        $dashboardDays = ($_GET['days'] ?? null) === '30' ? 30 : 7;
+        $agentMonitoring = $agentTraces = $health = null;
+        $audit = new AuditLogService();
+        $now = time();
+        try { $health = $audit->dashboardForPeriod($dashboardDays, $now); }
+        catch (\Throwable) { error_log('Agent health report unavailable'); }
         try {
-            $audit = new AuditLogService();
-            $now = time();
             $agentMonitoring = AuditLogService::agentSummary($audit->agentRunsBetween($now - 86400, $now), $now);
             $agentTraces = $audit->latestAgentTraces($now);
-        }
-        catch (\Throwable $error) { error_log('Agent workspace monitoring unavailable: ' . get_class($error)); }
-        $this->render('admin/agent',['pageTitle'=>'Enterprise Agent','modelConfig'=>$modelConfig,'attachables'=>$attachables,'shopEnabled'=>module_on('shop'),'campaignsEnabled'=>module_on('campaigns'),'agentMonitoring'=>$agentMonitoring,'agentTraces'=>$agentTraces]);
+        } catch (\Throwable) { error_log('Recent agent activity unavailable'); }
+        $modelConfig = (new SecretService())->getModelConfig();
+        $this->render('admin/agent-activity', ['pageTitle'=>'Agent activity'] +
+            compact('modelConfig','dashboardDays','agentMonitoring','agentTraces','health'));
     }
     /** Explicit owner reads use the same checked records as the model and never enter the conversation. */
     private function quickReport(): void {
@@ -580,7 +601,7 @@ final class AdminController extends BaseController {
                     'manual' => 'manual',
                     default => 'draft_unavailable',
                 };
-                (new AuditLogService())->agentRun('admin', $outcome, $startedAt, $trace);
+                (new AuditLogService())->agentRun('admin', $outcome, $startedAt, $trace, $command);
                 $this->jsonResponse(['draft' => $draft]);
                 return;
             }

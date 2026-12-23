@@ -206,7 +206,7 @@ Shape should stay consistent within a component family -- don't mix `sm` and `lg
 - **Account:** use a persistent internal menu and one unframed content region. Orders, addresses, and installation are tasks, not promotional cards.
 
 - **Admin:** optimize for scanning and repeated action: compact sidebar, clear tables, consistent forms, explicit save state, and no marketing-style hero composition.
-- **Enterprise Agent:** give the conversation the available width with one bottom composer. Offer editable task starters on entry and keep them accessible through the attachment palette during chat. Hide disabled module actions. Keep diagnostics collapsed until requested, including by direct link. Protect unsaved text and drafts before clearing a conversation. New chat restores starters. Report recorded runs, error rate and p95 duration over 24 hours. Links open existing admin workflows. Agent summaries distinguish requests from confirmed bookings and exclude identities and form answers. Keep the start of each answer visible when tall record cards arrive. Preserve typing focus and provide a keyboard jump to the reply. Owners can collapse retrieved records, follow approved sources, and return to a saved text answer without replaying stale cards.
+- **Enterprise Agent:** fill the visible admin panel with the conversation. The transcript scrolls independently. Keep the composer centred at the bottom, including in short windows and when the software keyboard shrinks the viewport. Keep the sidebar independently scrollable and the no-script alternatives in normal flow. Offer editable task starters on entry and keep them accessible through the attachment palette during chat. Hide disabled module actions. Keep diagnostics and the private operator guide on Agent activity. Open the correct section on direct navigation. Protect unsaved text and drafts before clearing a conversation. New chat restores starters. Report recorded runs, error rate and p95 duration over 24 hours. Links open existing admin workflows. Agent summaries distinguish requests from confirmed bookings and exclude identities and form answers. Keep the start of each answer visible when tall record cards arrive. Preserve typing focus and provide a keyboard jump to the reply. Owners can collapse retrieved records, follow approved sources, and return to a saved text answer without replaying stale cards.
 - **Admin platform guidance:** describe the product-led public journey consistently. Historical service records may remain owner-accessible, but integration help must not advertise retired public booking, text sessions, or direct calls.
 - **Admin form sizing:** use zero-minimum grid tracks and shrinkable labels/controls. Long integration endpoints or credentials must stay within the field, never widen the page. Check 375px with populated fields without exposing their values in screenshots or reports.
 - **Admin product preview:** render saved images and structured content through the existing product-detail layout. Clearly label the view as an admin-only preview, disable purchase controls, and provide Back to products. Hidden products remain absent from public listings and ordinary URLs; previews are uncached and not indexed.
@@ -554,12 +554,18 @@ answer keeps Retry available without replacing a new draft in the composer.
 
 Use the published admin name in the shared header. Keep long names inside
 the navigation and leave the menu control reachable at phone widths.
-Place Dashboard and Enterprise Agent first. Agent activity includes recent
-runs, saved sessions and the support inbox. Enquiries groups customers,
-contacts and therapy requests. Communications contains email. Services
+Place Dashboard and Enterprise Agent first. Agent activity groups analytics,
+recent runs, the operator guide and saved sessions. Enquiries groups customers,
+contacts, support tickets and therapy requests. Communications contains email. Services
 contains consultants and sessions, while Analytics contains the reporting
 tools. Group pages, blog, campaign pages and media under Content. Keep
 site identity and artwork in Appearance, and integrations in Settings.
+
+Lead the owner dashboard with confirmed bookings, new enquiries, tickets and
+site views. Compare selected periods separately from all-date follow-up queues.
+Link counts to the corresponding records. Reserve agent attribution for recorded
+outcomes such as support handoffs and generated blog drafts. Keep provider
+diagnostics on Agent activity. Distinguish unavailable data from a count of zero.
 
 The navy sidebar uses labelled line icons, a teal current marker and native
 disclosures. Open the current section on entry, with one current destination
@@ -797,6 +803,6 @@ reduced motion and leave content, focus and navigation usable without animation.
 
 ### Agent messages and Team selection
 
-Reserve the AI avatar and reply styling for completed model text. Give retry, private records, reports and workflow confirmations their own accessible status or result area. The operator guide stays inside Enterprise Agent. Visitors find chat help in the Help blog.
+Reserve the AI avatar and reply styling for completed model text. Give retry, private records, reports and workflow confirmations their own accessible status or result area. The operator guide stays inside Agent activity. Visitors find chat help in the Help blog.
 
 The enhanced Team rail follows the saved practitioner display order. Only the selected portrait appears in colour. Match the pressed control, profile and pagination on keyboard, touch and pointer changes. Keep all portraits in colour in the static reading layout and skip the transition with reduced motion.

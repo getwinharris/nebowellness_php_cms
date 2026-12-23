@@ -3,10 +3,10 @@
     "source": "App\\Services\\ProjectMapService::scan()",
     "note": "Authoritative inventory of what exists. If it is not here, it does not exist — do not assume, add it first.",
     "summary": {
-        "routes": 139,
+        "routes": 140,
         "controllers": 14,
-        "services": 80,
-        "views": 76,
+        "services": 81,
+        "views": 77,
         "collections": 27
     },
     "routes": [
@@ -221,8 +221,13 @@
             "controller": "AdminController@dashboard",
             "view": "admin/dashboard",
             "services": [
-                "ResourceService",
+                "BusinessDashboardService",
+                "AppointmentService",
+                "ContactService",
+                "SupportTicketService",
                 "AuditLogService",
+                "SettingsService",
+                "SecretService",
                 "AuthService"
             ]
         },
@@ -236,7 +241,20 @@
                 "AgentConversation",
                 "SecretService",
                 "AgentAttachmentService",
+                "DatabaseService",
+                "AuthService"
+            ]
+        },
+        {
+            "method": "GET",
+            "path": "/admin/agent-activity",
+            "name": "admin.agent-activity",
+            "controller": "AdminController@agentActivity",
+            "view": "admin/agent-activity",
+            "services": [
                 "AuditLogService",
+                "SecretService",
+                "AgentRunTrace",
                 "DatabaseService",
                 "AuthService"
             ]
@@ -1803,6 +1821,7 @@
             "/",
             "/admin",
             "/admin/agent",
+            "/admin/agent-activity",
             "/admin/agent-sessions",
             "/admin/appearance",
             "/admin/appointments",
@@ -1892,6 +1911,7 @@
         "BookingSchedule",
         "BookingVerificationService",
         "BrandAssetService",
+        "BusinessDashboardService",
         "CampaignPageService",
         "CartService",
         "CashfreeSettings",
@@ -1966,6 +1986,7 @@
         "admin/_cashfree",
         "admin/_site-navigation",
         "admin/agent",
+        "admin/agent-activity",
         "admin/agent-sessions",
         "admin/appearance",
         "admin/blog",

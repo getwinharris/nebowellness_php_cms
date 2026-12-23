@@ -14,17 +14,17 @@
     const attachment = document.getElementById('agent-attach-btn');
     const palette = document.getElementById('agent-palette');
     const shell = form.closest('.agent-shell');
-    const headers = document.querySelectorAll('.admin-topbar, .admin-page-nav');
-    // Account for wrapped navigation and device zoom without taking over page scrolling.
+    // A software keyboard can resize only the visual viewport. Pin the panel
+    // to its visible area without resizing the page while the user pinch-zooms.
     function sizeWorkspace() {
-        const inset = Array.from(headers).reduce((height, el) => height + el.offsetHeight, 0);
-        shell.style.setProperty('--agent-inset', inset + 'px');
+        const viewport = window.visualViewport;
+        const root = document.documentElement;
+        const useVisual = viewport && viewport.scale === 1;
+        const height = useVisual ? viewport.height : window.innerHeight;
+        root.style.setProperty('--chat-height', height + 'px');
+        root.style.setProperty('--chat-top', (useVisual ? viewport.offsetTop : 0) + 'px');
+        root.dataset.chatViewport = height < 520 ? 'compact' : 'full';
     }
-    if ('ResizeObserver' in window) {
-        const observer = new ResizeObserver(sizeWorkspace);
-        headers.forEach(el => observer.observe(el));
-    }
-    sizeWorkspace();
     function closePalette(restoreFocus = false) {
         palette.open = false;
         if (restoreFocus) palette.querySelector('summary').focus();
@@ -184,6 +184,11 @@
     const blogEnabled = form.dataset.blog === '1';
     const chat = new window.AgentConversation(form, form.action, csrfToken);
     composer.hidden = false;
+    sizeWorkspace();
+    window.addEventListener('resize', sizeWorkspace);
+    window.visualViewport?.addEventListener('resize', sizeWorkspace);
+    window.visualViewport?.addEventListener('scroll', sizeWorkspace);
+    window.addEventListener('pageshow', sizeWorkspace);
     showConversation(false);
     clear.hidden = false;
     clear.addEventListener('click', async function () {
@@ -352,7 +357,6 @@
         showDirectory(false);
         revealReply(latestReply);
         latestReply.focus({preventScroll: true});
-        latestReply.scrollIntoView({block: 'start'});
     });
 
     function appendTrace(target, traceId) {
@@ -382,7 +386,7 @@
             autoGrow();
         } else {
             status.classList.remove('sr-only');
-            status.textContent = 'Your message is still in the editor. Clear it before choosing a task.';
+            status.textContent = 'Clear your draft to choose another task.';
         }
         input.focus();
     }

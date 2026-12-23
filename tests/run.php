@@ -1374,7 +1374,7 @@ $tests['agent conversations isolate surfaces, accounts, replay and quoted contex
 $tests['admin retains historical service records without public consultant profiles'] = function (): void {
     $dashboard = file_get_contents(app_path('views/admin/dashboard.php'));
     $layout = file_get_contents(app_path('views/layouts/admin.php'));
-    assertTrue(str_contains($dashboard, 'Recent Sessions') && str_contains($dashboard, '/admin/appointments'), 'Admin dashboard should link to retained session records');
+    assertTrue(str_contains($dashboard, 'Recent sessions') && str_contains($dashboard, '/admin/appointments'), 'Admin dashboard should link to retained session records');
     assertTrue(str_contains($layout, '/admin/consultants') && str_contains($layout, '/admin/appointments'), 'Admin navigation should retain owner service records');
 };
 
@@ -3142,7 +3142,7 @@ $tests['campaign custom forms and module controls are wired through schema and U
     foreach (['menu-agents','menu-enquiries','menu-communications','menu-clinic','menu-analytics','menu-content','menu-appearance','menu-settings'] as $group) {
         assertTrue(str_contains($layout, $group), 'Admin sidebar includes the expected ' . $group . ' group');
     }
-    assertTrue(str_contains($layout, 'href="/admin/agent#agent-traces-title"'), 'Agent activity links to the existing owner diagnostics');
+    assertTrue(str_contains($layout, 'href="/admin/agent-activity#agent-traces-title"'), 'Agent activity links to the existing owner diagnostics');
     $publicController = file_get_contents(app_path('app/Controllers/PublicController.php'));
     assertTrue(substr_count($publicController, "requireModule('shop')") >= 5, 'Public ecommerce pages reject direct access while disabled');
     assertTrue(str_contains($publicController, "\$submission['custom'] = \$customValues"), 'Campaign validation retains custom answers');
@@ -3151,7 +3151,9 @@ $tests['campaign custom forms and module controls are wired through schema and U
     assertTrue(str_contains($campaignView, "\$formValues['custom'][\$key]"), 'Campaign custom fields restore retained values');
     $adminController = file_get_contents(app_path('app/Controllers/AdminController.php'));
     assertTrue(str_contains($adminController, "requireModule('campaigns')"), 'Campaign admin routes respect the module toggle');
-    assertTrue(str_contains($adminController, "'shopEnabled'=>module_on('shop')"), 'Admin agent UI receives the ecommerce module state');
+    $chat = file_get_contents(app_path('views/admin/agent.php'));
+    assertTrue(!str_contains($chat, '/add-product') && !str_contains($chat, '/admin/products'), 'The service agent offers no retail actions');
+    assertTrue(str_contains($adminController, "'campaignsEnabled'=>module_on('campaigns')"), 'Admin agent UI receives the campaign module state');
     assertTrue(str_contains($adminController, "Retail product drafting is retired in bapXcms."), 'Admin agent rejects product drafts while ecommerce is disabled');
 };
 
@@ -3341,6 +3343,7 @@ $tests['signed-in customers can reach therapy status independently of commerce']
     }
 };
 require __DIR__ . '/google-reports.php';
+require __DIR__ . '/business-dashboard.php';
 require __DIR__ . '/cashfree.php';
 $tests['therapy capture confirms only a verified available future session'] = function (): void {
     $now = 1700000000;

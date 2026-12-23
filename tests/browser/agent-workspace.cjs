@@ -84,7 +84,7 @@ async function verify(browser,width) {
             }
             const action=fields.get('conversation_action');
             if(action) {
-                const turns=action==='history' ? [{question:'Sample question',response:{answer:'Saved answer',
+                const turns=action==='history' ? [{question:'Sample question',response:{answer:'Saved answer'+' Long line of synthetic history.'.repeat(600),
                     response_mode:'model_with_retrieval',sources:['/admin/contact-submissions','/logout']}}] : [];
                 sent.push(action);
                 return route.fulfill({json:{conversation:'a'.repeat(32),turns}});
@@ -103,6 +103,9 @@ async function verify(browser,width) {
     const enter=async target=>width<744 ? target.tap() : target.press('Enter');
     const layout=async()=>{
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
+        assert.equal(await page.evaluate(()=>document.documentElement.scrollHeight-innerHeight),0);
+        const main=await page.locator('.admin-main').boundingBox(), form=await page.locator('#agent-form').boundingBox();
+        assert.ok(Math.abs(main.x+main.width/2-form.x-form.width/2)<2,JSON.stringify({main,form}));
         const box=await page.locator('#agent-submit').boundingBox();
         assert.ok(box.height>=44 && box.y>580 && box.y+box.height<=844,JSON.stringify(box));
     };
@@ -172,7 +175,7 @@ async function verify(browser,width) {
     assert.equal(await input.inputValue(),'Unsent private draft');
     assert.deepEqual(sent,[]);
     await input.fill('');
-    assert.ok(await page.locator('#agent-traces-title').isHidden());
+    assert.equal(await page.locator('#agent-traces-title').count(),0);
     await enter(plus);
     assert.ok(await panel.isVisible());
     await page.keyboard.press('Tab');
@@ -214,16 +217,33 @@ async function verify(browser,width) {
     await enter(page.locator('#agent-clear'));
     await page.locator('#agent-welcome').waitFor();
     assert.deepEqual(sent,[therapy,'clear']);
-    await page.locator('.admin-shortcuts a[href="#agent-guide"]').click();
-    await page.locator('.agent-guide__content').waitFor();
-    assert.equal(await page.locator('#agent-guide').evaluate(el=>el === document.activeElement),true);
-    assert.ok(await page.locator('#agent-traces-title').isHidden());
-    await page.locator('.admin-shortcuts a[href="#agent-traces-title"]').click();
-    await page.locator('#agent-traces-title').waitFor();
-    assert.ok(await page.locator('.agent-diagnostics').evaluate(el=>el.open));
+    assert.equal(await page.locator('#agent-guide,.agent-diagnostics,.admin-page-nav,.agent-workflows').count(),0);
+    for (const hash of ['#agent-guide','#agent-traces-title']) {
+        assert.equal(await page.locator('#menu-agents a[href="/admin/agent-activity'+hash+'"]').count(),1);
+    }
     await page.goto(origin+'/admin/agent?mode=history');
     await page.getByText('Saved answer',{exact:false}).waitFor();
     assert.ok(await page.locator('#agent-welcome').isHidden());
+    const log=page.locator('#agent-messages');
+    const before=await input.boundingBox();
+    await log.evaluate(el=>{el.scrollTop=0;});
+    await log.hover();
+    await page.mouse.wheel(0,500);
+    await page.waitForFunction(()=>document.querySelector('#agent-messages').scrollTop>0);
+    await input.hover();
+    await page.mouse.wheel(0,700);
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    assert.equal(await page.evaluate(()=>scrollY),0);
+    assert.deepEqual(await input.boundingBox(),before);
+    await page.setViewportSize({width,height:375});
+    await page.waitForSelector('html[data-chat-viewport="compact"]');
+    await input.fill('Draft line\n'.repeat(12));
+    assert.ok(await log.evaluate(el=>el.clientHeight>0));
+    assert.ok(await page.locator('#agent-submit').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
+    await input.fill('');
+    await page.setViewportSize({width,height:844});
+    await page.waitForSelector('html[data-chat-viewport="full"]');
+    await layout();
     assert.equal(await page.locator('.agent-result-links a').getAttribute('href'),'/admin/contact-submissions');
     await enter(openReports);
     await snapshot('overview');
@@ -236,8 +256,20 @@ async function verify(browser,width) {
     await enter(dialog.locator('[data-report-close]'));
     assert.equal(await page.locator('.agent-suggestion').count(),2);
     assert.equal(await page.locator('[data-shortcut]').count(),2);
-    assert.equal(await page.locator('.agent-workflows a[href="/admin/therapy"]').count(),1);
-    assert.equal(await page.locator('.agent-workflows a[href="/admin/campaigns"]').count(),0);
+    assert.equal(await page.locator('#admin-nav a[href="/admin/therapy"]').count(),1);
+    assert.equal(await page.locator('#admin-nav a[href="/admin/campaigns"]').count(),0);
+    if (width === 375) {
+        await page.setViewportSize({width,height:280});
+        await input.fill('An unsent draft');
+        await plus.tap();
+        await page.locator('[data-shortcut]').first().tap();
+        assert.equal(await input.inputValue(),'An unsent draft');
+        const warning=page.locator('#agent-composer-status');
+        assert.ok(await warning.isVisible());
+        assert.ok(await warning.evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
+        assert.ok(await page.locator('#agent-welcome').evaluate(el=>el.clientHeight>0));
+        await page.setViewportSize({width,height:844});
+    }
     await input.fill(therapy);
     await input.press('Enter');
     await page.locator('.agent-retry').waitFor();

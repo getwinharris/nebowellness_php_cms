@@ -2,7 +2,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 
-module.exports = async function ownerRoutesCheck({p,base,width,go,dim,ownerRoutes,stage}) {
+module.exports = async function ownerRoutesCheck({p,base,width,go,dim,db,ownerRoutes,stage}) {
   const mobile = width <= 768;
   const activate = locator => mobile ? locator.tap() : locator.click();
   const sidebar = p.locator('#admin-nav');
@@ -37,6 +37,17 @@ module.exports = async function ownerRoutesCheck({p,base,width,go,dim,ownerRoute
     assert.ok((await p.locator('.admin-topbar h1').innerText()).trim(),destination);
     assert.ok((await p.locator('.admin-body').innerText()).trim(),destination);
     await dim(p);
+    if (destination === '/admin') {
+      const metrics = p.locator('.business-metrics a');
+      assert.deepEqual(await metrics.locator('span').allTextContents(), ['Confirmed bookings','Enquiries','Support tickets','Site views']);
+      assert.equal(await p.locator('#agent-insights,.agent-diagnostics,#agent-guide').count(), 0);
+      assert.ok(await p.locator('#follow-up').isVisible());
+      assert.equal(await p.locator('.business-period [aria-current]').innerText(), '7 days');
+    }
+    if (destination === '/admin/agent-activity') {
+      assert.ok(await p.locator('#agent-insights').isVisible());
+      assert.equal(await p.locator('#agent-form').count(),0);
+    }
     pageIds.set(destination, await p.locator('[id]').evaluateAll(nodes => nodes.map(node => node.id)));
     const targets = await p.locator('.admin-shortcuts a').evaluateAll(as=>as.map(a=>a.getAttribute('href')));
     for (const target of targets) {
@@ -75,6 +86,31 @@ module.exports = async function ownerRoutesCheck({p,base,width,go,dim,ownerRoute
   if (!mobile) assert.equal(followed, shortcuts-local);
   console.log(width,deepLinks.length,'cross-page fragments resolved,',followed,'cross-page shortcuts followed');
   assert.ok(local > 0 && shortcuts > local, 'expected both local and cross-page shortcuts');
+  stage('business dashboard and reporting period');
+  const now = Math.floor(Date.now()/1000)-5;
+  const booking = {booking_owner:'owner-fixture',confirmed_at:now,created_at:now,start:now+86400};
+  db.appointments = {
+    visit:{...booking,id:'visit',status:'confirmed'}, hold:{...booking,id:'hold',status:'held'},
+    review:{...booking,id:'review',status:'payment_review'}
+  };
+  db.contact_submissions = {
+    latest:{id:'latest',created_at:now,status:'new'},
+    earlier:{id:'earlier',created_at:now-15*86400,status:'read'}
+  };
+  db.support_tickets = {
+    open:{id:'a'.repeat(16),created_at:now,status:'open',message:'Private ticket fixture',context:'support chat'},
+    closed:{id:'b'.repeat(16),created_at:now,status:'closed',message:'Private ticket fixture'},
+    invalid:{id:'irrelevant',created_at:now,status:'open',message:''}
+  };
+  await go(p,'/admin');
+  assert.deepEqual(await p.locator('.business-metrics strong').allTextContents(),['1','1','2','—']);
+  assert.deepEqual(await p.locator('.business-row strong').allTextContents(),['1','1','1','1','0']);
+  assert.doesNotMatch(await p.locator('.admin-body').innerText(),/Private ticket fixture|Agent health|P95/);
+  await activate(p.locator('.business-period a[href="/admin?days=30"]'));
+  await p.waitForURL(base+'/admin?days=30');
+  assert.equal(await p.locator('.business-period [aria-current]').innerText(), '30 days');
+  assert.deepEqual(await p.locator('.business-metrics strong').allTextContents(),['1','2','2','—']);
+  await dim(p);
   assert.deepEqual(methods,[],'unexpected mutation');
   console.log(width,'PASS', links.length,'owner page clicks,',shortcuts,'shortcut destinations,',local,'fragment focus checks');
 };

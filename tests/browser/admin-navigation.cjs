@@ -14,7 +14,7 @@ const cache = new Map();
 function render(uri) {
     if (cache.has(uri)) return cache.get(uri);
     const flags = ['-d','allow_url_fopen=0','-d','disable_functions=curl_exec,mail'];
-    // Only appointments and the agent have their actual page bodies here. Other destinations
+    // Render real appointments, dashboard, agent and activity views. Other destinations
     // exercise the real owner shell with an empty list, not their handlers or business data.
     const args = uri==='/admin/appointments' ? ['tests/fixtures/admin-secondary.php',uri] :
         ['-r',String.raw`
@@ -29,9 +29,19 @@ function render(uri) {
             (new ReflectionProperty(App\Services\SettingsService::class,'cache'))->setValue(null,$settings);
             $items=[];$collection='appointments';$pageTitle=$title='Fixture';
             $viewFile=app_path('views/admin/list.php');
+            if (parse_url($argv[1],PHP_URL_PATH)==='/admin') {
+                $business=App\Services\BusinessDashboardService::summarise([],[],[],0,time(),7)
+                    + ['days'=>7,'start'=>time()-6*86400,'now'=>time(),'blog'=>false];
+                $views=['state'=>'deferred','value'=>'—','note'=>'Load GA4 views'];
+                $viewFile=app_path('views/admin/dashboard.php');
+            }
             if (parse_url($argv[1],PHP_URL_PATH)==='/admin/agent') {
                 $modelConfig=['configured'=>true,'model'=>'Fixture'];
                 $viewFile=app_path('views/admin/agent.php');
+            }
+            if (parse_url($argv[1],PHP_URL_PATH)==='/admin/agent-activity') {
+                $modelConfig=['configured'=>true,'model'=>'Fixture'];
+                $viewFile=app_path('views/admin/agent-activity.php');
             }
             require app_path('views/layouts/admin.php');`,uri];
     const html=execFileSync('php',[...flags,...args],{cwd:root,env});
@@ -48,6 +58,9 @@ async function check(browser,width,javaScriptEnabled=true) {
     await page.route('**/*',route=>{
         const request=route.request(),url=new URL(request.url());
         if(url.origin!==origin || request.method()!=='GET') return route.abort();
+        if (url.pathname==='/admin' && url.searchParams.get('views')==='1' && request.headers().accept==='application/json') {
+            return route.fulfill({json:{state:'connected',value:'1,234',note:'GA4 fixture'}});
+        }
         if(request.resourceType()==='document') return route.fulfill({contentType:'text/html',body:render(url.pathname+url.search)});
         const file=path.join(root,url.pathname);
         return url.pathname.startsWith('/assets/') && existsSync(file) ? route.fulfill({path:file}) : route.abort();
@@ -91,7 +104,7 @@ async function check(browser,width,javaScriptEnabled=true) {
     assert.ok(await current.isVisible());
     const links=await side.locator('#admin-nav a').evaluateAll(els=>els.map(el=>el.getAttribute('href')));
     assert.deepEqual(links.filter(link=>!link.includes('#')).sort(),routes);
-    assert.deepEqual(links.slice(0,3),['/admin','/admin/agent','/admin/agent#agent-traces-title']);
+    assert.deepEqual(links.slice(0,3),['/admin','/admin/agent','/admin/agent-activity']);
     const groups=side.locator('#admin-nav details');
     assert.deepEqual(await groups.locator('summary').evaluateAll(els=>els.map(el=>el.textContent.trim())),
         ['Agent activity','Enquiries','Communications','Services','Analytics','Content','Appearance','Settings']);
@@ -147,7 +160,7 @@ async function check(browser,width,javaScriptEnabled=true) {
     assert.ok(await page.locator('.agent-diagnostics').evaluate(el=>el.open));
     assert.ok(await page.locator('#agent-traces-title').evaluate(focus));
     await open();
-    assert.equal(await current.getAttribute('href'),'/admin/agent');
+    assert.equal(await current.getAttribute('href'),'/admin/agent-activity');
     if (mobile) {
         await side.locator('#menu-agents a[href*="#agent-traces-title"]').tap();
         assert.ok(await side.isHidden());
@@ -182,15 +195,31 @@ async function check(browser,width,javaScriptEnabled=true) {
                 assert.ok(await side.isHidden(),href);
                 assert.equal(await toggle.getAttribute('aria-expanded'),'false',href);
             }
+            if (href==='/admin') {
+                const views=page.locator('[data-dashboard-views]');
+                await views.locator('strong').getByText('1,234').waitFor();
+                assert.equal(await views.getAttribute('href'),'/admin/search-performance#report-analytics');
+            }
             if (href.includes('#')) {
-                await page.locator('#agent-traces-title').waitFor();
-                assert.ok(await page.locator('#agent-traces-title').evaluate(focus),href);
+                const target=page.locator('#'+href.split('#')[1]);
+                await target.waitFor();
+                assert.ok(await target.evaluate(focus),href);
+                if (href.endsWith('#agent-guide')) {
+                    assert.ok(await page.locator('.agent-guide__content').isVisible());
+                    assert.match(await page.locator('.agent-guide__content').innerText(),/issue-owner-reports/);
+                }
             }
             await open();
             assert.ok(await current.isVisible(),href);
         }
         if (mobile) await page.keyboard.press('Escape');
         assert.equal(opened.size,8);
+        await page.goto(origin+'/admin/agent#agent-guide');
+        await page.waitForURL(origin+'/admin/agent-activity#agent-guide');
+        await page.locator('.agent-guide__content').waitFor();
+        await page.goto(origin+'/admin?days=30#agent-insights');
+        await page.waitForURL(origin+'/admin/agent-activity?days=30#agent-insights');
+        assert.ok(await page.locator('#agent-insights').evaluate(focus));
         console.log('Owner shell link activations passed',width,links.length,'links across',opened.size,'groups');
     }
     if(width===1440) {

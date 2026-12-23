@@ -1069,9 +1069,10 @@
       "title": "GA4 reporting",
       "status": "implemented",
       "acceptance": "Parse scoped metrics/landing pages with explicit freshness/error states.",
-      "finding": "Synthetic signed-token/report fixture; real property pending.",
+      "finding": "Synthetic signed-token, scoped web views and report fixtures. Real property acceptance pending.",
       "issues": [
-        65
+        65,
+        282
       ],
       "references": [
         {
@@ -1083,12 +1084,20 @@
         {
           "path": "integrations/google-site-kit/GoogleSiteKitClient.php",
           "anchor": "function analytics("
+        },
+        {
+          "path": "integrations/google-site-kit/GoogleSiteKitClient.php",
+          "anchor": "function views("
         }
       ],
       "tests": [
         {
           "path": "tests/google-reports.php",
           "anchor": "Parse GA4 metrics"
+        },
+        {
+          "path": "tests/google-reports.php",
+          "anchor": "Dashboard GA4 views are scoped to web traffic"
         }
       ],
       "production": null
@@ -4006,6 +4015,13 @@
       "issues": [278, 279],
       "components": ["cms-07"],
       "summary": "Reviewed app/Services/BrandAssetService.php, app/Services/SettingsService.php, views/admin/appearance.php, assets/site-motion.js and assets/css/band.css. The shared layouts apply independent pointer and card choices. tests/browser/appearance.cjs covers preview and native controls. tests/browser/support-contacts.cjs checks scoped persistence and stale edits. tests/browser/consultation-booking.cjs, tests/browser/admin-navigation.cjs and tests/browser/customer-pages.cjs check selection, input changes and stationary controls. No coverage increase or live write claimed."
+    },
+    {
+      "id": "281-282-owner-workspace",
+      "date": "2026-12-23",
+      "issues": [281, 282],
+      "components": ["sitekit-02"],
+      "summary": "Reviewed app/Services/BusinessDashboardService.php, integrations/google-site-kit/GoogleSiteKitClient.php, views/admin/agent-activity.php and assets/admin-agent.js. tests/business-dashboard.php and tests/google-reports.php distinguish confirmed work, open queues and GA4 failures. tests/browser/agent-workspace.cjs, tests/browser/owner-routes.cjs and tests/browser/admin-navigation.cjs cover independent scrolling, authenticated destinations and date selection. No new live or model credit."
     }
   ]
 }
