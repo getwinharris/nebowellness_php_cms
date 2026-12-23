@@ -2737,7 +2737,7 @@ $tests['support assistant answers signed-out visitors instead of printing a menu
         'Guests must not be short-circuited past the model for every question');
     assertTrue(!str_contains($service,'function ticketReply(') && !str_contains($service,'function programmeFormReply('),
         'Typed requests must never be answered with a ticket or programme script');
-    assertTrue(str_contains($service, 'if ($private && !$customer)') && str_contains($service, "'path'=>'/login'"),
+    assertTrue(str_contains($service, 'if ($private && !$signedIn)') && str_contains($service,'if ($ticketRequest!==null && $signedIn)') && str_contains($service, "'path'=>'/login'"),
         'Private access remains guarded with a separate sign-in action');
     assertTrue(str_contains($service, 'Answer directly and briefly'),
         'Prompt should forbid answering anything beyond the question');
