@@ -67,7 +67,10 @@ namespace {
     DatabaseService::$states[$id] = $state;
     $_SESSION['csrf_token'] = 'fixture-token';
     if ($scope === 'admin') $_SESSION['user'] = ['role'=>'admin','email'=>'fixture@example.test'];
-    if ($scope === 'support' && getenv('BAPX_FIXTURE_CUSTOMER')==='1') $_SESSION['user']=['role'=>'customer','email'=>'customer@example.test'];
+    $role=getenv('BAPX_FIXTURE_CUSTOMER');
+    if ($scope === 'support' && in_array($role,['customer','consultant','admin'],true)) {
+        $_SESSION['user']=['role'=>$role,'email'=>'customer@example.test'];
+    }
     $_POST = ['_csrf'=>'fixture-token', 'message'=>$question];
     $history = getenv('BAPX_AGENT_JOURNAL_TEST_DIR') ? new App\Services\AgentConversation($scope) : null;
     if ($history) $_POST += ['conversation'=>$history->id(), 'turn_id'=>bin2hex(random_bytes(16)), 'archive_session'=>'1'];

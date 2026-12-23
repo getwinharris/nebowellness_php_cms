@@ -18,10 +18,12 @@ final class SupportBotService {
         $message = trim($message);
         if ($message === '') throw new \InvalidArgumentException('Message is required.');
 
-        $customer=($user['role']??null)==='customer' && filter_var($user['email']??'',FILTER_VALIDATE_EMAIL);
+        // The same signed-in email may send and track a ticket in any role.
+        // Only AgentContextService grants customer-specific service navigation.
+        $signedIn=filter_var($user['email']??'',FILTER_VALIDATE_EMAIL)!==false;
         $ticketRequest=$this->ticketRequest($message);
         $private=$ticketRequest!==null || $this->isPrivateAccountQuestion($message);
-        $context=['signed_in'=>$customer, 'ticket_panel'=>$ticketRequest!==null && $customer];
+        $context=['signed_in'=>$signedIn, 'ticket_panel'=>$ticketRequest!==null && $signedIn];
         // References and private support records never go to the provider. Do not
         // replay previous turns into account lookups or remember their panels.
         $question=preg_replace('/\b[a-f0-9]{16,32}\b/i','[private reference]',\App\Services\AgentSessionService::redact($message))??'';
@@ -40,14 +42,14 @@ final class SupportBotService {
             if (!isset($pages['error'])) $destination=$this->destination($message,$pages);
         }
         $extra=[];
-        if ($ticketRequest!==null && $customer) {
+        if ($ticketRequest!==null && $signedIn) {
             $extra['tickets']=$this->ticketPanel($ticketRequest,$user['email']);
             $this->trace->tool('track_support_ticket','ok',$startedAt);
         }
         $result=$this->finishReply($candidate,'model',$startedAt,$observed)+$extra;
         $result=array_replace($result,$tools->replyMetadata($this->trace));
         if ($result['response_mode']==='model_with_retrieval' && ($ui=$tools->observedUi($this->trace->id))!==null) $result['a2ui']=$ui;
-        if ($private && !$customer) {
+        if ($private && !$signedIn) {
             $result['actions']=[['type'=>'navigate','label'=>'Sign in','path'=>'/login']];
         } elseif ($destination!==null) {
             $result['open']=$destination['path'];

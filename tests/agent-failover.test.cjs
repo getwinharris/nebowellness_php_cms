@@ -88,7 +88,7 @@ test('chat failover counts verified answers and isolates each model exchange', a
         scenarios = {[primary]:first,[fallback]:second};
         calls = [];
         const {stdout} = await run('php',[fixture,scope,message,active,String(failures)],{
-            env:{...process.env,BAPX_TEST_MODE:'1',BAPX_FIXTURE_CUSTOMER:customer?'1':'0',BAPX_AGENT_JOURNAL_TEST_DIR: archive ? journals : '',AI_API_KEY:'synthetic-only',AGENT_MODEL:primary,
+            env:{...process.env,BAPX_TEST_MODE:'1',BAPX_FIXTURE_CUSTOMER:customer===true?'customer':customer||'',BAPX_AGENT_JOURNAL_TEST_DIR: archive ? journals : '',AI_API_KEY:'synthetic-only',AGENT_MODEL:primary,
                 BAPX_AI_ENDPOINT:'http://127.0.0.1:'+server.address().port+'/'+protocol},
             timeout:10000,
         });
@@ -113,12 +113,12 @@ test('chat failover counts verified answers and isolates each model exchange', a
         assert.equal(unavailable.status,503);
         assert.ok(!unavailable.body.reply && !unavailable.body.open && !unavailable.body.tickets);
     }
-    for (const [message,tickets] of [
+    for (const customer of ['customer','consultant','admin']) for (const [message,tickets] of [
         ['My support tickets',[{id:'feedface12345678',status:'answered'}]],
         ['Track ticket feedface12345678',[{id:'feedface12345678',status:'answered',reply:'private response'}]],
         ['Track ticket aabbccddeeff0011',[]]
     ]) {
-        const typed=await exercise('support','supportAction','direct',{message,failures:0,customer:true,archive:true});
+        const typed=await exercise('support','supportAction','direct',{message,failures:0,customer,archive:true});
         assert.equal(typed.status,200);
         assert.deepEqual(typed.body.tickets,tickets);
         assert.equal(typed.body.memory,'none');
