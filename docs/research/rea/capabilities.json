@@ -994,11 +994,12 @@
       "title": "Reusable service form/FAQ templates",
       "status": "partial",
       "acceptance": "Reusable intake/form/FAQ and CTA definitions with draft preview.",
-      "finding": "Pages reuse published programme forms with a saved non-submitting preview. A campaign owns its fields, verification and fee. Independent FAQ and CTA definitions remain pending.",
+      "finding": "Programme pages and CMS embeds link to /book when scheduling is enabled and a consultation is published and bookable. Otherwise they reuse the programme enquiry form with its own fields, verification and fee. Saved previews cannot submit. Independent FAQ and CTA definitions remain pending.",
       "issues": [
         125,
         121,
-        123
+        123,
+        284
       ],
       "references": [
         {
@@ -1028,6 +1029,14 @@
         {
           "path": "tests/browser/cms-forms.cjs",
           "anchor": "forms-missing"
+        },
+        {
+          "path": "tests/browser/cms-forms.cjs",
+          "anchor": "forms-booking"
+        },
+        {
+          "path": "tests/browser/consultation-booking.cjs",
+          "anchor": "programme enquiry fallback"
         }
       ],
       "production": null
