@@ -1,3 +1,57 @@
+// Both shells use real mouse input, including mice attached to touch devices.
+(() => {
+    if (!window.PointerEvent || !window.matchMedia) return;
+    const quiet = window.matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active)');
+    const admin = document.querySelector('.admin-main');
+    const editing = target => target.isContentEditable || target.closest('input,textarea,select,[role="textbox"],iframe,video');
+    let pointer, idle, frame;
+    function stop() {
+        cancelAnimationFrame(frame);
+        clearTimeout(idle);
+        pointer?.remove();
+        pointer = null;
+    }
+    function paint(event) {
+        if (!pointer) {
+            pointer = document.createElement('span');
+            pointer.className = 'site-pointer';
+            pointer.setAttribute('aria-hidden', 'true');
+            pointer.addEventListener('transitionend', e => {
+                if (e.target === pointer && !e.pseudoElement && e.propertyName === 'opacity' && !pointer.classList.contains('is-moving')) stop();
+            });
+            document.body.append(pointer);
+        }
+        const position = `translate3d(${event.clientX}px,${event.clientY}px,0)`;
+        pointer.style.setProperty('--pointer-position', position);
+        pointer.classList.add('is-moving');
+        pointer.classList.toggle('is-action', !!event.target.closest('a[href],button:enabled,summary,[role="button"],[role="tab"]'));
+        if (event.type === 'click') {
+            const ripple = document.createElement('span');
+            ripple.className = 'site-pointer__ripple';
+            ripple.style.transform = position;
+            pointer.replaceChildren(ripple);
+        }
+        clearTimeout(idle);
+        idle = setTimeout(() => pointer.classList.remove('is-moving'), admin ? 460 : 720);
+    }
+    function follow(event) {
+        if (event.pointerType !== 'mouse' || event.buttons || quiet.matches || document.hidden ||
+            editing(event.target) || !window.getSelection()?.isCollapsed) return stop();
+        cancelAnimationFrame(frame);
+        if (event.type === 'click') paint(event);
+        else frame = requestAnimationFrame(() => paint(event));
+    }
+    document.addEventListener('pointermove', follow, {passive:true});
+    document.addEventListener('click', follow, {passive:true});
+    document.addEventListener('pointerdown', event => {
+        if (event.pointerType !== 'mouse' || event.button !== 0 || editing(event.target)) stop();
+    }, {passive:true});
+    document.documentElement.addEventListener('pointerleave', stop);
+    for (const type of ['keydown', 'dragstart', 'pointercancel', 'visibilitychange']) document.addEventListener(type, stop);
+    window.addEventListener('blur', stop);
+    quiet.addEventListener?.('change', stop);
+})();
+
 (() => {
     const root = document.getElementById('main-content');
     if (!root) return;

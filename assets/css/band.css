@@ -7452,6 +7452,42 @@ main:has(> :is(.campaign-index, .campaign-page)) { padding-block-start: 0; paddi
 .nebo-resource-label { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
 .nebo-resource-label .nebo-care-icon { width: 20px; height: 20px; }
 .value-card > .nebo-care-icon { width: 34px; height: 34px; margin-block-end: 14px; color: var(--brand-deep-blue); }
+/* A native mouse keeps its tip. Two easing times let the accent catch the ring. */
+.site-pointer, .site-pointer * { pointer-events: none; user-select: none; }
+.site-pointer {
+    position: fixed; top: 0; left: 0; z-index: 10001;
+    width: 0; height: 0; color: var(--color-primary);
+    opacity: 0; transition: opacity .2s ease-out;
+}
+.site-pointer.is-moving { opacity: .78; }
+.admin-shell ~ .site-pointer.is-moving { opacity: .54; }
+.site-pointer::before, .site-pointer::after, .site-pointer__ripple::before {
+    content: ""; position: absolute; border-radius: 50%;
+    inset: -13px; border: 1px solid currentColor;
+    box-shadow: 0 0 0 1px rgb(255 255 255 / .65);
+    transform: var(--pointer-position); transition: transform 100ms ease-out;
+}
+.site-pointer::after {
+    inset: -2.5px; border: 0; background: var(--color-secondary);
+    transform: var(--pointer-position) translate(-9px,-9px);
+    transition-duration: 180ms;
+}
+.site-pointer.is-action::before {
+    transform: var(--pointer-position) scale(1.45);
+    background: color-mix(in srgb, currentColor 9%, transparent);
+}
+.site-pointer.is-action::after { transform: var(--pointer-position) translate(13px,-13px); }
+.site-pointer__ripple { position: absolute; inset: 0; }
+.site-pointer__ripple::before {
+    transform: none; transition: none; animation: pointer-ripple .44s ease-out forwards;
+}
+@keyframes pointer-ripple {
+    from { transform: scale(.4); opacity: 1; }
+    to { transform: scale(2.25); opacity: 0; }
+}
+@media print, (prefers-reduced-motion: reduce), (forced-colors: active) {
+    .site-pointer { display: none; }
+}
 @media (max-width: 768px) {
     .admin-shell:has(.admin-sidebar.open)::before {
         content: ""; position: fixed; inset: 0; z-index: 999;

@@ -230,6 +230,12 @@ Shape should stay consistent within a component family -- don't mix `sm` and `lg
   `prefers-reduced-motion` removes transforms and smooth scrolling. Never animate
   layout dimensions, loop ambient movement, or hide content when script execution
   fails.
+- **Mouse feedback** follows the native pointer with a thin primary ring and a
+  trailing accent. Widen the ring over actions and leave one fading ripple at
+  the click. Use a quieter, shorter effect in admin. Keep all targets and focus
+  indicators intact. Clear the decoration on idle, keyboard input, editing,
+  selection, dragging or leaving the window. Touch, pen, forced colors and
+  reduced motion get the native experience. Never record pointer paths.
 - **Documents and guides:** Markdown-backed pages use the same warm canvas and a constrained reading column. The page header is centered and quiet; the content surface is white with a single soft border, 14px-20px radius, and `shadow-sm`. Use blue `h2` headings, muted body text at 1.6-1.7 line-height, generous section spacing, and green only for eyebrows, links, and small metadata. Documentation indexes use a two-column desktop grid and one-column mobile layout with clear titles, summaries, and a visible `Read guide` action. Do not render legal or customer documentation as long unstructured text or nested cards.
 
 ### Nebo editorial treatment
