@@ -79,7 +79,27 @@ async function verify(browser, width, js, {profiles, html} = teams[0]) {
             assert.equal(contact.origin + contact.pathname + contact.hash, origin + '/contact#contact-form');
             assert.equal(contact.searchParams.get('consultant'), profile.name);
         }
+        async function verifySequence(i) {
+            const visible = await rail.evaluate(el => {
+                const r = el.getBoundingClientRect();
+                return [...el.querySelectorAll('.team-slide__media')].flatMap((btn, index) => {
+                    const b = btn.getBoundingClientRect();
+                    return b.width && b.x >= r.x-1 && b.right <= r.right+1
+                        ? [{index, x:b.x, width:b.width, bottom:b.bottom}] : [];
+                }).sort((a,b) => a.x-b.x);
+            });
+            const phone = page.viewportSize().width < 744;
+            const count = Math.min(profiles.length, phone ? 2 : 3);
+            const expected = Array.from({length:count}, (_, offset) => (i + offset) % profiles.length);
+            if (!phone) expected.reverse();
+            assert.deepEqual(visible.map(item => item.index), expected, 'Show consecutive practitioners beside profile ' + i);
+            const featured = visible.find(item => item.index === i);
+            const previews = visible.filter(item => item.index !== i);
+            assert.ok(previews.every(item => item.width < featured.width), 'The selected portrait should be largest');
+            if (!phone) assert.ok(previews.every(item => Math.abs(item.bottom - featured.bottom) < 2));
+        }
         if (js && small) {
+            await verifySequence(0);
             assert.equal(await rail.locator('.team-slide__media:visible').count(), profiles.length);
             const current = page.locator('#team-detail .team-slide__body:visible');
             await verifyBio(current, profiles[0]);
@@ -89,6 +109,7 @@ async function verify(browser, width, js, {profiles, html} = teams[0]) {
                     for (const index of [1, 0]) {
                         await click(page.locator(`[data-rail-${direction}=team-rail]`));
                         await verifyBio(current, profiles[index]);
+                        await verifySequence(index);
                         assert.equal(await portraits.nth(index).getAttribute('aria-pressed'), 'true');
                         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
                     }
@@ -101,6 +122,7 @@ async function verify(browser, width, js, {profiles, html} = teams[0]) {
                 assert.equal(await portraits.and(page.locator('[aria-pressed=true]')).count(), 1);
                 assert.equal(await portraits.nth(i).getAttribute('aria-pressed'), 'true');
                 assert.equal(await dots.nth(i).getAttribute('aria-pressed'), 'true');
+                await verifySequence(i);
                 await verifyBio(page.locator('#team-detail .team-slide__body:visible'), profiles[i]);
                 assert.ok(await portraits.evaluateAll(buttons => buttons.every(button => {
                     const image = button.querySelector('img');
@@ -165,27 +187,6 @@ async function verify(browser, width, js, {profiles, html} = teams[0]) {
             assert.ok(await portraits.nth(1).evaluate(el => el === document.activeElement));
             await portraits.nth(1).press('ArrowLeft');
             await selected(0);
-            const visible = await rail.evaluate(el => {
-                const r = el.getBoundingClientRect();
-                return [...el.querySelectorAll('.team-slide__media')].flatMap((btn, index) => {
-                    const b = btn.getBoundingClientRect();
-                    return b.width && b.x >= r.x-1 && b.right <= r.right+1
-                        ? [{index, x:b.x, width:b.width, bottom:b.bottom}] : [];
-                }).sort((a,b) => a.x-b.x);
-            });
-            const featured = visible.find(item => item.index === 0);
-            const previews = visible.filter(item => item.index !== 0);
-            assert.ok(featured && previews.length, 'A second portrait must be reachable');
-            assert.ok(previews.every(item => item.width < featured.width), 'The selected portrait should be largest');
-            if (mobile) {
-                assert.equal(visible.length, 2);
-                assert.equal(visible[0].index, 0, 'Lead with the featured portrait on phones');
-                assert.equal(visible[1].index, 1, 'The next practitioner appears beside the featured portrait');
-            } else {
-                assert.equal(visible.length, 3);
-                assert.deepEqual(visible.map(item => item.index), [profiles.length - 1, 1, 0]);
-                assert.ok(previews.every(item => Math.abs(item.bottom - featured.bottom) < 2));
-            }
             if (width === 743) {
                 await click(dots.nth(3));
                 await page.setViewportSize({width:744,height:844});
@@ -196,8 +197,12 @@ async function verify(browser, width, js, {profiles, html} = teams[0]) {
                 await selected(3);
                 await click(dots.first());
             }
-            await click(portraits.nth(previews[0].index));
-            await selected(previews[0].index);
+            for (const index of mobile ? [1] : [1, 2]) {
+                await click(portraits.nth(index));
+                await selected(index);
+                await click(dots.first());
+                await selected(0);
+            }
         } else {
             for (const [i,profile] of profiles.entries()) await verifyBio(rail.locator('.team-slide__body').nth(i), profile);
         }
