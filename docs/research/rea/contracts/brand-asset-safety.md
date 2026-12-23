@@ -98,3 +98,27 @@ operation. This does not migrate legacy files or change brand uploads.
 Run tests/managed-media.test.cjs with Node and the remote collection suite.
 Verify public image decoding and picker availability across an actual
 deployment independently of the isolated directory replacement.
+
+## Pointer and card preferences
+
+Issues #278 and #279 use the native `rea-wp-block-themes` adaptation.
+The settings form and permission boundary in the pinned
+`wp-admin/options-general.php` inform the existing owner Appearance editor.
+Both layouts render the same validated preferences without a new settings
+endpoint, generated code or a client-side storage dependency.
+
+- The owner form reads the same snapshot as its revision. A valid CSRF token
+  and current revision are required to change `settings.interaction`. The
+  patch contains explicit on/off values for pointer and cards, a named style
+  and either a hex colour or an empty value that follows the brand palette.
+  Invalid submissions fail before uploads or publication. An unrelated
+  settings save, palette reset or legacy form preserves the preference.
+- Missing preferences resolve to Orbit, brand colours and card feedback on.
+  Those choices also restore the original pointer. Turning either feature
+  off leaves the other independent and preserves native control states.
+  Preview is local to the sample. Reduced motion and forced colours take
+  priority over the decorative pointer.
+- Exercise the real owner save, stale revision, no-script form, audit and
+  public reload through the handoff case in tests/browser/cashfree-settings.cjs.
+  Check preview, touch, keyboard, disabled and motion preferences in the
+  browser. Live owner persistence requires a separate authorised save.

@@ -1,5 +1,6 @@
 <?php
 $identityMode = $__profile['mode'];
+$appearance_motion ??= $__motion;
 $defaults = $identityMode==='reference' ? \App\Services\SiteProfileService::resolve([]) : [];
 $assets = [
     'logo'=>['Site logo', 'PNG or JPEG · up to 512 × 512 px and 100 KB', 'image/png,image/jpeg', $logo_url ?? ''],
@@ -72,6 +73,52 @@ $swatches = ['palette_primary'=>'Primary', 'palette_secondary'=>'Accent', 'palet
                 <span class="appearance-link">Sample link</span>
             </div>
             <div class="appearance-contrast" role="status"></div>
+        </section>
+        <section class="admin-card" id="appearance-motion" tabindex="-1" aria-labelledby="motion-title">
+            <h2 id="motion-title" tabindex="-1">Pointer and card feedback</h2>
+            <p>Applies to the website, customer accounts and admin. Reduced motion preferences take priority.</p>
+            <div class="motion-settings">
+                <div class="motion-controls">
+                    <label class="motion-switch">
+                        <input type="hidden" name="interaction[enabled]" value="off">
+                        <input type="checkbox" role="switch" id="pointer-enabled" name="interaction[enabled]" value="on" <?= $appearance_motion['enabled']==='on'?'checked':'' ?>>
+                        Animate the mouse pointer
+                    </label>
+                    <fieldset class="motion-styles">
+                        <legend>Animation style</legend>
+                        <?php foreach (\App\Services\BrandAssetService::POINTER_STYLES as $value=>$label): ?>
+                        <label>
+                            <input type="radio" name="interaction[style]" value="<?= $value ?>" <?= $appearance_motion['style']===$value?'checked':'' ?>>
+                            <span class="motion-symbol" data-symbol="<?= $value ?>" aria-hidden="true"></span>
+                            <?= $label ?>
+                        </label>
+                        <?php endforeach; ?>
+                    </fieldset>
+                    <div class="motion-colour">
+                        <label for="pointer-source">Pointer colour
+                            <select id="pointer-source" name="pointer_source">
+                                <option value="brand">Use brand colours</option>
+                                <option value="custom" <?= $appearance_motion['colour']!==''?'selected':'' ?>>Custom colour</option>
+                            </select>
+                        </label>
+                        <label for="pointer-colour">Custom colour
+                            <span><input type="color" id="pointer-colour" name="interaction[colour]" value="<?= e($appearance_motion['colour'] ?: $palette_primary) ?>">
+                            <output for="pointer-colour"><?= e($appearance_motion['colour'] ?: $palette_primary) ?></output></span>
+                        </label>
+                    </div>
+                    <label class="motion-switch">
+                        <input type="hidden" name="interaction[cards]" value="off">
+                        <input type="checkbox" role="switch" id="card-feedback" name="interaction[cards]" value="on" <?= $appearance_motion['cards']==='on'?'checked':'' ?>>
+                        Highlight cards on hover, focus and touch
+                    </label>
+                </div>
+                <div class="motion-preview" data-pointer-preview hidden>
+                    <span class="motion-symbol" aria-hidden="true"></span>
+                    <strong role="status"></strong>
+                    <span>Move your mouse here and click to try it.</span>
+                </div>
+            </div>
+            <noscript>Choose Custom colour to use the swatch. Save to apply changes. Preview requires JavaScript.</noscript>
         </section>
         <div class="appearance-actions">
             <button type="submit" class="btn btn-primary" <?= empty($appearance_revision) ? 'disabled' : '' ?>>Save appearance</button>

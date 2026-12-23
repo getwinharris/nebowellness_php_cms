@@ -148,8 +148,9 @@ final class SettingsService {
     /** Revalidate against the same snapshot protected by the database row lock. */
     public function saveAppearancePatch(array $patch,string $revision): void {
         $current=$this->appearanceForRevision($revision);
-        $keys=array_merge(array_keys(BrandAssetService::PALETTE),['logo_url','favicon_url']);
+        $keys=array_merge(array_keys(BrandAssetService::PALETTE),['logo_url','favicon_url','interaction']);
         if (array_diff(array_keys($patch),$keys)) throw new \InvalidArgumentException('Unknown appearance field.');
+        if (array_key_exists('interaction',$patch)) $patch['interaction']=BrandAssetService::interaction($patch['interaction']);
         $palette=array_intersect_key($patch,BrandAssetService::PALETTE);
         BrandAssetService::palettePatch($current,$palette);
         foreach (['logo','favicon'] as $kind) {
@@ -167,7 +168,7 @@ final class SettingsService {
 
     public function savePublic(array $settings): void {
         unset($settings['site_navigation'], $settings['support_whatsapp'], $settings['module_shop'], $settings['shipping_mode'], $settings['flat_rate']);
-        unset($settings['id']);
+        unset($settings['id'], $settings['interaction']);
         if ($settings===[]) return;
         // An existing legacy row must be migrated explicitly, not shadowed by
         // a new partial canonical record.

@@ -40,7 +40,10 @@ Update when a service boundary, remote mutation protocol, consultation product p
 - External MCP reads use the published or explicitly delegated owner reports projection, independent expiring digest-stored grants, per-request authorization, bounded JSON and no browser session. Do not provision real grants during automated testing or expose session tools. Confirm normal grants cannot call owner reports and revoked report grants lose access immediately. Follow docs/research/rea/contracts/mcp-read-transport.md. Run `node --test tests/mcp-http.test.cjs tests/public-webmcp.test.cjs` against the isolated router. Test both the 2026 metadata and 2025 initialization paths, mixed-version rejection, revocation and provider-independent public HTTP parity. Keep grant lookups direct in auto mode and remote only in explicit remote mode. Compare each shared published read through `AgentToolRegistry::executeModelCall` as guest Support, signed-in Support and authenticated admin chat. Preserve the trusted session loader and owner-only aggregate boundary. Verify an enquiry-form response cites only an observed campaign handoff, including after failover.
 
 - Appearance uses the canonical settings row and a revision-guarded narrow
-  patch. Reject missing/legacy-only settings rather than shadowing them with
+  patch. Populate the form from the same snapshot as its revision. Validate
+  the complete interaction object on save and resolve it again before display.
+  Keep ordinary settings edits and palette resets independent of this object.
+  Reject missing/legacy-only settings rather than shadowing them with
   a partial canonical row. Merge all ordinary settings patches under the
   database row lock; do not replay full stale records. Decode each accepted
   brand image before storage, register immutable uploads in media_files,

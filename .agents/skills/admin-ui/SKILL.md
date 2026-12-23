@@ -240,6 +240,16 @@ and test forms stay separate. Use only synthetic values.
 
 ### Brand appearance
 
+Keep pointer and card preferences in the existing revision-checked Appearance
+form. Use the same validated settings in both PHP layouts. Preview unsaved
+styles in the sample only. Verify both switches independently, all pointer
+styles, palette tracking and a custom colour. Test a reload, a stale tab,
+palette reset isolation and saving without JavaScript. Make sure an owner
+can still preview and re-enable a disabled effect. Keep motion subdued on
+dense panels and preserve keyboard focus, touch scrolling and text selection.
+Run `node tests/browser/cashfree-settings.cjs handoff` for isolated controller
+saves, persisted settings, public readback and audit evidence.
+
 Run `node tests/browser/appearance.cjs` with a local Chromium fixture.
 Check both sides of the artwork breakpoint, keyboard and no-script saves,
 local image previews, contrast feedback, and distinct save and reset POST

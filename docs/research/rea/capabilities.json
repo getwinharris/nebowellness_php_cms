@@ -352,12 +352,14 @@
       "title": "Site profile and appearance",
       "status": "partial",
       "acceptance": "Single owner-managed identity, contacts, branding, policies and navigation.",
-      "finding": "Versioned owner site identity with private draft, saved preview, explicit publish and previous-version restore; canonical revision-checked settings, shared shell/contact/default SEO/discovery/manifests; existing validated appearance and contact-channel settings reused. Generic install does not inherit Nebo reference copy. Full configurable navigation/policies/page bodies and second-client end-to-end installation remain pending.",
+      "finding": "Versioned owner site identity with private draft, saved preview, explicit publish and previous-version restore; canonical revision-checked settings, shared shell/contact/default SEO/discovery/manifests; existing validated appearance and contact-channel settings reused. Owner pointer style, colour and independent pointer and card switches use the shared appearance write and both layouts. Generic install does not inherit Nebo reference copy. Full configurable navigation/policies/page bodies and second-client end-to-end installation remain pending.",
       "issues": [
         121,
         125,
         170,
-        172
+        172,
+        278,
+        279
       ],
       "references": [
         {
@@ -366,6 +368,14 @@
         }
       ],
       "source": [
+        {
+          "path": "app/Services/BrandAssetService.php",
+          "anchor": "function effectiveInteraction("
+        },
+        {
+          "path": "views/admin/appearance.php",
+          "anchor": "id=\"appearance-motion\""
+        },
         {
           "path": "app/Services/SettingsService.php",
           "anchor": "SETTINGS_ID"
@@ -392,6 +402,14 @@
         }
       ],
       "tests": [
+        {
+          "path": "tests/browser/support-contacts.cjs",
+          "anchor": "appearance interaction preferences through the owner route"
+        },
+        {
+          "path": "tests/browser/appearance.cjs",
+          "anchor": "#pointer-enabled"
+        },
         {
           "path": "tests/brand-assets.test.cjs",
           "anchor": "real multipart helper uses server-selected image names"
@@ -3981,6 +3999,13 @@
       "issues": [276],
       "components": [],
       "summary": "Reviewed assets/site-motion.js and assets/css/band.css across the shared public and admin layouts. tests/browser/pointer-feedback.cjs checks input preferences and native hit targets in owner and account views. The decoration has no stored state, data access or effect on capability coverage."
+    },
+    {
+      "id": "278-279-interaction-preferences",
+      "date": "2026-12-23",
+      "issues": [278, 279],
+      "components": ["cms-07"],
+      "summary": "Reviewed app/Services/BrandAssetService.php, app/Services/SettingsService.php, views/admin/appearance.php, assets/site-motion.js and assets/css/band.css. The shared layouts apply independent pointer and card choices. tests/browser/appearance.cjs covers preview and native controls. tests/browser/support-contacts.cjs checks scoped persistence and stale edits. tests/browser/consultation-booking.cjs, tests/browser/admin-navigation.cjs and tests/browser/customer-pages.cjs check selection, input changes and stationary controls. No coverage increase or live write claimed."
     }
   ]
 }

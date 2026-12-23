@@ -45,7 +45,7 @@ $menuRead = ($ownerRoutes && $path==='/blog') || in_array($path,$ownerRoutes,tru
     (getenv('QA_NAVIGATION')==='1' && in_array($path,['/','/admin','/blog','/blog/category/fixture'],true))
     || ($path==='/logout' && (getenv('QA_NAVIGATION')==='1' || getenv('QA_CUSTOMER_TOKEN')))
 );
-if (!$menuRead && !preg_match('~^/(book(?:/calendar|/pay)?|account/intake|admin/appointments|admin/agent(?:/ask)?|admin/therapy|payment/therapy/cashfree/webhook/test|admin/settings(?:/save)?|admin/site-profile(?:/save)?|contact|support/ask|admin/campaigns|admin/campaign_pages/save|admin/integrations(?:/save)?|campaigns/(?:demo|details)-[0-9]+|login|register|auth/google(?:/callback)?|forgot-password|reset-password|account/(?:therapy(?:/[a-z]+/(?:receipt|cashfree-return|pay|verify))?|dashboard(?:/orders|/install)?|orders/(?:fixture|private)(?:/invoice)?))$~D',$path)) {http_response_code(404);exit;}
+if (!$menuRead && !preg_match('~^/(book(?:/calendar|/pay)?|account/intake|admin/appointments|admin/agent(?:/ask)?|admin/therapy|payment/therapy/cashfree/webhook/test|admin/settings(?:/save)?|admin/appearance(?:/save)?|admin/site-profile(?:/save)?|contact|support/ask|admin/campaigns|admin/campaign_pages/save|admin/integrations(?:/save)?|campaigns/(?:demo|details)-[0-9]+|login|register|auth/google(?:/callback)?|forgot-password|reset-password|account/(?:therapy(?:/[a-z]+/(?:receipt|cashfree-return|pay|verify))?|dashboard(?:/orders|/install)?|orders/(?:fixture|private)(?:/invoice)?))$~D',$path)) {http_response_code(404);exit;}
 if (getenv('BAPX_DB_MODE')!=='remote'||!preg_match('~^http://localhost:[0-9]+/remotedb$~D',getenv('BAPX_REMOTE_DB_URL'))) exit;
 function curl_exec($handle) {
     $url=curl_getinfo($handle,CURLINFO_EFFECTIVE_URL);
@@ -153,7 +153,7 @@ function store(req,res) {
  const c=body.collection,r=body.record;
  if(!schema.has(c)||!(['navigation','handoff'].includes(mode)?['settings','audit_events']:['secrets','audit_events','campaign_pages']).includes(c)||body.action!=='upsert'||typeof r?.id!=='string')return reject();
  const old=db[c]?.[r.id];
- if(c==='settings'&&(r.id!=='app_settings'||(mode==='handoff'?!['support_whatsapp','consultation_inclusions','foundation_customers_min','booking_schedule','consultation_fees'].some(key=>Object.hasOwn(r,key)):!r.site_navigation)))return reject();
+ if(c==='settings'&&(r.id!=='app_settings'||(mode==='handoff'?!['support_whatsapp','consultation_inclusions','foundation_customers_min','booking_schedule','consultation_fees','interaction'].some(key=>Object.hasOwn(r,key)):!r.site_navigation)))return reject();
  if(['settings','secrets'].includes(c)&&body.expected_revision===undefined)return reject();
  if(body.expected_revision!==undefined) {
   const firstCreate=c==='secrets'&&r.id==='app_secrets'&&body.expected_revision==='absent'&&!old;

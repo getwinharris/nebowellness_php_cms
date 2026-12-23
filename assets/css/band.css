@@ -2905,13 +2905,6 @@ tr:hover td { background: var(--color-bg-alt); }
     box-shadow: var(--shadow-sm);
     transition: transform 0.35s ease, box-shadow 0.35s ease, border-color 0.35s ease;
 }
-.about-story-card:hover,
-.about-feature-card:hover,
-.page-cta-card:hover {
-    transform: translateY(-4px);
-    box-shadow: var(--shadow-md);
-    border-color: var(--color-gold);
-}
 .about-story-card {
     padding: var(--space-xl);
 }
@@ -2951,7 +2944,6 @@ tr:hover td { background: var(--color-bg-alt); }
 .about-feature-card--pillar { text-align: start; border: 0; border-block-start: 1px solid var(--brand-rule); border-radius: 0; box-shadow: none; background: transparent; padding: 24px 0; min-height: 0; }
 .about-feature-card--pillar .nebo-care-icon { width: 42px; height: 42px; margin-block-end: 20px; color: var(--brand-deep-blue); }
 .about-feature-card--pillar h3 { font-family: var(--font-display); font-size: clamp(1.25rem, 2vw, 1.65rem); font-weight: 450; }
-.about-feature-card--pillar:hover, .about-feature-card--pillar.reveal.revealed:hover { transform: none; box-shadow: none; border-color: var(--brand-rule); }
 .support-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -3126,13 +3118,6 @@ tr:hover td { background: var(--color-bg-alt); }
 .about-feature-card.reveal,
 .page-cta-card.reveal {
     transition: opacity 0.6s ease, transform 0.35s ease, box-shadow 0.35s ease, border-color 0.35s ease;
-}
-.about-story-card.reveal.revealed:hover,
-.about-feature-card.reveal.revealed:hover,
-.page-cta-card.reveal.revealed:hover {
-    transform: translateY(-6px);
-    box-shadow: var(--shadow-lg);
-    border-color: rgba(68, 114, 196,0.55);
 }
 .temple-carousel--single .temple-feature-card.reveal {
     opacity: 0;
@@ -3647,10 +3632,6 @@ body { background: var(--color-bg); }
     text-align: center;
     transition: box-shadow 0.3s ease, transform 0.3s ease;
 }
-.value-card:hover {
-    box-shadow: var(--shadow-md);
-    transform: translateY(-4px);
-}
 .value-card__icon {
     display: flex;
     align-items: center;
@@ -3663,7 +3644,7 @@ body { background: var(--color-bg); }
     color: var(--color-accent);
     transition: background 0.3s ease, color 0.3s ease;
 }
-.value-card:hover .value-card__icon {
+.value-card:is([data-card-hover],[data-card-press]) .value-card__icon {
     background: var(--color-accent);
     color: var(--color-white);
 }
@@ -5864,7 +5845,8 @@ html { scroll-padding-top: calc(var(--site-header-height) + 16px); }
     #primary-nav .nav-item__label { transition: translate .32s cubic-bezier(.22,1,.36,1); }
     .footer-top-link:hover svg { translate: 0 -3px; }
     .footer-social a:active svg { scale: .9; }
-    :is(.footer-contact__action,.program-slide__link,.hero-actions .btn):hover .action-arrow { translate: 3px -3px; }
+    :is(.footer-contact__action,.hero-actions .btn):hover .action-arrow,
+    .program-slide__card-link:is([data-card-hover],[data-card-key]) .action-arrow { translate: 3px -3px; }
     .nebo-hero-section-link:hover > span { translate: 0 3px; }
     @media (hover: hover) {
         #primary-nav .nav-item:hover .nav-item__label { translate: 4px 0; }
@@ -6318,7 +6300,6 @@ html { scroll-padding-top: calc(var(--site-header-height) + 16px); }
 :where(.public-site) .document-page__content ul { padding-left: 1.25rem; }
 :where(.public-site) .document-index { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--space-md); }
 :where(.public-site) .document-index__item { display: grid; gap: var(--space-xs); padding: var(--space-lg); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-white); color: inherit; text-decoration: none; box-shadow: var(--shadow-sm); transition: transform var(--transition-base),box-shadow var(--transition-base),border-color var(--transition-base); }
-:where(.public-site) .document-index__item:hover { transform: translateY(-3px); border-color: var(--color-gold); box-shadow: var(--shadow-md); }
 :where(.public-site) .document-index__item h2 { margin: 0; color: var(--color-maroon); font-size: 1.15rem; }
 :where(.public-site) .document-index__item p { margin: 0; color: var(--color-text-muted); line-height: 1.55; }
 :where(.public-site) .document-index__link { color: var(--color-maroon); font-weight: 700; font-size: .82rem; margin-top: var(--space-sm); }
@@ -6359,7 +6340,6 @@ html { scroll-padding-top: calc(var(--site-header-height) + 16px); }
     text-align: start;
 }
 
-[data-nebo-chapter="confidence"] .value-card:hover { box-shadow: none; transform: none; }
 [data-nebo-chapter="confidence"] .value-card h3 {
     margin: 0 0 4px;
     color: var(--brand-deep-blue);
@@ -6461,7 +6441,7 @@ html { scroll-padding-top: calc(var(--site-header-height) + 16px); }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
     #program-rail .program-slide__media img { transition: transform .5s cubic-bezier(.2,.6,.3,1); }
-    #program-rail .program-slide__card-link:hover .program-slide__media img { transform: scale(1.035); }
+    #program-rail .program-slide__card-link:is([data-card-hover],[data-card-key]) .program-slide__media img { transform: scale(1.035); }
 }
 #program-rail .program-slide__card-link:focus-visible { outline: 2px solid var(--brand-focus); outline-offset: -2px; }
 #program-rail .program-slide__card-link:is(:hover, :focus-visible) .program-slide__link { text-decoration: underline; text-underline-offset: .2em; }
@@ -7452,11 +7432,74 @@ main:has(> :is(.campaign-index, .campaign-page)) { padding-block-start: 0; paddi
 .nebo-resource-label { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
 .nebo-resource-label .nebo-care-icon { width: 20px; height: 20px; }
 .value-card > .nebo-care-icon { width: 34px; height: 34px; margin-block-end: 14px; color: var(--brand-deep-blue); }
+/* Card feedback is separate from page entrances and the cursor preference.
+   Read-only panels keep their geometry. Only complete choices gain height. */
+@media screen and (forced-colors: none) {
+    [data-card-feedback=on] :is([data-card-hover],[data-card-key],[data-card-press]) {
+        --card-accent: var(--book-brand, var(--color-primary));
+        --card-edge: color-mix(in srgb, var(--card-accent) 56%, var(--color-border));
+        border-color: var(--card-edge);
+    }
+    [data-card-feedback=on] :is([data-card-key],[data-card-press]) {
+        --card-edge: var(--card-accent);
+    }
+    [data-card-feedback=on] .page-cta-card:is([data-card-hover],[data-card-key]) {
+        box-shadow: var(--shadow-md);
+    }
+    [data-card-feedback=on] .page-cta-card[data-card-press] {
+        box-shadow: inset 0 0 0 2px var(--card-edge);
+    }
+    [data-card-feedback=on] :is(.auth-card,.campaign-enquiry__card):is([data-card-hover],[data-card-key],[data-card-press]) {
+        outline: 1px solid var(--card-edge);
+        outline-offset: 6px;
+    }
+    [data-card-feedback=on] :is(.booking-card,.booking-modes label,.document-index__item):is([data-card-hover],[data-card-key]) {
+        box-shadow: var(--booking-selection, inset 0 0 transparent), var(--shadow-lg);
+    }
+    [data-card-feedback=on] :is(.booking-card,.booking-modes label,.document-index__item)[data-card-press] {
+        box-shadow: var(--booking-selection, inset 0 0 transparent), inset 0 0 0 3px var(--card-edge);
+    }
+    /* Inset edges remain visible inside clipped rails and on full-bleed images. */
+    [data-card-feedback=on] :is(.program-slide__card-link,.team-slide__media,.nebo-care-mosaic__card,
+        .therapy-feature,.therapy-product,.blog-card):is([data-card-hover],[data-card-press],[data-card-key]):not(:focus-visible) {
+        outline: 2px solid var(--card-edge);
+        outline-offset: -2px;
+    }
+    [data-card-feedback=on] :is(.nebo-pillar-list > li,.nebo-testimonial,.consultation-fee,
+        .chat-directory__records > li,.cms-live-item,.support-card):is([data-card-hover],[data-card-press],[data-card-key]) {
+        background-color: color-mix(in srgb, var(--card-accent) 5%, transparent);
+    }
+    [data-card-feedback=on] :is(.nebo-pillar-list > li,.nebo-testimonial,.consultation-fee,
+        .chat-directory__records > li,.cms-live-item,.support-card)[data-card-press] {
+        background-color: color-mix(in srgb, var(--card-accent) 10%, transparent);
+    }
+}
+@media screen and (forced-colors: none) and (prefers-reduced-motion: no-preference) {
+    [data-card-feedback=on] :is(.booking-card,.booking-modes label,.document-index__item) {
+        transition: scale .22s cubic-bezier(.2,.7,.25,1), box-shadow .22s ease, border-color .16s ease;
+    }
+    [data-card-feedback=on] :is(.booking-card,.booking-modes label,.document-index__item)[data-card-hover] {
+        scale: 1.009;
+    }
+    [data-card-feedback=on] :is(.booking-card,.booking-modes label,.document-index__item)[data-card-press] {
+        scale: .99;
+        transition-duration: 75ms;
+    }
+    [data-card-feedback=on] :is(.admin-card,.admin-stat,.admin-media-tile,.dashboard-insight,.a2ui-card,
+        .admin-upload-panel,.fee-editor,.appointment-hours,.appearance-tile,.therapy-request,
+        .account-install__status,.contact-form-card) {
+        transition: border-color .16s ease;
+    }
+    [data-card-feedback=on] :is(.nebo-pillar-list > li,.nebo-testimonial,.consultation-fee,
+        .chat-directory__records > li,.cms-live-item,.support-card) {
+        transition: background-color .18s ease, border-color .18s ease;
+    }
+}
 /* A native mouse keeps its tip. Two easing times let the accent catch the ring. */
 .site-pointer, .site-pointer * { pointer-events: none; user-select: none; }
 .site-pointer {
     position: fixed; top: 0; left: 0; z-index: 10001;
-    width: 0; height: 0; color: var(--color-primary);
+    width: 0; height: 0; color: var(--pointer-ink, var(--color-primary));
     opacity: 0; transition: opacity .2s ease-out;
 }
 .site-pointer.is-moving { opacity: .78; }
@@ -7468,7 +7511,7 @@ main:has(> :is(.campaign-index, .campaign-page)) { padding-block-start: 0; paddi
     transform: var(--pointer-position); transition: transform 100ms ease-out;
 }
 .site-pointer::after {
-    inset: -2.5px; border: 0; background: var(--color-secondary);
+    inset: -2.5px; border: 0; background: var(--pointer-accent, var(--color-secondary));
     transform: var(--pointer-position) translate(-9px,-9px);
     transition-duration: 180ms;
 }
@@ -7477,6 +7520,18 @@ main:has(> :is(.campaign-index, .campaign-page)) { padding-block-start: 0; paddi
     background: color-mix(in srgb, currentColor 9%, transparent);
 }
 .site-pointer.is-action::after { transform: var(--pointer-position) translate(13px,-13px); }
+.site-pointer:is([data-style="halo"],[data-style="minimal"])::after { content: none; }
+.site-pointer[data-style="halo"]::before {
+    inset: -23px; border: 0; box-shadow: none; transition-duration: 145ms;
+    background: radial-gradient(circle, transparent 14%, color-mix(in srgb, currentColor 38%, transparent) 43%, transparent 72%);
+}
+.site-pointer[data-style="minimal"]::before {
+    inset: -4px; background: currentColor; border: 0; transition-duration: 55ms;
+    transform: var(--pointer-position) translate(-6px, 8px);
+}
+.site-pointer[data-style="minimal"].is-action::before {
+    transform: var(--pointer-position) translate(-6px, 8px) scale(1.4);
+}
 .site-pointer__ripple { position: absolute; inset: 0; }
 .site-pointer__ripple::before {
     transform: none; transition: none; animation: pointer-ripple .44s ease-out forwards;
@@ -7518,7 +7573,7 @@ main:has(> :is(.campaign-index, .campaign-page)) { padding-block-start: 0; paddi
     }
     @media (hover: hover) {
         .nebo-care-mosaic__card--photo > img { transition: scale .7s cubic-bezier(.22,1,.36,1); }
-        .nebo-care-mosaic__card--photo:hover > img { scale: 1.035; }
+        .nebo-care-mosaic__card--photo:is([data-card-hover],[data-card-key]) > img { scale: 1.035; }
         .nebo-resource-split__links a > span:last-child { transition: translate .2s ease-out; }
         .nebo-resource-split__links a:hover > span:last-child { translate: 3px -2px; }
     }
@@ -7621,7 +7676,7 @@ main:has(> :is(.campaign-index, .campaign-page)) { padding-block-start: 0; paddi
             animation-timeline: view(block);
             animation-range: cover 0% cover 90%;
         }
-        .motion-ready .nebo-care-mosaic__card--photo:hover > img { transform: scale(1.018); }
+        .motion-ready .nebo-care-mosaic__card--photo:is([data-card-hover],[data-card-key]) > img { transform: scale(1.018); }
         .motion-ready .nebo-care-mosaic__card--photo > img { transition: transform .5s ease-out; }
         .motion-ready .therapy-feature > img:not([hidden]) {
             animation: nebo-media-unveil-flat linear both;
@@ -8304,6 +8359,73 @@ main:has(> :is(.campaign-index, .campaign-page)) { padding-block-start: 0; paddi
 .appearance-sample { justify-self: start; padding: .6rem .9rem; border-radius: var(--radius-sm); background: var(--palette-primary); color: var(--primary-ink); font-weight: 600; }
 .appearance-link { color: var(--palette-link); text-decoration: underline; }
 .appearance-contrast.is-low { color: #8e4005; font-weight: 600; }
+.motion-settings, .motion-colour { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1.25rem; }
+.motion-settings { margin-top: 1rem; }
+.motion-controls { display: grid; gap: .8rem; }
+.motion-controls .motion-switch { flex-direction: row; align-items: center; min-height: 44px; gap: .75rem; cursor: pointer; }
+.motion-switch input[type=checkbox] { width: 1.2rem; height: 1.2rem; padding: 0; margin: 0; accent-color: var(--color-primary); flex: none; }
+@media (forced-colors: none) {
+    .motion-switch input[type=checkbox] {
+        appearance: none; width: 44px; height: 26px; padding: 3px;
+        background: var(--color-text-muted); border: 1px solid transparent; border-radius: 20px; cursor: pointer;
+    }
+    .motion-switch input[type=checkbox]::before {
+        content: ""; display: block; width: 18px; height: 18px;
+        border-radius: 50%; background: white; box-shadow: 0 1px 3px rgb(0 0 0 / .22);
+    }
+    .motion-switch input[type=checkbox]:checked { background: var(--admin-accent); }
+    .motion-switch input[type=checkbox]:checked::before { transform: translateX(18px); }
+    .motion-switch input[type=checkbox]:focus-visible { outline: 2px solid var(--admin-accent); outline-offset: 3px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .motion-switch input[type=checkbox]::before { transition: transform .17s ease-out; }
+}
+.motion-styles {
+    display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: .5rem;
+    min-width: 0; border: 0; padding: 0; margin: 0;
+}
+.motion-styles legend { padding: 0; margin-bottom: .5rem; font-size: .875rem; font-weight: 600; }
+.motion-styles label {
+    align-items: center; justify-content: center; position: relative; cursor: pointer;
+    min-height: 98px; border-radius: var(--radius-md); border: 1px solid var(--color-border);
+    font-size: .82rem; gap: .75rem; padding: 1.25rem .1rem .55rem;
+}
+.motion-styles label:has(:checked) { border-color: var(--color-primary); background-color: var(--color-bg-alt); }
+.motion-styles input[type=radio] {
+    position: absolute; top: .4rem; right: .4rem; margin: 0; padding: 0;
+    width: 14px; height: 14px; accent-color: var(--color-primary);
+}
+.motion-symbol {
+    position: relative; display: block; flex: none; width: 24px; height: 24px; border-radius: 50%;
+    color: var(--pointer-ink, var(--color-primary)); border: 2px solid currentColor;
+}
+.motion-symbol[data-symbol=orbit]::after {
+    content: ""; position: absolute; right: -2px; top: -2px; width: 7px; height: 7px;
+    background: var(--pointer-accent, var(--color-secondary)); border-radius: 50%;
+}
+.motion-symbol[data-symbol=halo] { border: 0; background: radial-gradient(circle, transparent 10%, currentColor 44%, transparent 72%); }
+.motion-symbol[data-symbol=minimal] { border: 0; background: radial-gradient(circle, currentColor 27%, transparent 32%); }
+.motion-colour label { min-width: 0; justify-content: space-between; }
+.motion-colour select { width: 100%; min-height: 44px; }
+.motion-colour label span { display: flex; align-items: center; gap: .5rem; }
+.motion-colour input[type=color] { cursor: pointer; width: 44px; height: 44px; padding: .12rem; }
+.motion-colour output { font: .85rem ui-monospace, monospace; }
+.motion-preview:not([hidden]) {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    border-radius: var(--radius-md); border: 1px solid var(--color-border); text-align: center;
+    padding: 1.7rem 1rem; gap: .65rem; font-size: .9rem; background: var(--color-bg-alt);
+    background-image: radial-gradient(color-mix(in srgb, var(--pointer-ink) 15%, transparent) .8px,transparent .9px);
+    background-size: 14px 14px;
+}
+.motion-preview .motion-symbol { transform: scale(1.45); margin-bottom: .75rem; }
+.motion-preview[data-pointer-style=off] .motion-symbol { display: none; }
+.motion-preview strong { font-size: 1.1rem; }
+@media (max-width: 1100px) {
+    .motion-settings { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 520px) {
+    .motion-colour { grid-template-columns: minmax(0,1fr); gap: .75rem; }
+}
 .appearance-actions, #appearance-reset { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
 #appearance-reset { margin-top: .75rem; padding-top: 1.25rem; border-top: 1px solid var(--color-border); }
 #appearance-reset p { flex: 1 1 22rem; font-size: .9rem; color: var(--color-text-muted); }
@@ -8443,7 +8565,7 @@ main:has(> :is(.campaign-index, .campaign-page)) { padding-block-start: 0; paddi
 .booking-progress .done span { background: var(--book-light); }
 .booking-cards { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,295px),1fr)); gap: 18px; }
 .booking-card, .booking-modes label { position: relative; display: flex; flex-direction: column; gap: 14px; padding: clamp(20px,2vw,30px); border: 1px solid var(--book-line); border-radius: 12px; cursor: pointer; background: white; color: inherit; font-size: .97rem; }
-.booking-card:has(:checked), .booking-modes label:has(:checked) { border-color: var(--book-brand); box-shadow: inset 0 0 0 1.5px var(--book-brand); background: var(--book-light); }
+.booking-card:has(:checked), .booking-modes label:has(:checked) { border-color: var(--book-brand); --booking-selection: inset 0 0 0 1.5px var(--book-brand); box-shadow: var(--booking-selection); background: var(--book-light); }
 .booking :is(.booking-card,.booking-modes label) input { position: absolute; top: 21px; right: 20px; }
 .booking :is(input[type=radio],input[type=checkbox]) { width: 20px; height: 20px; margin: 0; flex-shrink: 0; accent-color: var(--book-brand); }
 .booking-type { color: var(--book-brand); font-size: .79rem; font-weight: 650; padding-right: 25px; }
@@ -8471,7 +8593,6 @@ main:has(> :is(.campaign-index, .campaign-page)) { padding-block-start: 0; paddi
 .reference-site .booking .booking-card:has(:checked) .booking-choice strong { color: inherit; }
 .reference-site .booking .booking-card:has(:checked) { background: white; }
 .reference-site .booking .booking-card:has(:checked) .booking-type { color: var(--book-brand); }
-.booking-card:hover { border-color: var(--book-brand); }
 .booking [data-book-step="5"] h2 { color: var(--book-brand); }
 .booking-fields input:focus-visible, .booking-otp input:focus-visible { outline-offset: 3px; }
 .account-content .booking-intake { display: grid; gap: 16px; margin-top: 20px; }

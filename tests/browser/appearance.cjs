@@ -31,6 +31,8 @@ const published = {...settings, site_profile:state(alpha)};
 const pages = {
     '/admin/appearance':render('/admin/appearance', pending),
     '/admin/appearance?published':render('/admin/appearance', published),
+    '/admin/appearance?disabled':render('/admin/appearance', {...published,
+        interaction:{enabled:'off',style:'minimal',colour:'#674098',cards:'on'}}),
     '/admin/appearance?offline':render('/admin/appearance', {}, true),
     '/contact?light':render('/contact', {...published,palette_primary:'#FFFFFF'}),
     '/contact':render('/contact', pending),
@@ -84,7 +86,7 @@ async function check(browser, width, js) {
     assert.match(await notice.innerText(), /publish/i);
     const form = page.locator('form:has([name=palette_primary])');
     const controls = form.locator('input[type=color], input[type=file]');
-    assert.equal(await controls.count(), 7);
+    assert.equal(await controls.count(), 8);
     assert.deepEqual(await controls.evaluateAll(inputs => inputs.filter(el =>
         ![...el.labels].some(l => l.textContent.trim())).map(el => el.name)), [], 'Missing control labels');
 
@@ -93,7 +95,37 @@ async function check(browser, width, js) {
         await form.locator('#' + id).fill(value);
         if (js) assert.equal((await form.locator('output[for="' + id + '"]').innerText()).trim().toLowerCase(), value);
     }
+    const preview = form.locator('[data-pointer-preview]');
+    assert.equal(await page.locator('body').getAttribute('data-pointer-ink'), '#123456');
+    assert.equal(await page.locator('body').getAttribute('data-pointer-style'), 'orbit');
+    assert.ok(await form.locator('#pointer-enabled').isChecked());
+    assert.ok(await form.locator('#card-feedback').isChecked());
     if (js) {
+        assert.equal(await preview.getAttribute('data-pointer-ink'), '#8a125a');
+        assert.equal(await preview.getAttribute('data-pointer-accent'), '#a75d03');
+        await form.locator('#pointer-colour').fill('#642d78');
+        assert.equal(await form.locator('#pointer-source').inputValue(), 'custom');
+        assert.equal(await preview.getAttribute('data-pointer-ink'), '#642d78');
+        assert.equal(await page.locator('body').getAttribute('data-pointer-ink'), '#123456');
+        assert.match(await preview.innerText(), /pause animation/);
+        if (width===1440) await page.emulateMedia({reducedMotion:'no-preference'});
+        for (const style of ['halo', 'minimal', 'orbit']) {
+            await form.locator('.motion-styles [value='+style+']').check();
+            assert.equal(await preview.getAttribute('data-pointer-style'),style);
+            if (width===1440) {
+                await preview.hover();
+                const pointer = page.locator('.site-pointer[data-style='+style+']');
+                await pointer.waitFor({state:'attached'});
+                assert.equal(await pointer.evaluate(el=>getComputedStyle(el).color),'rgb(100, 45, 120)');
+            }
+        }
+        await form.locator('#pointer-enabled').uncheck();
+        assert.equal(await preview.getAttribute('data-pointer-style'),'off');
+        if (width===1440) {
+            await preview.hover();
+            await page.locator('.site-pointer').waitFor({state:'detached'});
+            await page.emulateMedia({reducedMotion:'reduce'});
+        }
         const sample = page.locator('#appearance-preview');
         await form.locator('#palette_primary').fill('#ffffff');
         assert.equal(await sample.locator('.appearance-sample').evaluate(el=>getComputedStyle(el).color),'rgb(0, 0, 0)');
@@ -131,20 +163,42 @@ async function check(browser, width, js) {
     assert.equal(posts.length, 0, 'A preview must never submit');
     const reset = await post(page.locator('button[name=reset_palette]'));
     assert.equal(reset.get('reset_palette'), '1');
-    assert.ok(![...reset.keys()].some(k => /^(logo_|favicon_|palette_)/.test(k)), 'Reset included artwork or edited fields');
+    assert.ok(![...reset.keys()].some(k => /^(logo_|favicon_|palette_|interaction|pointer_)/.test(k)), 'Reset included artwork or edited fields');
 
     await page.goto(url + '?published');
     await fits();
     await form.locator('#palette_primary').fill('#8a125a');
+    await form.locator('#pointer-source').selectOption('custom');
+    await form.locator('#pointer-colour').fill('#674098');
+    await form.locator('.motion-styles [value=halo]').check();
+    await form.locator('#card-feedback').uncheck();
+    await form.locator('#pointer-enabled').uncheck();
     await form.locator('[name=logo_remove]').press('Space');
     const saved = await post(form.getByRole('button', {name:/save appearance/i}));
     assert.equal(saved.get('logo_remove'), '1');
     assert.equal(saved.get('palette_primary'), '#8a125a');
+    assert.equal(saved.get('interaction[colour]'), '#674098');
+    assert.equal(saved.get('interaction[style]'), 'halo');
+    assert.equal(saved.get('interaction[cards]'), 'off');
+    assert.equal(saved.get('interaction[enabled]'), 'off');
+    assert.equal(saved.get('pointer_source'), 'custom');
     assert.ok(!saved.has('reset_palette') && !saved.has('favicon_remove'));
 
     await page.goto(url + '?offline');
     assert.ok(await page.locator('main [role=alert]').first().isVisible());
     assert.equal(await page.locator('form[action="/admin/appearance/save"] button:enabled').count(), 0);
+    if (width===1440 && js) {
+        await page.goto(url + '?disabled');
+        await page.emulateMedia({reducedMotion:'no-preference'});
+        await form.locator('#motion-title').hover();
+        assert.equal(await page.locator('.site-pointer').count(),0);
+        await form.locator('#pointer-enabled').check();
+        await preview.hover();
+        await page.locator('.site-pointer[data-style=minimal]').waitFor({state:'attached'});
+        await form.locator('#motion-title').hover();
+        await page.locator('.site-pointer').waitFor({state:'detached'});
+        assert.equal(await page.locator('body').getAttribute('data-pointer-style'),'off');
+    }
     await page.goto(origin + '/contact?light');
     const button = page.locator('.contact-form__submit');
     assert.deepEqual(await button.evaluate(el=>[getComputedStyle(el).color,getComputedStyle(el).backgroundColor]),['rgb(0, 0, 0)','rgb(255, 255, 255)']);

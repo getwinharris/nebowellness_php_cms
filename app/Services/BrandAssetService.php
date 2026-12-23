@@ -10,6 +10,31 @@ final class BrandAssetService
         'palette_canvas'=>'#F7F9FA','palette_text'=>'#222222','palette_link'=>'#416FC0',
     ];
 
+    public const POINTER_STYLES = [
+        'orbit'=>'Orbit', 'halo'=>'Halo', 'minimal'=>'Minimal',
+    ];
+    private const INTERACTION = ['enabled'=>'on', 'style'=>'orbit', 'colour'=>'', 'cards'=>'on'];
+
+    /** An empty colour tracks the brand. A custom colour never changes the palette. */
+    public static function interaction(mixed $values): array
+    {
+        if (!is_array($values) || array_diff_key($values,self::INTERACTION) || array_diff_key(self::INTERACTION,$values)
+            || !in_array($values['enabled'],['on','off'],true) || !in_array($values['cards'],['on','off'],true)
+            || !in_array($values['style'],array_keys(self::POINTER_STYLES),true)) {
+            throw new \InvalidArgumentException('Choose valid pointer and card settings.');
+        }
+        if ($values['colour']!=='') {
+            $values['colour']=self::hex($values['colour']) ?? throw new \InvalidArgumentException('Choose a valid pointer colour.');
+        }
+        return array_replace(self::INTERACTION,$values);
+    }
+
+    public static function effectiveInteraction(array $settings): array
+    {
+        try { return self::interaction($settings['interaction'] ?? self::INTERACTION); }
+        catch (\InvalidArgumentException) { return self::INTERACTION; }
+    }
+
     private const TYPES = [
         'logo'=>[IMAGETYPE_PNG=>['png',['image/png']],IMAGETYPE_JPEG=>['jpg',['image/jpeg']]],
         'favicon'=>[IMAGETYPE_PNG=>['png',['image/png']],IMAGETYPE_ICO=>['ico',['image/x-icon','image/vnd.microsoft.icon']]],
@@ -122,6 +147,13 @@ final class BrandAssetService
         $patch=self::palettePatch($settings,$input);
         // Older clients can submit file and removal controls alongside a reset.
         if (isset($input['reset_palette'])) return ['patch'=>$patch,'pending'=>[]];
+        if (array_key_exists('interaction',$input)) {
+            $motion=self::interaction($input['interaction']);
+            $source=$input['pointer_source']??null;
+            if ($source==='brand') $motion['colour']='';
+            elseif ($source!=='custom' || $motion['colour']==='') throw new \InvalidArgumentException('Choose a pointer colour source.');
+            if ($motion!==self::effectiveInteraction($settings)) $patch['interaction']=$motion;
+        }
         $pending=[];
         foreach (['logo','favicon'] as $kind) {
             if (isset($input[$kind.'_remove'])&&$input[$kind.'_remove']!=='1') throw new \InvalidArgumentException('Invalid restore-default selection.');

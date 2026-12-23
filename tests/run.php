@@ -883,8 +883,10 @@ $tests['public pages expose general enquiry ctas'] = function (): void {
         assertTrue(str_contains($view, 'href="/contact'), "{$page} CTA should link to the general enquiry form");
     }
     assertTrue(str_contains($css, '.consultation-invitation'), 'Home consultation invitation should have its editorial layout styling');
-    assertTrue(str_contains($css, '.page-cta-card:hover') && str_contains($css, 'translateY(-6px)'), 'Shared CTA should use the same lift animation language as home cards');
-    assertTrue(str_contains($css, '.page-cta-card.reveal.revealed:hover'), 'Shared CTA hover animation should win after scroll reveal');
+    $motion = file_get_contents(app_path('assets/site-motion.js'));
+    assertTrue(str_contains($motion, "'.page-cta-card'") && str_contains($motion, "cardFeedback !== 'on'"), 'Shared CTA should opt into the saved card preference');
+    assertTrue(str_contains($css, '[data-card-feedback=on] .page-cta-card:is([data-card-hover],[data-card-key])') && str_contains($css, '[data-card-feedback=on] .page-cta-card[data-card-press]'), 'CTA cards should respond to mouse, keyboard and press');
+    assertTrue(!str_contains($css, '.page-cta-card.reveal.revealed:hover') && !str_contains($css, '.page-cta-card:hover'), 'Scroll reveal must not reintroduce ungated CTA movement');
 };
 
 $tests['homepage team is sourced only from visible owner-managed profiles'] = function (): void {
@@ -3564,6 +3566,30 @@ $tests['markdown render reconstructs safe content without executable attributes'
     }
     $html=$renderer->render("```php\n**example** [a](javascript:qa) <b>literal</b>\n```");
     assertTrue(str_contains($html,'class="language-php"')&&str_contains($html,'**example**')&&!str_contains($html,'<a ')&&!str_contains($html,'<strong>'),'Fenced code remains literal');
+};
+
+$tests['appearance feedback is optional, typed and independent of palette resets'] = function (): void {
+    $brand=\App\Services\BrandAssetService::class;
+    $defaults=['enabled'=>'on','style'=>'orbit','colour'=>'','cards'=>'on'];
+    assertSame($defaults,$brand::effectiveInteraction([]),'Existing installations retain the original pointer');
+    $motion=['enabled'=>'off','style'=>'minimal','colour'=>'#a7c','cards'=>'on'];
+    $request=['interaction'=>$motion,'pointer_source'=>'custom'];
+    $saved=$brand::prepare([],$request,[])['patch'];
+    $motion['colour']='#AA77CC';
+    assertSame(['interaction'=>$motion],$saved,'Changing interaction leaves artwork and palette alone');
+    assertSame([],$brand::prepare($saved,$request,[])['patch'],'No change on resave');
+    assertSame([],$brand::prepare($saved,[],[])['patch'],'Older forms do not erase new settings');
+    assertSame($brand::PALETTE,$brand::prepare($saved,['reset_palette'=>'1']+$request,[])['patch'],'Reset only changes the palette');
+    $brandSource=$brand::prepare($saved,['pointer_source'=>'brand']+$request,[])['patch'];
+    assertSame('',$brandSource['interaction']['colour'],'Brand colours follow future palette edits');
+    foreach (['bad',[],['style'=>'spin']+$motion,['enabled'=>true]+$motion,['cards'=>'yes']+$motion,
+              ['colour'=>'red;opacity:0']+$motion,['other'=>'secret']+$motion] as $bad) {
+        assertSame($defaults,$brand::effectiveInteraction(['interaction'=>$bad]),'Malformed stored preferences never enter styles');
+        try {
+            $brand::prepare([],['interaction'=>$bad]+$request,[]);
+            throw new RuntimeException('Malformed interaction accepted');
+        } catch (InvalidArgumentException) {}
+    }
 };
 
 $tests['consultation availability respects windows, holds, closures and payment caps'] = function (): void {
