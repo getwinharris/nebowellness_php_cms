@@ -418,3 +418,5 @@ Git integration tracks `main`; changes merged to `main` are pulled to the live s
 https://nebowellness.com/. After merge, verify the deployed revision and live route health—merge
 status alone is not deployment proof. See `docs/README.md`, `docs/deployment-hostinger.md`,
 `AGENTS.md`, and `docs/systematic-map.mmd` for the verified navigation and operating contracts.
+
+For native browser execution, run `BAPX_NATIVE_WEBMCP=1 node tests/browser/session-webmcp.cjs` with a compatible Chrome build. This enables experimental browser features in an isolated profile and exercises real registration, discovery and invocation against the synthetic router. The ordinary smoke run uses a registration shim.

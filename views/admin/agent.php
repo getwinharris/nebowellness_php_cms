@@ -221,7 +221,7 @@ $__suggestions = [
     </section>
     </div>
 </details>
-<details class="agent-diagnostics agent-guide">
+<details class="agent-guide">
     <summary id="agent-guide"><?php $__icon('lock') ?> Agent guide <?php $__icon('chevron') ?></summary>
     <div class="agent-guide__content">
         <div>

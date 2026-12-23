@@ -214,6 +214,10 @@ async function verify(browser,width) {
     await enter(page.locator('#agent-clear'));
     await page.locator('#agent-welcome').waitFor();
     assert.deepEqual(sent,[therapy,'clear']);
+    await page.locator('.admin-shortcuts a[href="#agent-guide"]').click();
+    await page.locator('.agent-guide__content').waitFor();
+    assert.equal(await page.locator('#agent-guide').evaluate(el=>el === document.activeElement),true);
+    assert.ok(await page.locator('#agent-traces-title').isHidden());
     await page.locator('.admin-shortcuts a[href="#agent-traces-title"]').click();
     await page.locator('#agent-traces-title').waitFor();
     assert.ok(await page.locator('.agent-diagnostics').evaluate(el=>el.open));
