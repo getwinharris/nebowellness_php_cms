@@ -215,6 +215,9 @@ function curl_exec($ch) {
 }
 async function viewport(width){
  reset();
+ // Each viewport starts with a fresh synthetic clinic. Keep the real per-IP limit
+ // active within each journey, including the competing browser.
+ if(mode==='booking')fs.rmSync(path.join(web,'storage/logs/rate_limit.php'),{force:true});
  const ctx=await browser.newContext({viewport:{width,height:844},hasTouch:width<744,serviceWorkers:'block',reducedMotion:'reduce'});
  const errors=[];ctx.on('page',page=>page.on('pageerror',err=>errors.push(err.message)));
  ctx.setDefaultTimeout(18000);
