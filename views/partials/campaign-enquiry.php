@@ -5,6 +5,19 @@ $embedded = $formPrefix !== 'campaign';
 $formState = $embedded ? [] : ($_SESSION['campaign_form'] ?? []);
 if (($formState['slug'] ?? '') !== $campaign['slug']) $formState = [];
 else unset($_SESSION['campaign_form']);
+// Preserve a pending submission's receipt or validation errors across a schedule change.
+if (!empty($__bookable) && !$formState): ?>
+  <section class="campaign-booking<?= $embedded ? ' campaign-booking--embedded' : '' ?>" id="<?= e($formPrefix) ?>-enquiry" aria-labelledby="<?= $embedded ? e($formPrefix).'-programme ' : '' ?><?= e($formPrefix) ?>-booking-title">
+    <div class="campaign-booking__inner<?= $embedded ? '' : ' container' ?>">
+      <div>
+        <?php if ($embedded): ?><p class="campaign-booking__programme" id="<?= e($formPrefix) ?>-programme"><?= e($campaign['title']) ?></p><?php endif; ?>
+        <h2 id="<?= e($formPrefix) ?>-booking-title">Ready to get started?</h2>
+        <p>See consultation fees and find a time that works for you.</p>
+      </div>
+      <a class="btn btn-primary" href="/book">Book a consultation <span class="action-arrow" aria-hidden="true"></span></a>
+    </div>
+  </section>
+<?php return; endif;
 $quote = CampaignPageService::paymentSnapshot($campaign);
 $price = $quote['payment_enabled'] ? \App\Services\ConsultationFeeService::price(['amount_minor' => $quote['payment_fee_paise'], 'currency' => 'INR'], currencyCode: true) : '';
 if (empty($formState['success'])) {

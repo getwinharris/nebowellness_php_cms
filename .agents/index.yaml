@@ -42,12 +42,12 @@ query_examples:
   - "rg -n -B4 -A12 'type: \"skill\"' .agents/index.yaml"
   - "rg -n '<term>' docs/project-index.json .agents/map.mmd .agents/index.yaml"
 summary:
-  concepts: 401
+  concepts: 402
   relationships: 397
   by_type:
     blog: 6
     controller: 14
-    doc: 61
+    doc: 62
     image: 40
     route: 140
     schema: 27
@@ -586,6 +586,14 @@ concepts:
     tags:
       - "docs"
     filename: "product-list.md"
+    header_image: ""
+  - id: "doc:programme-booking"
+    type: "doc"
+    title: "programme-booking"
+    description: ""
+    resource: "docs/research/rea/contracts/programme-booking.md"
+    tags: []
+    filename: "programme-booking.md"
     header_image: ""
   - id: "doc:progress"
     type: "doc"

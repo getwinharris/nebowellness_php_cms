@@ -132,9 +132,9 @@ final class AgentRunTrace
     }
 
     public function source(string $path): void {
-        if (!preg_match('#^/(?:\#(?:team|programs)|campaigns/[a-z0-9]+(?:-[a-z0-9]+)*(?:\#campaign-enquiry)?|blog/[a-z0-9-]+|contact(?:\#consultation-fees)?|admin|admin/(?:support-tickets|contact-submissions|therapy|dashboard|consultants|campaigns|orders|products|blog))$#D',$path)) return;
+        if (!preg_match('#^/(?:book|\#(?:team|programs)|campaigns/[a-z0-9]+(?:-[a-z0-9]+)*(?:\#campaign-enquiry)?|blog/[a-z0-9-]+|contact(?:\#consultation-fees)?|admin|admin/(?:support-tickets|contact-submissions|therapy|dashboard|consultants|campaigns|orders|products|blog))$#D',$path)) return;
         // A programme list can fill the citation budget before its selected form is read.
-        if (str_ends_with($path,'#campaign-enquiry')) {
+        if ($path==='/book' || str_ends_with($path,'#campaign-enquiry')) {
             $this->sources=array_slice([$path=>true]+$this->sources,0,12,true);
         } elseif (count($this->sources)<12) $this->sources[$path]=true;
     }

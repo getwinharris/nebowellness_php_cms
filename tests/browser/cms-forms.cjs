@@ -25,7 +25,8 @@ async function check(browser,width,js,mode){
         return f.startsWith(root+'/assets/')&&fs.existsSync(f)&&fs.statSync(f).isFile()?r.fulfill({path:f}):r.abort();
     });
     const dim=async()=>assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
-    const available=mode==='forms'?2:mode==='forms-missing'?1:0;
+    const booking=mode==='forms-booking';
+    const available=mode==='forms'||booking?2:mode==='forms-missing'?1:0;
     await page.goto(origin+'/admin/pages');
     await dim();
     const preview=page.locator('.cms-preview .cms-document');
@@ -37,7 +38,12 @@ async function check(browser,width,js,mode){
     assert.equal(await fields.count(),3);
     assert.equal(await fields.nth(1).inputValue(),'second');
     if(available<2)assert.match(await fields.nth(1).locator('option:checked').textContent(),/unavailable/);
-    if(available===2){
+    if(booking){
+        assert.deepEqual(await preview.locator('.cms-form-preview h3').allTextContents(),
+            ['Individual coaching','Creative business mentoring']);
+        assert.equal(await preview.getByText('Book a consultation',{exact:true}).count(),2);
+        assert.equal(await preview.locator('a,dl').count(),0);
+    }else if(available===2){
         assert.match(await preview.innerText(),/Morning · Afternoon/);
         await fields.first().focus();await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');
         assert.equal(await fields.first().inputValue(),'second');
@@ -47,18 +53,27 @@ async function check(browser,width,js,mode){
     await page.goto(origin+'/pages/fixture');
     await dim();
     const forms=page.locator('.cms-enquiry form');
-    assert.equal(await forms.count(),available);
+    const formCount=booking?0:available;
+    assert.equal(await forms.count(),formCount);
     assert.equal(await page.locator('.cms-form-unavailable').count(),2-available);
-    assert.equal(await page.locator('script[src*="email-otp.js"]').count(),available?1:0);
+    assert.equal(await page.locator('script[src*="email-otp.js"]').count(),formCount?1:0);
     assert.doesNotMatch(await page.content(),/Never expose private values/);
-    if(available){
+    if(booking){
+        const blocks=page.locator('.campaign-booking--embedded');
+        assert.deepEqual(await blocks.locator('.campaign-booking__programme').allTextContents(),
+            ['Individual coaching','Creative business mentoring']);
+        assert.equal(await blocks.locator('a[href="/book"]:visible').count(),2);
+        assert.equal(await page.locator('.cms-document :is(form, .email-otp, [name=submission_token])').count(),0);
+        assert.equal(writes.length,0);
+    }
+    if(formCount){
         assert.equal(await forms.first().getAttribute('action'),'/campaigns/first-coaching/enquire');
         assert.equal(await forms.first().locator('[name=phone]').count(),0);
         assert.ok(await forms.first().locator('select').evaluate(el=>el.required));
         assert.match(await page.locator('.cms-enquiry').first().innerText(),/INR 1,234\.05/);
         assert.ok(await page.locator('.cms-enquiry label').evaluateAll(labels=>labels.every(l=>l.control?.form===l.closest('form'))));
     }
-    if(available===2){
+    if(formCount===2){
         assert.equal(await page.getByRole('form',{name:'Individual coaching'}).count(),1);
         assert.equal(await page.getByRole('form',{name:'Creative business mentoring'}).count(),1);
         const tokens=await forms.locator('[name=submission_token]').evaluateAll(xs=>xs.map(e=>e.value));
@@ -77,7 +92,7 @@ async function check(browser,width,js,mode){
             assert.doesNotMatch(writes[0][1],/first@example/);
         }else assert.match(await forms.first().innerText(),/Enable JavaScript/);
     }
-    if(available===2){
+    if(formCount===2){
         await page.locator('.cms-programme-link').first().click();
         await page.waitForURL(origin+'/campaigns/first-coaching');
         await dim();
@@ -95,6 +110,7 @@ async function check(browser,width,js,mode){
     try{
         for(const width of [375,390,743,744,900,901,1440])await check(browser,width,true,'forms');
         await check(browser,375,false,'forms');
+        for(const width of [375,390,1440])await check(browser,width,width!==375,'forms-booking');
         await check(browser,390,true,'forms-missing');
         await check(browser,1440,true,'forms-unavailable');
     }finally{await browser.close()}

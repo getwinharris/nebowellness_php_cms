@@ -178,7 +178,7 @@ Shape should stay consistent within a component family -- don't mix `sm` and `lg
 
 - **Header:** soft white, pinned to the viewport top, with a hairline bottom border and the complete client-supplied Nebo logo centered. The drawer repeats this logo as a home link; account/cart actions remain right aligned.
 - **Home hero (editorial)** uses the Nebo veranda illustration with an Inter headline and a short Playfair italic accent. Use a charcoal reading surface and keep the consultation action prominent. Present Programs as a quieter text link. On phones, carry the artwork behind the heading with a scrim and retain the focal point. Use the client’s full specialty-led subheadline and two actions. Keep the complete composition still and readable with reduced motion.
-- **Program rail** uses equal-height scroll-snap cards with subject-specific illustrations, duration, program name, factual description, and an enquiry link. Show four complete cards at 1440px when unfiltered and part of the next card on phones. Each arrow has a minimum 44px target and advances one card plus the gap. Keep keyboard and touch navigation available. Use one short staggered entrance and a subtle lift on the current card. Keep content specific to Nebo’s programs.
+- **Program rail** uses equal-height scroll-snap cards with subject-specific illustrations, duration, program name, factual description and a link to the programme overview. Inset the caption and arrow by at least 14px on each side, leaving the image full width. Show four complete cards at 1440px when unfiltered and part of the next card on phones. Each arrow has a minimum 44px target and advances one card plus the gap. Keep keyboard and touch navigation available. Use one short staggered entrance, image reveal and link emphasis. Reserve the card outline for keyboard focus. Hover and touch must leave the edges clear. Keep content specific to Nebo’s programs.
 - **Therapy products:** published campaign pages are the public Products catalogue. The homepage gives the newest record a large image and session-request action, followed by two quieter older entries. The catalogue uses the same hierarchy for all published offerings. On phones the featured therapy comes first in a single column. Preserve existing campaign URLs. Drafts never have a public route or sitemap entry. A request does not confirm a session.
 - **Proof points:** Display measured outcomes only when Nebo can substantiate the numbers and define the measurement period and source. Otherwise use concrete service details without invented percentages.
 - **Team/Consultant rail.** Use photographs when supplied and typographic initials for
@@ -293,7 +293,7 @@ For service installations, use the published site identity in the introduction, 
 
 ## Promotion enquiry forms
 
-Each campaign has an on-page enquiry band with a charcoal surface, white copy,
+When online booking is unavailable, each campaign has an on-page enquiry band with a charcoal surface, white copy,
 clear field labels and a two-column editorial composition. At 375px it becomes a
 single column. Admin controls form heading, introduction, submission button,
 confirmation copy and phone/message visibility and required state. Name and email
@@ -471,12 +471,22 @@ button and three concise next-step explanations. The shared charcoal footer clos
 
 ### Therapy campaign detail
 
-Use the published campaign's title, summary and media in a split hero with one
-prominent enquiry action. On phones the title and action precede the image. Keep
-the configured program details distinct from the next steps, and repeat the form
-link there after the visitor has read the details. The enquiry band pairs brief
-guidance with a light form card, stacked on phones. The in-page links use the
-shared header offset and the configured form fields stay in their saved order.
+Lead with the published title, summary and media. Place the primary action
+before the image on phones. When a schedule and bookable consultation are
+published, link straight to `/book` from the introduction, next steps and closing
+band. On phones combine the steps with the closing action. The summary explains
+how to compare consultations, choose a time and confirm. Only the central
+booking flow can reserve a time. Show the programme price separately from
+consultation fees. Keep the old enquiry fragment as a destination for saved links.
+
+Use bold headings, outlined checks for points and distinct numbered markers for
+ordered steps. Guide the eye down the next steps with a fine connecting rule.
+Keep content readable without scripts and respect reduced motion. Pin the
+steps only when the screen has space beside the article and below the header.
+
+When scheduling is unavailable, keep the configured enquiry links and labelled
+form, its field order, privacy guidance and receipt. Honour a pending response
+if the schedule changes during submission.
 Online payment defaults to off for each programme. When enabled, show the
 INR price beside the programme details and repeat it by the enquiry form.
 Explain that guests can enquire, signed-in customers can pay after approval,
@@ -499,7 +509,7 @@ follow the page title. Highlight the current destination in the menu.
 
 ### Scheduled consultations
 
-When booking is enabled and a service is published and bookable, link to /book from the header and that service on Contact. Keep general enquiries and programme approval independent. Use five stages with one current heading, completed check marks and an explicit Back action. Give each option a fee, duration and list of inclusions. Keep the calendar alongside available starts on wide screens and stack them on phones. Show the clinic time zone and a server-backed countdown throughout details and review. Show a booking reference, calendar download, arrival guidance and private intake link only after confirmation. Never present a pending or late payment as confirmed.
+When booking is enabled and a service is published and bookable, link to /book from the header, service directory, programme pages, team, About and article invitations. Contact fee cards link to the matching service on /book. Keep unrelated contact and support actions available. Keep general enquiries and programme approval independent. Use five stages with one current heading, completed check marks and an explicit Back action. Give each option a fee, duration and list of inclusions. Keep the calendar alongside available starts on wide screens and stack them on phones. Show the clinic time zone and a server-backed countdown throughout details and review. Show a booking reference, calendar download, arrival guidance and private intake link only after confirmation. Never present a pending or late payment as confirmed.
 
 ### Mobile homepage reading order
 
@@ -660,7 +670,7 @@ trigger. Keep path entry available when scripts or media listing fail.
 
 ### Shared programme enquiries
 
-Give every embedded form its own labelled controls and a clear link to the
+When booking is available, show a labelled booking link for each published programme embed and a noninteractive description in the editor. Otherwise, give every embedded form its own labelled controls and a clear link to the
 programme. Keep the fee, sign-in guidance and privacy statement alongside
 the fields. Show the currency code with programme fees so the amount is legible
 even when device fonts lack the rupee glyph. Stack the introduction above the form on narrow screens.

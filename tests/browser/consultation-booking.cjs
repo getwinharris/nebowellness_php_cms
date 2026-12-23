@@ -3,6 +3,104 @@ const assert=require('node:assert/strict');
 const {execFileSync}=require('node:child_process');
 
 const fs=require('node:fs'),path=require('node:path');
+
+async function programmeBooking({browser,p,base,width,go,dim,db,stage}){
+    const slug='demo-'+width, programmePath='/campaigns/'+slug;
+    db.campaign_pages={active:{
+        id:'active',slug,status:'published',title:'Individual coaching',homepage_program:true,
+        body:'## Your goals\n\n- Meal planning\n- Daily habits\n\n### Getting ready\n\n1. Choose a time\n2. Bring your notes',
+        cta_url:'/contact',cta_label:'Talk to our team',form_require_otp:true
+    }};
+    const settings=db.settings.app_settings;
+    stage('programme enquiry fallback');
+    settings.booking_schedule.enabled=false;
+    await go(p,programmePath);
+    assert.equal(await p.locator('#campaign-enquiry form').getAttribute('action'),programmePath+'/enquire');
+    assert.equal(await p.locator('#campaign-enquiry .otp-send').count(),1);
+    assert.ok(await p.locator('.campaign-page__actions a[href="#campaign-enquiry"]').isVisible());
+    assert.equal(await p.locator('.campaign-page a[href="/book"]').count(),0);
+    settings.booking_schedule.enabled=true;
+
+    if (width===375) {
+        stage('programme enquiry retry across a scheduling change');
+        const form=p.locator('#campaign-enquiry form');
+        const csrf=await form.locator('[name=_csrf]').inputValue();
+        const token=await form.locator('[name=submission_token]').inputValue();
+        db.campaign_pages.active.form_phone='required';
+        for(const [submission_token,notice] of [[token,/questions or price have changed/],[token,/expired/]]){
+            const rejected=await p.request.post(base+programmePath+'/enquire',{
+                form:{_csrf:csrf,submission_token}, maxRedirects:0
+            });
+            assert.equal(rejected.status(),302);
+            assert.equal(rejected.headers().location,programmePath+'#campaign-enquiry');
+            await p.reload({waitUntil:'domcontentloaded'});
+            assert.match(await p.locator('#campaign-enquiry [role=alert]').innerText(),notice);
+            assert.notEqual(await form.locator('[name=submission_token]').inputValue(),token);
+            assert.equal(await form.locator('.otp-send').count(),1);
+        }
+    }
+    stage('programme directory');
+    await go(p,'/campaigns');
+    await dim(p);
+    assert.ok(await p.locator('.campaign-index h1').evaluate(el=>Number(getComputedStyle(el).fontWeight)>=700));
+    assert.equal(await p.locator('.campaign-index__actions > a').getAttribute('href'),'/book');
+    await p.locator('.campaign-index .therapy-feature').press('Enter');
+    await p.waitForURL(base+programmePath);
+    await dim(p);
+    const programme=p.locator('.campaign-page');
+    assert.equal(await programme.locator('form, .email-otp, a[href="#campaign-enquiry"], a[href="/contact"]').count(),0);
+    assert.equal(await p.locator('script[src*="/email-otp.js"]').count(),0);
+    assert.equal(await programme.locator('.campaign-page__body ul li, .campaign-page__body ol li').count(),4);
+    assert.equal(await programme.locator('.campaign-steps > li').count(),3);
+    const weights=await programme.locator('h1, h2, h3').evaluateAll(nodes=>nodes.map(el=>Number(getComputedStyle(el).fontWeight)));
+    assert.ok(weights.length>=4 && weights.every(weight=>weight>=700),'programme heading weights '+weights);
+    assert.ok(await programme.locator('h1, h2, h3, li').evaluateAll(nodes=>
+        nodes.every(el=>getComputedStyle(el).animationName==='none')),'respect reduced motion');
+
+    const actions=['.campaign-hero__actions','.campaign-page__actions','#campaign-enquiry'];
+    const visibleActions=width<744?actions.filter(section=>section!=='.campaign-page__actions'):actions;
+    const verifyActions=async page=>{
+        for(const section of actions){
+            const link=page.locator(section+' a[href="/book"]');
+            assert.equal(await link.count(),1,section);
+            assert.equal(await link.isVisible(),visibleActions.includes(section),section);
+        }
+    };
+    await verifyActions(p);
+    for(const section of visibleActions){
+        stage('programme booking '+section);
+        if(section!==actions[0])await go(p,programmePath);
+        const link=p.locator(section).getByRole('link',{name:/book/i});
+        assert.equal(await link.getAttribute('href'),'/book');
+        await Promise.all([p.waitForURL(base+'/book'),width<744?link.tap():link.press('Enter')]);
+        assert.ok(await p.locator('[data-book-step="1"] .booking-card').first().isVisible());
+    }
+    if(width===1440){
+        stage('programme list motion');
+        await p.emulateMedia({reducedMotion:'no-preference'});
+        await go(p,programmePath);
+        for(const selector of ['.campaign-page__body ul li','.campaign-steps li']){
+            await p.locator(selector).first().scrollIntoViewIfNeeded();
+            await p.waitForFunction(s=>getComputedStyle(document.querySelector(s)).animationName!=='none',selector);
+        }
+        await p.emulateMedia({reducedMotion:'reduce'});
+    }
+    if(width===390){
+        stage('programme booking without JavaScript');
+        const native=await browser.newPage({viewport:{width,height:844},javaScriptEnabled:false,serviceWorkers:'block'});
+        try{
+            await native.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+            await go(native,programmePath);
+            await dim(native);
+            await verifyActions(native);
+            await native.locator('#campaign-enquiry a[href="/book"]').press('Enter');
+            await native.waitForURL(base+'/book');
+            assert.ok(await native.locator('.booking noscript a[href="/contact#contact-form"]').isVisible());
+        }finally{await native.close();}
+    }
+    console.log(width,'PASS programme enquiry fallback and native booking links');
+}
+
 module.exports=async ({tmp,browser,p,base,width,customer,owner,go,dim,db,stage})=>{
     const settings=db.settings.app_settings;
     settings.booking_schedule=JSON.parse(execFileSync('php',['-r',String.raw`
@@ -14,6 +112,7 @@ module.exports=async ({tmp,browser,p,base,width,customer,owner,go,dim,db,stage})
         min_minutes:[75,45,30][i],max_minutes:[75,45,30][i],inclusions:['Individual review','Next steps'],
         display_order:i,status:'published',bookable:true,payment_enabled:false
     }));
+    await programmeBooking({browser,p,base,width,go,dim,db,stage});
     const step=async n=>{
         stage('step '+n);
         await p.locator('[data-book-step="'+n+'"]:visible').waitFor({timeout:18000});

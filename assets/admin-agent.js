@@ -291,6 +291,7 @@
         ['/contact', 'Contact details'], ['/contact#consultation-fees', 'Consultation fees'],
     ]);
     if (form.dataset.programmes === '1') {
+        if (document.getElementById('agent-directory')?.hasAttribute('data-booking-open')) sourceLabels.set('/book', 'Book a consultation');
         sourceLabels.set('/admin/campaigns', 'Manage programmes');
         sourceLabels.set('/#programs', 'Programmes');
     }

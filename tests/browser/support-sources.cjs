@@ -10,16 +10,17 @@ const action = path => ({type:'navigate',label:'Visit ' + path,path});
 const answer = {
     response_mode:'model_with_retrieval', reply:'Keep this answer.',
     actions:['/contact','/#programs','/campaigns','/blog','/logout','/shop','/admin','//outside.test'].map(action),
-    sources:['/admin/campaigns','/blog/removed?x=1','/campaigns/a/b','https://outside.test',
+    sources:['/book','/book?untrusted=1','/admin/campaigns','/blog/removed?x=1','/campaigns/a/b','https://outside.test',
         '/campaigns/sample-1','/blog/article-2','/contact#consultation-fees','/#team','/#team'],
 };
 
-async function exercise(browser, width, programmes, blog) {
+async function exercise(browser, width, programmes, blog, booking=false) {
     // A custom menu can omit an enabled module. Link availability must not depend on its menu placement.
-    const html = render('/contact', {
+    let html = render('/contact', {
         id:'app_settings',site_profile:state(alpha),module_campaigns:programmes?'1':'0',module_blog:blog?'1':'0',
         site_navigation:state([{key:'about',label:'About us',visible:true,group:'',footer:true}]),
     }).replace('data-has-turns="0"', 'data-has-turns="1"');
+    if (booking) html = html.replace('id="support-directory"', 'id="support-directory" data-booking-open');
     const page = await browser.newPage({viewport:{width,height:844},hasTouch:width<500,serviceWorkers:'block'});
     page.setDefaultTimeout(5000);
     const errors = [], documents = [];
@@ -54,12 +55,13 @@ async function exercise(browser, width, programmes, blog) {
             await activate(page.locator('.support-panel__compose button[type=submit]'));
         };
         const expected = ['/contact', ...(programmes ? ['/#programs','/campaigns'] : []), ...(blog ? ['/blog'] : []),
-            ...(programmes ? ['/campaigns/sample-1'] : []), ...(blog ? ['/blog/article-2'] : []),
+            ...(booking && programmes ? ['/book'] : []), ...(programmes ? ['/campaigns/sample-1'] : []), ...(blog ? ['/blog/article-2'] : []),
             '/contact#consultation-fees','/#team'];
         for (const index of [0,1]) {
             if (index) await submit('Current question');
             const turn = turns.nth(index);
             await turn.getByText('Keep this answer.',{exact:false}).waitFor();
+            if (booking && programmes) assert.equal(await turn.locator('a[href="/book"]').innerText(),'Book a consultation');
             assert.deepEqual(await turn.locator('a').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),expected);
         }
         await submit('Open previous destination');
@@ -74,7 +76,7 @@ async function exercise(browser, width, programmes, blog) {
 (async()=>{
     const browser = await chromium.launch({channel:'chrome'});
     try {
-        for (const args of [[1440,false,false],[375,true,false],[390,false,true],[743,true,true],[744,false,false]]) {
+        for (const args of [[1440,false,false],[375,true,false],[390,false,true],[743,true,true],[744,false,false],[390,true,true,true],[1440,false,true,true]]) {
             await exercise(browser,...args);
         }
     } finally { await browser.close(); }

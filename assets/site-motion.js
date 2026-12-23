@@ -214,6 +214,7 @@
         '.campaign-index__intro', '.campaign-index .therapy-feature', '.campaign-index .therapy-product',
         '.campaign-hero__inner > h1', '.campaign-hero__summary', '.campaign-hero__duration',
         '.campaign-hero__media', '.campaign-page__body > h2', '.campaign-page__aside > h2',
+        '.campaign-page__body li', '.campaign-steps > li', '.campaign-booking__inner > div',
         '.campaign-enquiry__intro > h2', '.campaign-enquiry__intro > p',
         '.blog-editorial__header', '.blog-card', '.blog-post__header', '.blog-post__featured',
         '.support-page__intro > h1', '.support-card', '.auth-card > h1', '.auth-visual > h2',

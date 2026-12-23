@@ -73,6 +73,48 @@ async function verifyFooter(page, url, context) {
     await page.waitForFunction(() => location.hash === '#top' && scrollY < 2);
 }
 
+async function verifyProgramRail(page, width) {
+    const rail = page.locator('#program-rail');
+    const cards = rail.locator('.program-slide__card-link');
+    const first = cards.first();
+    assert.equal(await first.getAttribute('href'), '/campaigns/first-coaching');
+    await first.scrollIntoViewIfNeeded();
+    await first.locator('img').evaluate(image => image.decode());
+    for (const motion of ['reduce', 'no-preference']) {
+        await page.emulateMedia({reducedMotion:motion});
+        const context = 'Program rail at ' + width + ', motion ' + motion;
+        if (width >= 744) {
+            await first.hover();
+            assert.ok(await first.evaluate(a => a.matches(':hover[data-card-hover]') &&
+                getComputedStyle(a).outlineStyle === 'none'), context + ' pointer outline');
+            if (motion === 'no-preference') {
+                await page.waitForFunction(() => getComputedStyle(document.querySelector(
+                    '#program-rail .program-slide__cover')).opacity === '0');
+            }
+        }
+        assert.ok(await cards.evaluateAll(links => links.every(a => {
+            const box = a.getBoundingClientRect();
+            const body = a.querySelector('.program-slide__body');
+            const style = getComputedStyle(body);
+            const media = a.querySelector('.program-slide__media').getBoundingClientRect();
+            return parseFloat(style.paddingInlineStart) >= 14 && parseFloat(style.paddingInlineEnd) >= 14 &&
+                Math.abs(media.width - box.width) < 1 && body.scrollWidth <= body.clientWidth + 1 &&
+                [...body.querySelectorAll('h3, p, .program-slide__link, .action-arrow')].every(el => {
+                    const r = el.getBoundingClientRect();
+                    return r.width > 0 && r.left > box.left && r.right < box.right && r.bottom <= box.bottom + 1;
+                });
+        })), context + ' caption and arrow fit');
+    }
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await rail.press('Tab');
+    assert.ok(await first.evaluate(a => a.matches(':focus-visible') && getComputedStyle(a).outlineStyle !== 'none' &&
+        parseFloat(getComputedStyle(a).outlineWidth) >= 2), 'Programme keyboard focus at ' + width);
+    if (width < 744) {
+        await first.tap();
+        await page.waitForURL(origin + '/campaigns/first-coaching');
+    }
+}
+
 async function run(browser, width, js) {
     const page = await browser.newPage({viewport:{width, height:width === 375 ? 812 : 844},
         hasTouch:width < 744, javaScriptEnabled:js, reducedMotion:'reduce', serviceWorkers:'block'});
@@ -154,6 +196,7 @@ async function run(browser, width, js) {
                     const feature = page.locator('main .therapy-feature');
                     assert.equal(await feature.locator('h3 a').getAttribute('href'), '/campaigns/first-coaching');
                     assert.equal(await feature.locator('.therapy-product__link').getAttribute('href'), '/campaigns/first-coaching#campaign-enquiry');
+                    await verifyProgramRail(page, width);
                 }
             }
             if (url === '/campaigns/first-coaching') {

@@ -16,6 +16,7 @@
 <script src="/assets/campaign-payments.js?v=<?= filemtime(app_path('assets/campaign-payments.js')) ?>" defer></script>
 <section class="campaign-editor" aria-labelledby="campaign-fields-heading">
     <h3 id="campaign-fields-heading">Custom enquiry fields</h3>
+    <p>When online booking is available, visitors see a Book a consultation button. These fields appear when the schedule is off or no consultation is bookable.</p>
     <p>Name and email are always required. Use the phone and message settings above to change those fields.</p>
     <ol id="campaign-field-rows" class="campaign-field-rows"></ol>
     <button type="button" id="campaign-field-add" class="btn btn-sm btn-secondary">Add field</button>

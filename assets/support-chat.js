@@ -102,6 +102,7 @@
     const supportPages = new Set([
         '/', '/#team', '/about', '/login', '/support', '/contact', '/contact#contact-form', '/contact#consultation-fees',
     ]);
+    if (panel.dataset.programmes === '1' && panel.querySelector('[data-booking-open]')) supportPages.add('/book');
     const canViewTickets = !!form.querySelector('.support-panel__handoff');
     if (canViewTickets) supportPages.add('/account/therapy');
     const isModelReply = mode => ['model_direct', 'model_with_retrieval'].includes(mode);
@@ -287,7 +288,7 @@
     function appendSources(turn, sources) {
         const paths = Array.isArray(sources) ? [...new Set(sources.filter(isActionPath))].slice(0, 5) : [];
         appendActions(turn, paths.map(path => ({
-            path, label: path.endsWith('#campaign-enquiry')
+            path, label: path === '/book' ? 'Book a consultation' : path.endsWith('#campaign-enquiry')
                 ? 'Enquiry form · ' + path.slice('/campaigns/'.length, -'#campaign-enquiry'.length).replace(/-/g, ' ')
                 : 'Source: ' + path,
         })));

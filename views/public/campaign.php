@@ -1,5 +1,6 @@
 <?php
 use App\Services\CampaignPageService;
+$bookingOpen = !empty($__bookable);
 $ctaUrl = trim((string)($campaign['cta_url'] ?? ''));
 if ($ctaUrl === '' || !str_starts_with($ctaUrl, '/') || str_starts_with($ctaUrl, '//')) $ctaUrl = '/contact';
 $ctaLabel = trim((string)($campaign['cta_label'] ?? '')) ?: 'Talk to our team';
@@ -23,7 +24,11 @@ $overview = trim(ob_get_clean());
         <p class="campaign-hero__duration"><span>Programme fee</span><strong><?= e($price) ?></strong></p>
       <?php endif; ?>
       <div class="campaign-hero__actions">
-        <a class="btn btn-primary" href="#campaign-enquiry">Enquire about this program</a>
+        <?php if ($bookingOpen): ?>
+          <a class="btn btn-primary" href="/book">Book a consultation <span class="action-arrow" aria-hidden="true"></span></a>
+        <?php else: ?>
+          <a class="btn btn-primary" href="#campaign-enquiry">Enquire about this program</a>
+        <?php endif; ?>
         <?php if ($overview !== ''): ?><a class="campaign-text-link" href="#campaign-overview">Program details <span aria-hidden="true">↓</span></a><?php endif; ?>
       </div>
     </div>
@@ -41,16 +46,26 @@ $overview = trim(ob_get_clean());
     <?php if ($overview !== ''): ?><div class="campaign-page__body"><?= $overview ?></div><?php endif; ?>
     <aside class="campaign-page__aside" aria-labelledby="campaign-steps-title">
       <h2 id="campaign-steps-title">What happens next</h2>
-      <ol class="campaign-steps">
+      <ol class="campaign-steps" role="list">
+        <?php if ($bookingOpen): ?>
+        <li><strong>Choose a consultation</strong><span>Compare session lengths and fees.</span></li>
+        <li><strong>Pick a date and time</strong><span>Choose an available slot on the calendar.</span></li>
+        <li><strong>Review and confirm</strong><span>Enter your details and check your appointment before confirming.</span></li>
+        <?php else: ?>
         <li><strong>Send your enquiry</strong><span>Share your contact details with our team.</span></li>
         <li><strong>Talk with the team</strong><span>Ask about availability, fees and whether the program fits your needs.</span></li>
+        <?php endif; ?>
       </ol>
       <div class="campaign-page__actions">
+        <?php if ($bookingOpen): ?>
+        <a class="btn btn-primary" href="/book">Book a consultation <span class="action-arrow" aria-hidden="true"></span></a>
+        <?php else: ?>
         <a class="btn btn-primary" href="#campaign-enquiry">Enquire about this program</a>
         <a class="campaign-text-link" href="<?= e($ctaUrl) ?>"><?= e($ctaLabel) ?> <span class="action-arrow" aria-hidden="true"></span></a>
+        <?php endif; ?>
       </div>
     </aside>
   </div>
   <?php $formPrefix = 'campaign'; require __DIR__.'/../partials/campaign-enquiry.php'; ?>
 </article>
-<?php if (!empty($campaign['form_require_otp'])): ?><script src="/assets/email-otp.js?v=<?= filemtime(app_path('assets/email-otp.js')) ?>" defer></script><?php endif; ?>
+<?php if ((!$bookingOpen || !empty($formState)) && !empty($campaign['form_require_otp'])): ?><script src="/assets/email-otp.js?v=<?= filemtime(app_path('assets/email-otp.js')) ?>" defer></script><?php endif; ?>

@@ -994,11 +994,12 @@
       "title": "Reusable service form/FAQ templates",
       "status": "partial",
       "acceptance": "Reusable intake/form/FAQ and CTA definitions with draft preview.",
-      "finding": "Pages reuse published programme forms with a saved non-submitting preview. A campaign owns its fields, verification and fee. Independent FAQ and CTA definitions remain pending.",
+      "finding": "Programme pages and CMS embeds link to /book when scheduling is enabled and a consultation is published and bookable. Otherwise they reuse the programme enquiry form with its own fields, verification and fee. Saved previews cannot submit. Independent FAQ and CTA definitions remain pending.",
       "issues": [
         125,
         121,
-        123
+        123,
+        284
       ],
       "references": [
         {
@@ -1028,6 +1029,14 @@
         {
           "path": "tests/browser/cms-forms.cjs",
           "anchor": "forms-missing"
+        },
+        {
+          "path": "tests/browser/cms-forms.cjs",
+          "anchor": "forms-booking"
+        },
+        {
+          "path": "tests/browser/consultation-booking.cjs",
+          "anchor": "programme enquiry fallback"
         }
       ],
       "production": null
@@ -4022,6 +4031,20 @@
       "issues": [281, 282],
       "components": ["sitekit-02"],
       "summary": "Reviewed app/Services/BusinessDashboardService.php, integrations/google-site-kit/GoogleSiteKitClient.php, views/admin/agent-activity.php and assets/admin-agent.js. tests/business-dashboard.php and tests/google-reports.php distinguish confirmed work, open queues and GA4 failures. tests/browser/agent-workspace.cjs, tests/browser/owner-routes.cjs and tests/browser/admin-navigation.cjs cover independent scrolling, authenticated destinations and date selection. No new live or model credit."
+    },
+    {
+      "id": "284-programme-booking",
+      "date": "2026-12-23",
+      "issues": [284],
+      "components": ["cms-02", "service-01", "service-08"],
+      "summary": "Reviewed app/Services/AppointmentService.php, app/Services/CampaignPageService.php, views/public/campaign.php and views/partials/campaign-enquiry.php. tests/browser/consultation-booking.cjs exercises native links, fallback forms and calendar entry. tests/browser/cms-forms.cjs checks published embeds and previews. tests/fixtures/public-webmcp.php checks app/Services/AgentToolRegistry.php and app/Services/NativeAbilityRegistry.php for an observed /book link without unused fields, unverified claims or private data. No capability increase or live credit."
+    },
+    {
+      "id": "285-programme-card-spacing",
+      "date": "2026-12-23",
+      "issues": [285],
+      "components": [],
+      "summary": "Reviewed the Our Programs rail in views/public/home.php, assets/css/band.css and assets/site-motion.js. Inset programme captions and reserve the outline for keyboard focus. Check hover, focus, touch and wrapping against the rendered rail. Presentation only with no changes to records or capability coverage."
     }
   ]
 }

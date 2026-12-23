@@ -2612,7 +2612,14 @@ $tests['public booking uses only the enabled schedule and keeps legacy consultat
     $home = file_get_contents(app_path('views/public/home.php'));
     $layout = file_get_contents(app_path('views/layouts/app.php'));
     $support = file_get_contents(app_path('app/Services/SupportBotService.php'));
-    assertTrue(str_contains($layout,'if ($__bookable): ?><a href="/book"') && str_contains($layout,"BookingSchedule::fromSettings"), 'Public booking link follows the saved schedule');
+    assertTrue(str_contains($layout,'if ($__bookable): ?><a href="/book"') && str_contains($layout,'AppointmentService::publicLinks($__settings)'), 'Public booking link follows the saved schedule');
+    $settings = ['booking_schedule'=>['enabled'=>true]+App\Services\BookingSchedule::fromSettings([]),
+        'consultation_fees'=>[App\Services\ConsultationFeeService::normalize([
+            'title'=>'Initial consultation','currency'=>'INR','amount'=>'500.00',
+            'min_minutes'=>'30','max_minutes'=>'30','status'=>'published'], 'intro')]];
+    assertSame(['intro'], App\Services\AppointmentService::publicLinks($settings)['services'], 'Only published bookable services enable booking');
+    $settings['booking_schedule']['enabled']=false;
+    assertSame([], App\Services\AppointmentService::publicLinks($settings)['services'], 'Disabled scheduling preserves programme enquiries');
     foreach (['Start a Consultation Request', 'href="/consult"'] as $needle) {
         assertTrue(!str_contains($home . $layout, $needle), "Public pages should not expose {$needle}");
     }

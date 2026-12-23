@@ -16,7 +16,7 @@
               </nav>
             </details>
           <?php endif; ?>
-          <a href="/contact#contact-form">Ask about availability <span class="action-arrow" aria-hidden="true"></span></a>
+          <a href="<?= !empty($__bookable) ? '/book' : '/contact#contact-form' ?>"><?= !empty($__bookable) ? 'Book a consultation' : 'Ask about availability' ?> <span class="action-arrow" aria-hidden="true"></span></a>
         </div>
       <?php endif; ?>
     </header>

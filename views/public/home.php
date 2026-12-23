@@ -205,7 +205,7 @@ $consultationSteps = !empty($__bookable) ? [
                         <p class="team-slide__registration">Reg No: <?= e($consultant['registration_number']) ?></p>
                     <?php endif; ?>
                     <?php if (!empty($consultant['description'])): ?><p class="team-slide__description"><?= e($consultant['description']) ?></p><?php endif; ?>
-                    <a href="/contact?consultant=<?= rawurlencode((string)($consultant['name'] ?? '')) ?>#contact-form" class="program-slide__link">Request a consultation <span class="action-arrow" aria-hidden="true"></span></a>
+                    <a href="<?= !empty($__bookable) ? '/book' : '/contact?consultant='.rawurlencode((string)($consultant['name'] ?? '')).'#contact-form' ?>" class="program-slide__link"><?= !empty($__bookable) ? 'Book a consultation' : 'Request a consultation' ?> <span class="action-arrow" aria-hidden="true"></span></a>
                 </div>
             </article>
             <?php endforeach; ?>

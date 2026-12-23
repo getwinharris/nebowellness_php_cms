@@ -56,7 +56,6 @@ $view = match ($path) {
 $document = null;
 $subject = ''; $success = false; $otpAvailable = true; $consultant = '';
 $consultants = [['name'=>'Test Practitioner', 'speciality'=>'General practice']];
-$programs = [];
 $teamUnavailable = $programsUnavailable = false;
 $foundationCustomersMin = 0;
 $pages = $therapyProducts = [
@@ -64,6 +63,13 @@ $pages = $therapyProducts = [
         'payment_enabled'=>true,'payment_fee_paise'=>123405,'image_url'=>'/assets/images/nebo-garden.webp'],
     ['id'=>'other','slug'=>'mentoring','title'=>'Mentoring','summary'=>'Group support','image_url'=>'/assets/images/nebo-garden.webp'],
 ];
+$programs = App\Services\CampaignPageService::homepagePrograms([
+    ['status'=>'published','program_area'=>'fertility','program_area_label'=>'Fertility','program_order'=>1,
+        'title'=>'Fertility & Preconception Wellness','program_duration'=>'Personalised duration',
+        'summary'=>'Support your reproductive health through personalised nutrition and lifestyle management.'] + $pages[0],
+    ['status'=>'published','program_area'=>'lifestyle','program_area_label'=>'Lifestyle','program_order'=>2,
+        'homepage_program'=>true,'program_duration'=>''] + $pages[1],
+]);
 $slug = 'example';
 $meta = ['slug'=>$slug, 'title'=>'Example article', 'category'=>'wellness', 'excerpt'=>'A published guide.'];
 $posts = [$meta];

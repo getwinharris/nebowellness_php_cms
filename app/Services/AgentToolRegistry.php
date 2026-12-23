@@ -129,13 +129,17 @@ final class AgentToolRegistry implements ModelToolSet
         $required=$this->requiredEvidence($question);
         foreach ($required as $group) if (!$trace->usedNativeTool($group)) return false;
         if ($trace->usedNativeTool(['published_programme_form'])) {
-            // The form invitation must point to the one observed form. A
+            // The invitation must point to the one observed destination. A
             // correct URL does not authorize any other claim or transaction.
             foreach ($required as $group) if ($group!==['published_programme_form']) return false;
             $url=$this->modelResults['published_programme_form']['url']??'';
             if (!in_array($url,$trace->sources(),true)) return false;
             if (preg_match_all('~[^\s(\[<>]*/[^\s)\]<>]*~u',$answer,$links)!==1
                 || rtrim(ltrim($links[0][0],'*`'),'.,!?*`')!==$url) return false;
+            if ($url==='/book') {
+                // Only a navigation invitation, never a confirmation, price or request for data.
+                return (bool)preg_match('~^(?:please )?(?:(?:open|visit|go to|use)(?: (?:the |our )?(?:booking page|consultation calendar))?|book a consultation)(?: at| here)?[.:]? /book[.!]?$~iD',trim($answer));
+            }
             $intro=str_replace($url,'',$answer);
             // Only display a short, read-only invitation. Reject rather than
             // rewrite claims, private data requests and transaction instructions.
