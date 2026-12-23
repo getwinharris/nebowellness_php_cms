@@ -40,7 +40,7 @@ if(preg_match('~^/assets/[a-zA-Z0-9_./-]+[.](css|js|woff2|svg|png|webp|jpg)$~D',
 }
 $ownerRoutes=json_decode(getenv('QA_OWNER_ROUTES'),true,flags:JSON_THROW_ON_ERROR);
 if ($ownerRoutes && $_SERVER['REQUEST_METHOD']!=='GET') {http_response_code(405);exit;}
-$menuRead = in_array($path,$ownerRoutes,true) || $_SERVER['REQUEST_METHOD']==='GET' && (
+$menuRead = ($ownerRoutes && $path==='/blog') || in_array($path,$ownerRoutes,true) || $_SERVER['REQUEST_METHOD']==='GET' && (
     (getenv('QA_NAVIGATION')==='1' && in_array($path,['/','/admin','/blog','/blog/category/fixture'],true))
     || ($path==='/logout' && (getenv('QA_NAVIGATION')==='1' || getenv('QA_CUSTOMER_TOKEN')))
 );
@@ -443,7 +443,7 @@ async function viewport(width){
   if(mode==='reports'){
    reset();
    await require('./owner-report-routes.cjs')({base,browser,db,owner,customer});
-  }else for(const width of [375,390,1440]){
+  }else for(const width of (mode==='owner-routes' ? [1440,375,390] : [375,390,1440])){
    if(mode==='checkout'){
     reset();
     await require('./cashfree-lifecycle.cjs')({width,tmp,base,owner,customer,browser,db,setStage:label=>{stage=label}});

@@ -43,7 +43,7 @@ query_examples:
   - "rg -n '<term>' docs/project-index.json .agents/map.mmd .agents/index.yaml"
 summary:
   concepts: 383
-  relationships: 370
+  relationships: 377
   by_type:
     blog: 5
     controller: 14
@@ -2143,7 +2143,9 @@ concepts:
     path: "/consult"
     controller: "PublicController@consult"
     services: []
-    view: "public/contact"
+    view: ""
+    redirects:
+      - "/contact"
   - id: "route:get__consult__slug"
     type: "route"
     title: "GET /consult/{slug}"
@@ -2156,7 +2158,9 @@ concepts:
     path: "/consult/{slug}"
     controller: "PublicController@consultant"
     services: []
-    view: "public/contact"
+    view: ""
+    redirects:
+      - "/contact"
   - id: "route:get__contact"
     type: "route"
     title: "GET /contact"
@@ -2433,7 +2437,9 @@ concepts:
     path: "/spiritual"
     controller: "PublicController@spiritual"
     services: []
-    view: "public/about"
+    view: ""
+    redirects:
+      - "/about"
   - id: "route:get__sri_panchami_spiritual"
     type: "route"
     title: "GET /sri-panchami-spiritual"
@@ -2446,7 +2452,9 @@ concepts:
     path: "/sri-panchami-spiritual"
     controller: "PublicController@spiritual"
     services: []
-    view: "public/about"
+    view: ""
+    redirects:
+      - "/about"
   - id: "route:get__support"
     type: "route"
     title: "GET /support"
@@ -2476,7 +2484,9 @@ concepts:
     path: "/temples"
     controller: "PublicController@temples"
     services: []
-    view: "public/about"
+    view: ""
+    redirects:
+      - "/about"
   - id: "route:get__temples__slug"
     type: "route"
     title: "GET /temples/{slug}"
@@ -2489,7 +2499,9 @@ concepts:
     path: "/temples/{slug}"
     controller: "PublicController@temple"
     services: []
-    view: "public/about"
+    view: ""
+    redirects:
+      - "/about"
   - id: "route:get__terms"
     type: "route"
     title: "GET /terms"
@@ -3157,7 +3169,9 @@ concepts:
     controller: "ConsultationController@initiate"
     services:
       - "AuthService"
-    view: "public/contact"
+    view: ""
+    redirects:
+      - "/contact"
   - id: "route:post__contact"
     type: "route"
     title: "POST /contact"
@@ -5095,9 +5109,15 @@ relationships:
   - from: "route:get__consult"
     to: "controller:PublicController"
     relation: "handled_by"
+  - from: "route:get__consult"
+    to: "route:get__contact"
+    relation: "redirects"
   - from: "route:get__consult__slug"
     to: "controller:PublicController"
     relation: "handled_by"
+  - from: "route:get__consult__slug"
+    to: "route:get__contact"
+    relation: "redirects"
   - from: "route:get__contact"
     to: "controller:PublicController"
     relation: "handled_by"
@@ -5152,18 +5172,30 @@ relationships:
   - from: "route:get__spiritual"
     to: "controller:PublicController"
     relation: "handled_by"
+  - from: "route:get__spiritual"
+    to: "route:get__about"
+    relation: "redirects"
   - from: "route:get__sri_panchami_spiritual"
     to: "controller:PublicController"
     relation: "handled_by"
+  - from: "route:get__sri_panchami_spiritual"
+    to: "route:get__about"
+    relation: "redirects"
   - from: "route:get__support"
     to: "controller:SupportController"
     relation: "handled_by"
   - from: "route:get__temples"
     to: "controller:PublicController"
     relation: "handled_by"
+  - from: "route:get__temples"
+    to: "route:get__about"
+    relation: "redirects"
   - from: "route:get__temples__slug"
     to: "controller:PublicController"
     relation: "handled_by"
+  - from: "route:get__temples__slug"
+    to: "route:get__about"
+    relation: "redirects"
   - from: "route:get__terms"
     to: "controller:PublicController"
     relation: "handled_by"
@@ -5278,6 +5310,9 @@ relationships:
   - from: "route:post__consultation_initiate"
     to: "controller:ConsultationController"
     relation: "handled_by"
+  - from: "route:post__consultation_initiate"
+    to: "route:get__contact"
+    relation: "redirects"
   - from: "route:post__contact"
     to: "controller:PublicController"
     relation: "handled_by"

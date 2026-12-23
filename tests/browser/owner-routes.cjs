@@ -12,7 +12,8 @@ module.exports = async function ownerRoutesCheck({p,base,width,go,dim,ownerRoute
   await go(p, '/admin/settings');
   const links = await sidebar.locator('a').evaluateAll(as => as.map(a=>a.getAttribute('href')).filter(h=>!h.includes('#')));
   assert.deepEqual([...links].sort(), ownerRoutes);
-  let shortcuts = 0, local = 0;
+  let shortcuts = 0, local = 0, followed = 0;
+  const pageIds = new Map(), deepLinks = [];
   for (const destination of links) {
     stage('follow '+destination);
     if (mobile) await activate(p.locator('#sidebarToggle'));
@@ -36,12 +37,27 @@ module.exports = async function ownerRoutesCheck({p,base,width,go,dim,ownerRoute
     assert.ok((await p.locator('.admin-topbar h1').innerText()).trim(),destination);
     assert.ok((await p.locator('.admin-body').innerText()).trim(),destination);
     await dim(p);
+    pageIds.set(destination, await p.locator('[id]').evaluateAll(nodes => nodes.map(node => node.id)));
     const targets = await p.locator('.admin-shortcuts a').evaluateAll(as=>as.map(a=>a.getAttribute('href')));
     for (const target of targets) {
       stage(destination+' shortcut '+target);
       shortcuts++;
       if (!target.startsWith('#')) {
-        assert.ok(ownerRoutes.includes(target.split('#')[0]) || target==='/blog',target);
+        const [path, fragment] = target.split('#');
+        assert.ok(ownerRoutes.includes(path) || path === '/blog',target);
+        if (fragment) deepLinks.push([path, fragment]);
+        // Exercise cross-page links on desktop. Phone checks also resolve each fragment in its rendered destination.
+        if (!mobile) {
+          const [next] = await Promise.all([
+            p.waitForResponse(r => r.request().isNavigationRequest() && r.url() === base + path),
+            p.locator('.admin-shortcuts a[href="'+target+'"]').press('Enter')
+          ]);
+          assert.equal(next.status(), 200, target);
+          await p.waitForURL(base + target);
+          if (fragment) await p.locator('#'+fragment).waitFor({state:'visible'});
+          await go(p,destination);
+          followed++;
+        }
         continue;
       }
       const section = p.locator(target);
@@ -52,6 +68,12 @@ module.exports = async function ownerRoutesCheck({p,base,width,go,dim,ownerRoute
       local++;
     }
   }
+  for (const [path, id] of deepLinks) {
+    assert.equal(pageIds.get(path).filter(value => value === id).length, 1, path+'#'+id);
+  }
+  assert.ok(deepLinks.length > 0);
+  if (!mobile) assert.equal(followed, shortcuts-local);
+  console.log(width,deepLinks.length,'cross-page fragments resolved,',followed,'cross-page shortcuts followed');
   assert.ok(local > 0 && shortcuts > local, 'expected both local and cross-page shortcuts');
   assert.deepEqual(methods,[],'unexpected mutation');
   console.log(width,'PASS', links.length,'owner page clicks,',shortcuts,'shortcut destinations,',local,'fragment focus checks');

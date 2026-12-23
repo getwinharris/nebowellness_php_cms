@@ -345,6 +345,13 @@ $tests['generated maps preserve unique routes, labelled connections and declared
         }
     }
     assertTrue(isset($seen['route_get_account_dashboard -. redirects .-> route_get_account_therapy'], $seen['route_get_account_dashboard -. redirects .-> route_get_admin']), 'Dashboard resolves by role');
+    foreach (['get_consult','get_consult_slug','post_consultation_initiate'] as $source) {
+        assertTrue(isset($seen["route_{$source} -. redirects .-> route_get_contact"]), 'Retired consultations point to contact');
+    }
+    foreach (['get_spiritual','get_sri_panchami_spiritual','get_temples','get_temples_slug'] as $source) {
+        assertTrue(isset($seen["route_{$source} -. redirects .-> route_get_about"]), 'Legacy information routes point to About');
+    }
+    assertTrue(!str_contains($map, 'redirects to product shop'), 'Never send legacy consultations to a retired storefront');
     assertTrue(isset($seen['service_secretservice --> collection_secrets']), 'SecretService uses the secrets collection');
     $docs = (new App\Services\DocsMapService())->generate();
     preg_match_all('/^ +([A-Za-z0-9_]+)\\[/m', $docs, $ids);

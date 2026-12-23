@@ -1131,7 +1131,10 @@
             "path": "/consult",
             "name": "consult",
             "controller": "PublicController@consult",
-            "view": "public/contact",
+            "view": "",
+            "redirects": [
+                "/contact"
+            ],
             "services": []
         },
         {
@@ -1139,7 +1142,10 @@
             "path": "/consult/{slug}",
             "name": "consult.show",
             "controller": "PublicController@consultant",
-            "view": "public/contact",
+            "view": "",
+            "redirects": [
+                "/contact"
+            ],
             "services": []
         },
         {
@@ -1147,7 +1153,10 @@
             "path": "/consultation/initiate",
             "name": "consultation.initiate",
             "controller": "ConsultationController@initiate",
-            "view": "public/contact",
+            "view": "",
+            "redirects": [
+                "/contact"
+            ],
             "services": [
                 "AuthService"
             ]
@@ -1544,7 +1553,10 @@
             "path": "/spiritual",
             "name": "spiritual.short",
             "controller": "PublicController@spiritual",
-            "view": "public/about",
+            "view": "",
+            "redirects": [
+                "/about"
+            ],
             "services": []
         },
         {
@@ -1552,7 +1564,10 @@
             "path": "/sri-panchami-spiritual",
             "name": "spiritual",
             "controller": "PublicController@spiritual",
-            "view": "public/about",
+            "view": "",
+            "redirects": [
+                "/about"
+            ],
             "services": []
         },
         {
@@ -1603,7 +1618,10 @@
             "path": "/temples",
             "name": "temples",
             "controller": "PublicController@temples",
-            "view": "public/about",
+            "view": "",
+            "redirects": [
+                "/about"
+            ],
             "services": []
         },
         {
@@ -1611,7 +1629,10 @@
             "path": "/temples/{slug}",
             "name": "temple.show",
             "controller": "PublicController@temple",
-            "view": "public/about",
+            "view": "",
+            "redirects": [
+                "/about"
+            ],
             "services": []
         },
         {
