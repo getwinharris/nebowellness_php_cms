@@ -108,12 +108,12 @@ done
 
 | Group | Roles and journeys exercised |
 | --- | --- |
-| `smoke` | Owner navigation, disabled modules and no-script menus. Guest, customer and owner chat tools, keyboard controls and failure recovery. Media search, protected selection, confirmation, archive and restore. Simulated checkout, reconciliation and private receipt access. Team portraits, missing media, selection and no-script profiles for small and larger teams. |
+| `smoke` | Click each admin sidebar link and Recent runs on phone and desktop. Compare the finder with the sidebar for each combination of Blog and Campaigns. Check no-script menus. The separate `owner-routes` run follows links through the PHP router and controllers with synthetic data, resolves cross-page fragments and activates cross-page shortcuts on desktop. Guest, customer and owner chat tools, keyboard controls and failure recovery. Media search, protected selection, confirmation, archive and restore. Simulated checkout, reconciliation and private receipt access. Team portraits, missing media, selection and no-script profiles for small and larger teams. |
 | `public` | Public pages, footer icons and keyboard navigation, legal documents, enquiries, Support directory, handoff and sources, and read-only result cards on both chat surfaces. |
 | `owner` | Owner tables, submit and Back behavior, section navigation and shared-form validation, owner report permissions and counts, appearance, profile, AI diagnostics and PageSpeed reports. |
 | `content` | Native page editing, form embeds, image selection, programme details and article suggestions and revisions. |
-| `accounts` | Customer pages, sign-in and programme return, write-only payment settings and programme pricing. |
-| `settings` | Owner navigation editing, publication and restoration, contact settings and the Support handoff. |
+| `accounts` | Customer menu and logout, sign-in and programme return, write-only payment settings and programme pricing. |
+| `settings` | Guest and owner links, Programs and Blog branches, owner navigation editing, publication and restoration, contact settings and the Support handoff. |
 
 The tests use intercepted responses or temporary PHP and remoteDB fixtures
 on loopback. They exercise selected transitions, not every control on every
@@ -295,6 +295,7 @@ and the [release guide](docs/releases.md) and [changelog](docs/changelog.md) for
 - Image binaries live under `assets/images/` or the writable upload location.
 - `storage/schema/collections.php` is the canonical database schema.
 - `MediaService` stores new upload metadata in MySQL `media_files`; bundled media and legacy YAML are protected compatibility inputs.
+- In `docs/project-index.json`, `menus` lists possible internal GET paths by template across roles and module settings. Fragments share their page route. Dynamic page and category destinations use slug patterns. Check actual availability, focus, fragment targets and actions separately in the browser.
 - Generated maps and indexes point to originals; they are navigation artifacts, not
   alternate sources of truth. The knowledge index records the path `/remotedb`.
   The application resolves its own endpoint from the installation configuration.

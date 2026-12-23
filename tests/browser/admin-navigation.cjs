@@ -14,8 +14,8 @@ const cache = new Map();
 function render(uri) {
     if (cache.has(uri)) return cache.get(uri);
     const flags = ['-d','allow_url_fopen=0','-d','disable_functions=curl_exec,mail'];
-    // The populated appointment view checks the real table and shortcut layout. Other routes
-    // use the same owner frame with an empty body to test routing independently of page data.
+    // Only appointments and the agent have their actual page bodies here. Other destinations
+    // exercise the real owner shell with an empty list, not their handlers or business data.
     const args = uri==='/admin/appointments' ? ['tests/fixtures/admin-secondary.php',uri] :
         ['-r',String.raw`
             $_SERVER['REQUEST_METHOD']='GET';
@@ -24,8 +24,8 @@ function render(uri) {
             require 'app/bootstrap.php';
             $_SESSION['user']=['role'=>'admin','email'=>'owner@example.test'];
             $_SESSION['csrf_token']='fixture';
-            $enabled=str_contains($argv[1],'off=1')?'0':'1';
-            $settings=['id'=>'app_settings','module_blog'=>$enabled,'module_campaigns'=>$enabled];
+            parse_str(parse_url($argv[1],PHP_URL_QUERY)??'', $flags);
+            $settings=['id'=>'app_settings','module_blog'=>$flags['blog']??'1','module_campaigns'=>$flags['campaigns']??'1'];
             (new ReflectionProperty(App\Services\SettingsService::class,'cache'))->setValue(null,$settings);
             $items=[];$collection='appointments';$pageTitle=$title='Fixture';
             $viewFile=app_path('views/admin/list.php');
@@ -76,6 +76,9 @@ async function check(browser,width,javaScriptEnabled=true) {
     const links=await side.locator('#admin-nav a').evaluateAll(els=>els.map(el=>el.getAttribute('href')));
     assert.deepEqual(links.filter(link=>!link.includes('#')).sort(),routes);
     assert.deepEqual(links.slice(0,3),['/admin','/admin/agent','/admin/agent#agent-traces-title']);
+    const groups=side.locator('#admin-nav details');
+    assert.deepEqual(await groups.locator('summary').evaluateAll(els=>els.map(el=>el.textContent.trim())),
+        ['Agent activity','Enquiries','Communications','Services','Analytics','Content','Appearance','Settings']);
     const analytics=side.locator('details:has(#menu-analytics) summary');
     await analytics.press('Enter');
     assert.ok(await side.locator('#menu-analytics a[href="/admin/pagespeed"]').isVisible());
@@ -103,8 +106,15 @@ async function check(browser,width,javaScriptEnabled=true) {
     await finder.click();
     const search=page.locator('.page-finder__input');
     assert.ok(await search.evaluate(focus));
-    await search.fill('  SeSsIoNs  ');
     const results=page.locator('.page-finder__results a:visible');
+    const destinations=()=>results.evaluateAll(els=>els.map(el=>el.pathname+el.hash));
+    assert.deepEqual(await destinations(),links);
+    await search.fill('unknown module 404');
+    assert.equal(await results.count(),0);
+    assert.equal(await page.locator('.page-finder__status').textContent(),'No matching destinations.');
+    await search.press('Enter');
+    assert.ok(await search.evaluate(focus));
+    await search.fill('  SeSsIoNs  ');
     assert.equal(await results.first().textContent(),'Sessions');
     await search.press('ArrowDown');
     assert.ok(await results.first().evaluate(focus));
@@ -119,12 +129,53 @@ async function check(browser,width,javaScriptEnabled=true) {
     await search.press('Enter');
     await page.locator('#agent-traces-title').waitFor();
     assert.ok(await page.locator('.agent-diagnostics').evaluate(el=>el.open));
+    assert.ok(await page.locator('#agent-traces-title').evaluate(focus));
     await open();
     assert.equal(await current.getAttribute('href'),'/admin/agent');
     if (mobile) {
         await side.locator('#menu-agents a[href*="#agent-traces-title"]').tap();
         assert.ok(await side.isHidden());
         assert.ok(!await page.locator('#main-content').evaluate(el=>el.inert));
+    }
+    if(width===375 || width===1440) {
+        // Cross documents by activating each link. A URL inventory alone misses dead
+        // disclosures, intercepted clicks and a drawer left open on fragment navigation.
+        const activate=link=>mobile ? link.tap() : link.click();
+        const opened=new Set();
+        await open();
+        for (const href of links) {
+            const link=side.locator(`#admin-nav a[href="${href}"]`);
+            const group=groups.filter({has:page.locator(`a[href="${href}"]`)});
+            if (await group.count()) {
+                const summary=group.locator('summary');
+                const label=(await summary.textContent()).trim();
+                if (!opened.has(label)) {
+                    if (await group.evaluate(el=>el.open)) await activate(summary);
+                    assert.ok(await link.isHidden(),href);
+                    await activate(summary);
+                    opened.add(label);
+                }
+            }
+            assert.ok(await link.isVisible(),href);
+            await activate(link);
+            await page.waitForURL(origin+href);
+            assert.equal(await current.count(),1,href);
+            assert.equal(await current.getAttribute('href'),href.split('#')[0],href);
+            assert.ok(!await page.locator('#main-content').evaluate(el=>el.inert),href);
+            if (mobile) {
+                assert.ok(await side.isHidden(),href);
+                assert.equal(await toggle.getAttribute('aria-expanded'),'false',href);
+            }
+            if (href.includes('#')) {
+                await page.locator('#agent-traces-title').waitFor();
+                assert.ok(await page.locator('#agent-traces-title').evaluate(focus),href);
+            }
+            await open();
+            assert.ok(await current.isVisible(),href);
+        }
+        if (mobile) await page.keyboard.press('Escape');
+        assert.equal(opened.size,8);
+        console.log('Owner shell link activations passed',width,links.length,'links across',opened.size,'groups');
     }
     if(width===1440) {
         for(const route of routes) {
@@ -142,13 +193,20 @@ async function check(browser,width,javaScriptEnabled=true) {
         assert.ok(selected.y+selected.height<=667);
         assert.equal(await page.evaluate(()=>document.activeElement===document.body),true);
     }
-    await page.goto(origin+'/admin/customers?off=1');
-    await open();
-    assert.deepEqual(await side.locator('#menu-content a').evaluateAll(els=>els.map(el=>el.pathname)),['/admin/pages','/admin/media']);
-    if (mobile) await page.keyboard.press('Escape');
-    await finder.click();
-    assert.equal(await page.locator('.page-finder__results a[href$="/blog"],.page-finder__results a[href$="/campaigns"]').count(),0);
-    await page.keyboard.press('Escape');
+    for(const disabled of [['blog'],['campaigns'],['blog','campaigns']]) {
+        const flags=new URLSearchParams(disabled.map(name=>[name,'0']));
+        await page.goto(origin+'/admin/customers?'+flags);
+        await open();
+        const expected=links.filter(link=>!disabled.some(name=>link==='/admin/'+name));
+        assert.deepEqual(await side.locator('#admin-nav a').evaluateAll(els=>els.map(el=>el.getAttribute('href'))),expected);
+        assert.deepEqual(await side.locator('#menu-content a').evaluateAll(els=>els.map(el=>el.pathname)),
+            ['pages','blog','campaigns','media'].filter(name=>!disabled.includes(name)).map(name=>'/admin/'+name));
+        if (mobile) await page.keyboard.press('Escape');
+        await finder.click();
+        assert.deepEqual(await destinations(),expected);
+        for (const name of disabled) assert.equal(await page.locator(`.page-finder__results a[href$="/${name}"]`).count(),0);
+        await page.keyboard.press('Escape');
+    }
     if(width===768) {
         for (let cycle=0;cycle<4;cycle++) {
             if (cycle%2===0) await open();

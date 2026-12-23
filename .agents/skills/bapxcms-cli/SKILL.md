@@ -28,6 +28,8 @@ admin-editable values.
 
 ## Validation and generated artifacts
 
+Compare the `menus` inventory in `docs/project-index.json` with the GET registry and the rendered menus by role. Run `./bapXcms update` twice and compare generated files for drift. The test suite checks route and node uniqueness, edge endpoints, duplicate labelled links and menu coverage. Trace reported gaps to the handler or caller before changing their classification.
+
 ```bash
 ./bapXcms lint path/to/changed.php
 ./bapXcms test

@@ -162,3 +162,9 @@ document, keeps safe unique targets and exposes plain fragments. The server
 owns the selected fee, enquiry identity, code verification and all writes.
 Only published fee IDs can produce a summary. The public reading suite checks
 keyboard and touch navigation, fallback states and isolated form associations.
+
+### Menu destinations and browser verification
+
+Use the native rea-blueprint isolation rules for synthetic guest, customer and owner sessions. The public drawer resolves the current session in PHP. Guest Login, customer Therapy requests and admin Dashboard link directly to the authorized route. Access checks remain in the destination controllers. Historical entry URLs keep redirecting. No site navigation record changes are required.
+
+ProjectMapService reads literal internal anchors and the public destination catalogue without loading private records. The generated menu inventory combines role and module variants and resolves fragments to the owning GET route. The admin-navigation browser test activates sidebar links and verifies finder visibility. The navigation and customer fixtures exercise the rendered role menus, including default branches and no-script behavior. Verify live data and individual page actions separately.

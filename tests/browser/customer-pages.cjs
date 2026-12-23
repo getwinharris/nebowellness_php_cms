@@ -128,6 +128,15 @@ module.exports = async function customerPages({browser, base, width, customer, g
         assert.equal(await page.locator('.therapy-request').count(), 0);
         await load(orders);
         assert.equal(await page.locator('.receipt-empty').count(), 1);
+        stage('direct customer menu, scripts=' + javaScriptEnabled);
+        const utility = page.locator('#primary-nav .navigation-drawer__utility');
+        await page.locator('.menu-toggle').press('Enter');
+        assert.deepEqual(await utility.locator('a').evaluateAll(links => links.map(a => a.getAttribute('href'))),
+            ['/contact', '/account/therapy', '/logout']);
+        assert.equal(await page.locator('a[href="/cart"], #primary-nav a[href^="/admin"]').count(), 0);
+        await navigate('.navigation-drawer__utility a[href="/account/therapy"]', '/account/therapy');
+        await account('Therapy requests', '/account/therapy');
+        assert.equal(await utility.locator('[aria-current="page"]').getAttribute('href'), '/account/therapy');
         db.orders.fixture = receipt;
         await load(orders);
         await account('Past receipts', orders);
@@ -248,6 +257,13 @@ module.exports = async function customerPages({browser, base, width, customer, g
             const response = await page.goto(base + '/account/orders/private' + suffix);
             assert.equal(response.status(), 404);
         }
+        await load(orders);
+        await page.locator('.menu-toggle').press('Enter');
+        // Stop injecting a synthetic user before invoking the real session logout.
+        await page.context().clearCookies({name: 'client_fixture'});
+        await navigate('.navigation-drawer__utility a[href="/logout"]', '/login');
+        await load('/account/therapy');
+        assert.equal(new URL(page.url()).pathname, '/login');
         await page.context().close();
     }
     console.log(width, 'PASS authentication, customer navigation, payment recovery, private service receipts, invoice, installation and phone input with and without scripts');

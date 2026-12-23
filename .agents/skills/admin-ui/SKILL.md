@@ -62,6 +62,8 @@ Configured in Admin → Integrations with these fields stored in the private rem
 
 ## Testing
 
+Open each sidebar group and follow its links on desktop and phone. Compare visible links with the page finder for each Blog and Campaigns setting. Check Recent runs on the current page and on arrival from another page. Report shell navigation separately from actions on populated pages.
+
 Use authorized admin credentials for a development environment to log into `/admin`.
 `bapXcms dev:user` creates a customer account. Record the blocked checks if no
 development admin account is available. Exercise the affected flow in

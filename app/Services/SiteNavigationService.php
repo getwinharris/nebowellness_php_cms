@@ -19,6 +19,12 @@ final class SiteNavigationService {
         private ConsultantService $team = new ConsultantService()
     ) {}
 
+    /** Map the destination catalogue without requiring an installation or published customer data. */
+    public static function destinationPaths(): array {
+        $paths = array_map(static fn($row) => parse_url($row[1], PHP_URL_PATH), self::ROUTES);
+        return array_merge(array_values($paths), ['/pages/{slug}', '/blog/category/{slug}']);
+    }
+
     /** Resolve only published resources. Missing modules and pages are never authored links. */
     public static function catalogue(array $profile, array $modules, bool $reference, array $pages, bool $hasTeam): array {
         $links = [];
