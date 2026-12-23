@@ -3974,6 +3974,13 @@
         "service-07"
       ],
       "summary": "Reviewed app/Services/BookingSchedule.php, app/Services/AppointmentService.php, app/Controllers/PublicController.php and views/public/book.php with tests/browser/consultation-booking.cjs and tests/run.php. Owner pricing, timed reservations, optional payment and patient intake are separate from programme enquiries. No new live credit. Verify deployment, locking, delivery and settlement separately."
+    },
+    {
+      "id": "276-shared-mouse-feedback",
+      "date": "2026-12-23",
+      "issues": [276],
+      "components": [],
+      "summary": "Reviewed assets/site-motion.js and assets/css/band.css across the shared public and admin layouts. tests/browser/pointer-feedback.cjs checks input preferences and native hit targets in owner and account views. The decoration has no stored state, data access or effect on capability coverage."
     }
   ]
 }

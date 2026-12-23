@@ -70,6 +70,9 @@ async function check(browser,width,javaScriptEnabled=true) {
     if(mobile) assert.equal(top.x,0);
     await open();
     assert.equal(await current.count(),1);
+    if (javaScriptEnabled && (width === 1440 || width === 375)) {
+        await require('./pointer-feedback.cjs')(page, current, mobile);
+    }
     assert.equal(await current.getAttribute('href'),'/admin/appointments');
     assert.equal(await side.locator('details[open]').count(),1);
     assert.ok(await current.isVisible());

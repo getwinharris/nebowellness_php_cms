@@ -125,6 +125,9 @@ module.exports = async function customerPages({browser, base, width, customer, g
         db.therapy_sessions = {};
         await load('/account/dashboard');
         await account('Therapy requests', '/account/therapy');
+        if (javaScriptEnabled && width === 1440) {
+            await require('./pointer-feedback.cjs')(page, page.locator('.account-nav a[href="/account/therapy"]'), false);
+        }
         assert.equal(await page.locator('.therapy-request').count(), 0);
         await load(orders);
         assert.equal(await page.locator('.receipt-empty').count(), 1);

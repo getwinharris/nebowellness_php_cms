@@ -85,7 +85,7 @@ feedback and fragment target with scripts disabled. The wire contract in
 
 Update when an admin route, sidebar group, or CRUD form contract changes. The sidebar is gated by `SettingsService::modules()`; re-check both the on and off states.
 
-- Keep admin motion brief and limited to workspace section arrival, mobile sidebar and user-expanded groups. Do not animate status values, rows or inputs; change hidden/expanded semantics immediately and preserve focus and reduced motion.
+- Keep admin motion brief on workspace section arrival, mobile sidebar and user-expanded groups. Allow the shared mouse accent at lower opacity with a shorter idle delay. Check that it clears over the agent composer and inputs, on keyboard navigation and with reduced motion. Preserve native focus, hit targets and immediate expanded states. Keep status values, rows and inputs still.
 
 - CRM uses owner-only routes, no-store responses, revision guards, private notes separate from customer-visible replies, and bounded customer context. Test ownership and JSON download authorization. Follow [the native harness contract](../../../docs/agent-harness.md); no fake inference.
 
