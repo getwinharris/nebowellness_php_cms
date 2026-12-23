@@ -205,7 +205,8 @@ async function check(browser,width,javaScriptEnabled=true) {
                 await target.waitFor();
                 assert.ok(await target.evaluate(focus),href);
                 if (href.endsWith('#agent-guide')) {
-                    assert.ok(await page.locator('.agent-guide__content').isVisible());
+                    await page.locator('.agent-guide__content').waitFor();
+                    assert.ok(await page.locator('.agent-guide').evaluate(el=>el.open));
                     assert.match(await page.locator('.agent-guide__content').innerText(),/issue-owner-reports/);
                 }
             }
@@ -217,6 +218,11 @@ async function check(browser,width,javaScriptEnabled=true) {
         await page.goto(origin+'/admin/agent#agent-guide');
         await page.waitForURL(origin+'/admin/agent-activity#agent-guide');
         await page.locator('.agent-guide__content').waitFor();
+        await activate(page.locator('#agent-guide'));
+        assert.ok(await page.locator('.agent-guide__content').isHidden());
+        await activate(page.locator('.admin-shortcuts a[href="#agent-guide"]'));
+        await page.locator('.agent-guide__content').waitFor();
+        assert.ok(await page.locator('#agent-guide').evaluate(focus));
         await page.goto(origin+'/admin?days=30#agent-insights');
         await page.waitForURL(origin+'/admin/agent-activity?days=30#agent-insights');
         assert.ok(await page.locator('#agent-insights').evaluate(focus));
