@@ -29,6 +29,80 @@ module.exports = async function navigation({browser, p, base, width, go, dim, db
     return page;
   };
   const publicPage = await guest(true);
+  const checkMenu = async (page, destinations) => {
+    await go(page, '/contact');
+    await page.locator('.menu-toggle').press('Enter');
+    const utility = page.locator('#primary-nav .navigation-drawer__utility');
+    await utility.waitFor({state: 'visible'});
+    assert.deepEqual(await utility.locator('a').evaluateAll(links => links.map(a => a.getAttribute('href'))),
+      ['/contact', ...destinations]);
+    assert.equal(await page.locator('a[href="/cart"]').count(), 0);
+  };
+  const follow = async (page, selector, destination) => {
+    const [response] = await Promise.all([
+      page.waitForEvent('response', r => r.request().isNavigationRequest() && r.url() === base + destination.split('#')[0]),
+      page.locator(selector).click()
+    ]);
+    assert.equal(response.status(), 200);
+    await page.waitForURL(base + destination);
+    await dim(page);
+  };
+  stage('guest Login and owner Dashboard direct links');
+  await checkMenu(publicPage, ['/login']);
+  await follow(publicPage, '.navigation-drawer__utility a[href="/login"]', '/login');
+  await checkMenu(p, ['/admin', '/logout']);
+  await follow(p, '.navigation-drawer__utility a[href="/admin"]', '/admin');
+  assert.equal(await p.locator('#admin-nav [aria-current="page"]').getAttribute('href'), '/admin');
+
+  stage('default Programs and Blog branches, breakpoint focus, backdrop and destinations');
+  await checkMenu(publicPage, ['/login']);
+  const drawer = publicPage.locator('#navigation-drawer');
+  const menu = publicPage.locator('.menu-toggle');
+  const programs = drawer.locator('[aria-controls="menu-programs"]');
+  const blog = drawer.locator('[aria-controls="menu-blog"]');
+  const back = drawer.locator('.nav-back');
+  await programs.press('Enter');
+  assert.ok(await back.evaluate(e => e === document.activeElement));
+  if (width === 1440) {
+    await programs.focus();
+    for (const w of [744, 743, 375, 1440]) {
+      await publicPage.setViewportSize({width: w, height: 844});
+      if (w < 744) await publicPage.waitForFunction(() => document.activeElement.matches('.nav-back'));
+      assert.equal(await programs.isVisible(), w >= 744);
+      assert.ok(await drawer.locator('#menu-programs a[href="/#programs"]').isVisible());
+      await dim(publicPage);
+    }
+  }
+  await back.press('Enter');
+  assert.ok(await programs.evaluate(e => e === document.activeElement));
+  await blog.press('Enter');
+  assert.equal(await drawer.locator('#menu-programs').isHidden(), true);
+  assert.deepEqual(await drawer.locator('#menu-blog a').evaluateAll(links => links.map(a => a.getAttribute('href'))),
+    ['/blog', '/blog/category/fixture']);
+  await publicPage.keyboard.press('Escape');
+  await drawer.waitFor({state: 'hidden'});
+  assert.ok(await menu.evaluate(e => e === document.activeElement));
+  if (width === 1440) {
+    await menu.click();
+    const panel = await drawer.locator('.navigation-drawer__panel').boundingBox();
+    assert.ok(panel && panel.x + panel.width < width - 10);
+    await publicPage.mouse.click(width - 10, panel.y + 50);
+    await drawer.waitFor({state: 'hidden'});
+    assert.equal(await menu.getAttribute('aria-expanded'), 'false');
+    assert.ok(await menu.evaluate(e => e === document.activeElement));
+  }
+  await menu.press('Enter');
+  await programs.press('Enter');
+  await follow(publicPage, '#menu-programs a[href="/#programs"]', '/#programs');
+  assert.equal(await publicPage.locator('#programs').count(), 1);
+  await menu.press('Enter');
+  await blog.press('Enter');
+  await follow(publicPage, '#menu-blog a[href="/blog/category/fixture"]', '/blog/category/fixture');
+  assert.equal(await publicPage.locator('#menu-blog [aria-current="page"]').getAttribute('href'), '/blog/category/fixture');
+  await menu.press('Enter');
+  await blog.press('Enter');
+  await follow(publicPage, '#menu-blog a[href="/blog"]', '/blog');
+  assert.equal(await publicPage.locator('#menu-blog [aria-current="page"]').getAttribute('href'), '/blog');
   const admin = async () => {
     await go(p, profile);
     await dim(p);
@@ -219,6 +293,26 @@ module.exports = async function navigation({browser, p, base, width, go, dim, db
   assert.ok(await publicPage.locator('#primary-nav a[href="/about"]').count() > 0);
   assert.equal(db.settings.app_settings.module_blog, '1');
   assert.equal(Object.keys(db.audit_events || {}).length, 6, 'one audit event per accepted action');
+  stage('native Programs and Blog disclosures without scripts');
+  const native = await guest(false);
+  await checkMenu(native, ['/login']);
+  for (const branch of ['programs', 'blog']) {
+    const links = native.locator('#menu-' + branch);
+    const toggle = links.locator('xpath=../summary');
+    assert.ok(await links.isHidden());
+    await toggle.press('Enter');
+    assert.ok(await links.isVisible());
+    await dim(native);
+    await toggle.press('Enter');
+    assert.ok(await links.isHidden());
+  }
+  await native.close();
+  stage('owner logout and subsequent access gate');
+  await checkMenu(p, ['/admin', '/logout']);
+  await p.context().clearCookies({name: 'owner_fixture'});
+  await follow(p, '.navigation-drawer__utility a[href="/logout"]', '/login');
+  await go(p, profile);
+  assert.equal(new URL(p.url()).pathname, '/login');
   await publicPage.close();
-  console.log(width, 'PASS navigation owner, CSRF, stale, draft, publish, visibility, keyboard, no-JS, discard, restore');
+  console.log(width, 'PASS guest, owner, Programs, Blog, logout, CSRF, stale, draft, publish, visibility, keyboard, no-JS, discard, restore');
 };

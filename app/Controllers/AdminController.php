@@ -1,6 +1,6 @@
 <?php
 namespace App\Controllers;
-use App\Services\{AgentConversation,AuditLogService,MailQueueService,AuthService,BlogDraftService,CampaignPageService,ClinicKnowledgeService,ConsultationService,EnvService,MailStorageService,MarkdownRenderer,MediaService,OrderService,ResourceService,SchemaService,SecretService,SettingsService,StoragePermissionService};
+use App\Services\{AgentConversation,AuditLogService,MailQueueService,AuthService,BlogDraftService,CampaignPageService,ClinicKnowledgeService,ConsultationService,EnvService,MailStorageService,MarkdownRenderer,MediaService,OrderService,ResourceService,SchemaService,SecretService,SettingsService};
 final class AdminController extends BaseController {
     public const INTEGRATION_SECTIONS = [
         'model-settings','mail-settings','google-login','google-reporting','pagespeed-settings',
@@ -1006,7 +1006,6 @@ final class AdminController extends BaseController {
         $redirect = (string)($_POST['redirect'] ?? '');
         $this->redirect(preg_match('#^/admin/[a-z0-9/-]*$#i', $redirect) ? $redirect : '/admin/media');
     }
-    public function fixPermissions(): void{(new StoragePermissionService())->fix(); (new AuditLogService())->record('fix','permissions','storage'); $this->flash('Storage permissions checked and updated where PHP is allowed.','success'); $this->redirect('/admin/settings');}
     /** Test a pinned provider/model without changing production routing state. */
     public function testAi(): void {
         $this->validateCsrf();

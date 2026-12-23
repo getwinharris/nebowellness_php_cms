@@ -7,7 +7,18 @@ final class ProjectMapService {
 
     public const SHARED_CONTROLLERS = ['BaseController'];
     public const SHARED_SERVICES = ['SeoService', 'SmtpMailer', 'ImageOptimizerService', 'DocsMapService', 'RateLimiter', 'KnowledgeGraphService'];
-    public const SHARED_VIEWS = ['admin/_site-navigation', 'partials/site-navigation', 'partials/chat-directory', 'partials/account-landscape', 'account/_nav', 'admin/_campaign-fields', 'admin/_campaign-details', 'admin/_cashfree', 'layouts/admin', 'layouts/app', 'partials/care-icon', 'partials/home-figures', 'partials/therapy-products', 'partials/campaign-overview', 'partials/campaign-enquiry', 'partials/cms-page-document', 'partials/cms-text-section', 'partials/cms-dynamic-section', 'public/404', 'admin/environment'];
+    /** Non-route dependencies shared by the flowchart and knowledge index. */
+    public const SERVICE_LINKS = [
+        ['DatabaseService', 'uses', 'AddressService'],
+        ['MediaService', 'uses', 'ImageOptimizerService'],
+        ['AgentToolRegistry', 'implements', 'ModelToolSet'],
+        ['ProviderProbeTools', 'implements', 'ModelToolSet'],
+        ['AiClient', 'uses', 'ModelToolSet'],
+        ['PublicDiscoveryService', 'uses', 'ProjectMapService'],
+        ['DocsMapService', 'uses', 'ProjectMapService'],
+        ['KnowledgeGraphService', 'uses', 'ProjectMapService'],
+    ];
+    public const SHARED_VIEWS = ['admin/_site-navigation', 'partials/site-navigation', 'partials/chat-directory', 'partials/account-landscape', 'account/_nav', 'admin/_campaign-fields', 'admin/_campaign-details', 'admin/_cashfree', 'layouts/admin', 'layouts/app', 'partials/care-icon', 'partials/home-figures', 'partials/therapy-products', 'partials/campaign-overview', 'partials/campaign-enquiry', 'partials/cms-page-document', 'partials/cms-text-section', 'partials/cms-dynamic-section', 'public/404'];
     public const KNOWN_UNWIRED_COLLECTIONS = ['wallet_transactions'];
 
     /** Public reads have fixed routes and handlers. An ability name is never taken from user input. */
@@ -68,9 +79,9 @@ final class ProjectMapService {
             ['method'=>'POST','path'=>'/register','name'=>'register.post','page'=>'public/register','controller'=>'AuthController@registerPost','services'=>['DatabaseService']],
             ['method'=>'POST','path'=>'/login','name'=>'login.post','page'=>'public/login','controller'=>'AuthController@loginPost','services'=>['DatabaseService']],
             ['method'=>'GET','path'=>'/logout','name'=>'logout','page'=>'public/login','controller'=>'AuthController@logout','services'=>['AuthService']],
-            ['method'=>'GET','path'=>'/account/dashboard','name'=>'account.dashboard','page'=>'account/orders','controller'=>'AccountController@dashboard','services'=>['AuthService']],
+            ['method'=>'GET','path'=>'/account/dashboard','name'=>'account.dashboard','redirects'=>['/account/therapy', '/admin'],'controller'=>'AccountController@dashboard','services'=>['AuthService']],
             ['method'=>'GET','path'=>'/account/dashboard/orders','name'=>'account.dashboard.orders','page'=>'account/orders','controller'=>'AccountController@orders','services'=>['AuthService','OrderService','ReviewService']],
-            ['method'=>'GET','path'=>'/account/dashboard/sessions','name'=>'account.dashboard.sessions','page'=>'account/orders','controller'=>'AccountController@bookings','services'=>['AuthService']],
+            ['method'=>'GET','path'=>'/account/dashboard/sessions','name'=>'account.dashboard.sessions','redirects'=>['/account/therapy'],'controller'=>'AccountController@bookings','services'=>['AuthService']],
             ['method'=>'GET','path'=>'/account/dashboard/install','name'=>'account.dashboard.install','page'=>'account/install','controller'=>'AccountController@install','services'=>['AuthService']],
             ['method'=>'GET','path'=>'/account/therapy','name'=>'account.therapy','page'=>'account/therapy','controller'=>'TherapyController@account','services'=>['TherapySessionService','AuthService']],
             ['method'=>'GET','path'=>'/account/therapy/{id}/receipt','name'=>'account.therapy.receipt','page'=>'account/therapy-receipt','controller'=>'TherapyController@receipt','services'=>['TherapySessionService','AuthService']],
@@ -81,10 +92,10 @@ final class ProjectMapService {
             ['method'=>'GET','path'=>'/account/therapy/{id}/cashfree-return','name'=>'account.therapy.cashfree-return','page'=>'account/therapy','controller'=>'TherapyController@cashfreeReturn','services'=>['TherapySessionService','AuthService']],
             ['method'=>'GET','path'=>'/admin/therapy','name'=>'admin.therapy','page'=>'admin/therapy','controller'=>'TherapyController@inbox','services'=>['TherapySessionService','ConsultantService','AuthService']],
             ['method'=>'POST','path'=>'/admin/therapy/{id}','name'=>'admin.therapy.triage','page'=>'admin/therapy','controller'=>'TherapyController@triage','services'=>['TherapySessionService','ConsultantService','AuditLogService','AuthService']],
-            ['method'=>'GET','path'=>'/account/orders','name'=>'account.orders.legacy','page'=>'account/orders','controller'=>'AccountController@legacyOrders','services'=>['AuthService']],
+            ['method'=>'GET','path'=>'/account/orders','name'=>'account.orders.legacy','redirects'=>['/account/dashboard/orders'],'controller'=>'AccountController@legacyOrders','services'=>['AuthService']],
             ['method'=>'GET','path'=>'/account/orders/{orderId}/invoice','name'=>'account.invoice','page'=>'account/invoice','controller'=>'AccountController@invoice','services'=>['AuthService','OrderService','SettingsService','TaxService']],
             ['method'=>'GET','path'=>'/account/orders/{orderId}','name'=>'account.order','page'=>'account/order','controller'=>'AccountController@order','services'=>['AuthService','OrderService','SettingsService']],
-            ['method'=>'GET','path'=>'/account/bookings','name'=>'account.bookings.legacy','page'=>'account/orders','controller'=>'AccountController@legacyBookings','services'=>['AuthService']],
+            ['method'=>'GET','path'=>'/account/bookings','name'=>'account.bookings.legacy','redirects'=>['/account/therapy'],'controller'=>'AccountController@legacyBookings','services'=>['AuthService']],
             ['method'=>'POST','path'=>'/api/consultations/{id}/status','name'=>'api.consultation.status','page'=>'admin/list','controller'=>'ConsultationController@status','services'=>['AuthService','ConsultationService']],
             ['method'=>'GET','path'=>'/admin','name'=>'admin.dashboard','page'=>'admin/dashboard','controller'=>'AdminController@dashboard','services'=>['ResourceService','AuditLogService']],
             ['method'=>'GET','path'=>'/admin/consultants','name'=>'admin.consultants','page'=>'admin/consultant-form','controller'=>'AdminController@consultants','services'=>['MediaService','ManagedMediaStore','ConsultantService','SchemaService']],
@@ -172,7 +183,7 @@ final class ProjectMapService {
         $services = $map['services'] ?? self::phpBasenames(app_path('app/Services'));
         $schema = require app_path('storage/schema/collections.php');
         $collections = $map['collections'] ?? array_keys($schema['collections'] ?? []);
-        $missingRouteMappings = array_values(array_filter($map['routes'] ?? [], fn($r) => empty($r['controller']) || empty($r['page'])));
+        $missingRouteMappings = array_values(array_filter($map['routes'] ?? [], fn($r) => empty($r['controller']) || (empty($r['page']) && empty($r['redirects']))));
         $used = array_unique(array_merge(...array_map(fn($r) => $r['services'] ?? [], $map['routes'] ?? [])));
         $missingServices = array_values(array_diff($used, $services));
         return ['missing_route_mappings'=>$missingRouteMappings,'missing_services'=>$missingServices,'missing_collections'=>[]];
@@ -198,22 +209,28 @@ final class ProjectMapService {
         $routeControllers = array_values(array_filter($routeControllers));
         $routeServices = array_values(array_unique(array_merge(...array_map(fn($route) => $route['services'], $map['routes']))));
         $routeViews = array_values(array_unique(array_filter(array_map(fn($route) => $route['page'] ?? '', $map['routes']))));
-        $navigation = self::navigationPaths();
+        $menus = self::menuPaths();
+        $navigation = array_values(array_unique(array_merge(...array_values($menus))));
         $getRoutePaths = array_values(array_unique(array_map(
             fn($route) => (string)$route['path'],
             array_filter($map['routes'], fn($route) => ($route['method'] ?? 'GET') === 'GET')
         )));
 
         $sharedControllers = self::SHARED_CONTROLLERS;
-        $sharedServices = self::SHARED_SERVICES;
+        $sharedServices = array_merge(self::SHARED_SERVICES, array_column(self::SERVICE_LINKS, 2));
         $sharedViews = self::SHARED_VIEWS;
         $knownUnwiredCollections = self::KNOWN_UNWIRED_COLLECTIONS;
 
-        $adminPostRoutes = array_values(array_filter($map['routes'], fn($r) => str_starts_with($r['path'] ?? '', '/admin') && ($r['method'] ?? 'GET') === 'POST' && !str_contains($r['path'] ?? '', 'sw.js') && !str_contains($r['path'] ?? '', 'manifest.json') && !str_contains($r['path'] ?? '', '/agent/ask') && !str_contains($r['path'] ?? '', '/blog/preview') && !str_contains($r['path'] ?? '', '/blog/ai-draft')));
+        // Preview and suggestion handlers return unsaved content. Publishing remains audited.
+        $editorPreviews = ['admin.blog.preview', 'admin.blog.ai-draft', 'admin.blog.enhance-title', 'admin.blog.enhance-content'];
+        $adminPostRoutes = array_filter($map['routes'], static fn($route) =>
+            str_starts_with($route['path'], '/admin/') && $route['method'] === 'POST'
+            && !in_array($route['name'], $editorPreviews, true)
+        );
         $allScCollections = array_values(array_unique(array_merge(...array_values(self::serviceCollections()))));
 
         $gaps = [
-            'missing_route_mappings' => array_values(array_filter($map['routes'], fn($route) => empty($route['controller']) || empty($route['page']))),
+            'missing_route_mappings' => array_values(array_filter($map['routes'], fn($route) => empty($route['controller']) || (empty($route['page']) && empty($route['redirects'])))),
             'missing_controller_files' => array_values(array_diff($routeControllers, $controllers)),
             'missing_service_files' => array_values(array_diff($routeServices, $services)),
             'missing_view_files' => array_values(array_diff($routeViews, $views)),
@@ -231,6 +248,7 @@ final class ProjectMapService {
             'services' => $services,
             'views' => $views,
             'navigation' => $navigation,
+            'menus' => $menus,
             'integrations' => $integrations,
             'schema_collections' => $schemaCollections,
             'storage_files' => $storageFiles,
@@ -295,12 +313,12 @@ final class ProjectMapService {
             '/payment/stripe/return' => 'Checkout — verify Stripe session, create order, show confirmation',
             '/create-order'    => 'API checkout — Razorpay order',
             '/verify-payment'  => 'API checkout — verify payment',
-            '/account/dashboard' => 'Account dashboard entry — redirects to orders',
-            '/account/dashboard/orders' => 'My Orders — product reviews',
-            '/account/dashboard/sessions' => 'Retired session URL — redirects to orders',
+            '/account/dashboard' => 'Account entry — customer requests or admin dashboard',
+            '/account/dashboard/orders' => 'Past receipts',
+            '/account/dashboard/sessions' => 'Retired session URL — redirects to therapy requests',
             '/account/dashboard/install' => 'Install App — customer installation guidance',
             '/account/orders'  => 'Legacy account orders redirect',
-            '/account/bookings' => 'Legacy account booking URL — redirects to orders',
+            '/account/bookings' => 'Legacy account booking URL — redirects to therapy requests',
             '/api/consultations/{id}/status|POST' => 'API — update appointment status',
             '/consultation/initiate|POST' => 'Retired consultation submission — redirects to contact',
             '/reviews/product|POST'    => 'Submit product review',
@@ -337,7 +355,6 @@ final class ProjectMapService {
             '/admin/appearance/save|POST' => 'Admin — save logo/favicon',
             '/admin/media'      => 'Admin — media library',
             '/admin/media/upload|POST' => 'Admin — upload media',
-            '/admin/environment/fix-permissions|POST' => 'Admin — fix storage permissions',
             '/admin/products/save|POST' => 'Admin — create/update product',
             '/admin/products/delete|POST' => 'Admin — delete product',
             '/admin/categories/save|POST' => 'Admin — create/update category',
@@ -455,11 +472,25 @@ final class ProjectMapService {
             if ($controllerClass !== '') {
                 $lines[] = '  ' . $routeId . ' --> ' . self::controllerId($controllerClass);
             }
+            foreach ($route['redirects'] ?? [] as $target) {
+                $lines[] = '  ' . $routeId . ' -. redirects .-> ' . self::routeId(['method'=>'GET', 'path'=>$target]);
+            }
             foreach ($route['services'] ?? [] as $service) {
                 $lines[] = '  ' . self::controllerId($controllerClass) . ' --> ' . self::serviceId($service);
             }
             if (!empty($route['page'])) {
                 $lines[] = '  ' . self::controllerId($controllerClass) . ' -. renders .-> ' . self::viewId((string)$route['page']);
+            }
+        }
+        foreach ([
+            'public/home' => ['home-figures', 'care-icon', 'therapy-products'],
+            'public/campaigns' => ['therapy-products'],
+            'layouts/app' => ['care-icon'],
+            'partials/site-navigation' => ['care-icon'],
+            'partials/cms-page-document' => ['cms-dynamic-section'],
+        ] as $source => $partials) {
+            foreach ($partials as $partial) {
+                $lines[] = '  ' . self::viewId($source) . ' -. includes .-> ' . self::viewId('partials/' . $partial);
             }
         }
         $lines[] = '  ' . self::viewId('admin/integrations') . ' -. includes .-> ' . self::viewId('admin/_cashfree');
@@ -490,6 +521,11 @@ final class ProjectMapService {
         foreach ($scan['routes'] as $route) {
             if (($route['method'] ?? 'GET') === 'GET') $routeByGetPath[(string)$route['path']] = $route;
         }
+        foreach ($scan['menus'] as $view => $paths) {
+            foreach ($paths as $path) {
+                $lines[] = '  ' . self::viewId($view) . ' -. links .-> ' . self::navId($path);
+            }
+        }
         foreach ($scan['navigation'] as $path) {
             if (isset($routeByGetPath[$path])) {
                 $lines[] = '  ' . self::navId($path) . ' --> ' . self::routeId($routeByGetPath[$path]);
@@ -497,10 +533,13 @@ final class ProjectMapService {
         }
 
         foreach ($scan['controllers'] as $controller) {
-            if ($controller !== 'BaseController') $lines[] = '  ' . self::controllerId($controller) . ' --> ' . self::controllerId('BaseController');
+            if (is_subclass_of('App\\Controllers\\' . $controller, \App\Controllers\BaseController::class)) {
+                $lines[] = '  ' . self::controllerId($controller) . ' --> ' . self::controllerId('BaseController');
+            }
         }
         $lines[] = '  ' . self::controllerId('BaseController') . ' --> ' . self::serviceId('SeoService');
-        if (in_array('import-product-images', $scan['tools'], true)) {
+        foreach (self::SERVICE_LINKS as [$from, $relation, $to]) {
+            $lines[] = '  ' . self::serviceId($from) . ' -. ' . $relation . ' .-> ' . self::serviceId($to);
         }
 
         foreach (self::serviceCollections() as $service => $collections) {
@@ -513,23 +552,17 @@ final class ProjectMapService {
                 $lines[] = '  ' . self::collectionId($collection) . ' --> ' . self::storageId($collection);
             }
         }
-        foreach ($scan['routes'] as $route) {
-            $controller = (string)($route['controller'] ?? '');
-            [$controllerClass] = array_pad(explode('@', $controller), 2, '');
-            $path = (string)($route['path'] ?? '');
-            if (str_contains($path, 'auth/google')) {
-                $lines[] = '  ' . self::controllerId($controllerClass) . ' --> ' . self::integrationId('GoogleOAuthClient');
-            }
-            if (str_contains($path, 'payment') || str_contains($path, 'checkout') || str_contains($path, 'recharge')) {
-                $lines[] = '  ' . self::serviceId('PaymentService') . ' --> ' . self::integrationId('RazorpayClient');
-                $lines[] = '  ' . self::serviceId('PaymentService') . ' --> ' . self::integrationId('StripeClient');
-            }
-        }
+        $lines[] = '  ' . self::controllerId('AuthController') . ' --> ' . self::integrationId('GoogleOAuthClient');
         $lines[] = '  ' . self::controllerId('AdminController') . ' --> ' . self::integrationId('CashfreeClient');
         $lines[] = '  ' . self::controllerId('TherapyController') . ' --> ' . self::integrationId('CashfreeClient');
         $lines[] = '  ' . self::controllerId('TherapyController') . ' --> ' . self::integrationId('RazorpayClient');
         $lines[] = '  ' . self::controllerId('AdminController') . ' --> ' . self::integrationId('GoogleSiteKitClient');
         $lines[] = '  ' . self::controllerId('AdminController') . ' --> ' . self::integrationId('PageSpeedClient');
+        foreach (['generate-code-map', 'generate-project-map', 'validate-project-map', 'generate-project-index'] as $tool) {
+            $lines[] = '  ' . self::toolId($tool) . ' --> ' . self::serviceId('ProjectMapService');
+        }
+        $lines[] = '  ' . self::toolId('generate-okf-bundle') . ' --> ' . self::serviceId('KnowledgeGraphService');
+        $lines[] = '  ' . self::toolId('generate-docs-map') . ' --> ' . self::serviceId('DocsMapService');
         if (in_array('generate-project-map', $scan['tools'], true)) {
             $lines[] = '  ' . self::toolId('generate-project-map') . ' --> systematic_map["docs/systematic-map.mmd"]:::data';
         }
@@ -560,7 +593,17 @@ final class ProjectMapService {
             }
         }
 
-        return implode("\n", $lines) . "\n";
+        // Repeated routes can share an identical edge. Keep distinct labels and structural lines.
+        $seen = [];
+        $result = [];
+        foreach ($lines as $line) {
+            if (preg_match('/^  \w+ (?:-->|-\.)/', $line)) {
+                if (isset($seen[$line])) continue;
+                $seen[$line] = true;
+            }
+            $result[] = $line;
+        }
+        return implode("\n", $result) . "\n";
     }
 
     public static function phpBasenames(string $dir): array {
@@ -601,7 +644,7 @@ final class ProjectMapService {
 
     public static function serviceCollections(): array {
         $mapping = [];
-        static $collectionPattern = '/(\$this->store\s*->\s*(?:find|read|create|write|upsert|delete)\s*\(\s*)([\'"])([a-z_]+)\2\s*[\),]/';
+        static $collectionPattern = '/((?:\$this->store|\$db|\$this)\s*->\s*(?:find|read|create|write|upsert|delete)\s*\(\s*)([\'"])([a-z_]+)\2\s*[\),]/';
         static $resourcePattern = '/new\s+ResourceService\s*\(\s*([\'"])([a-z_]+)\1\s*\)/';
 
         foreach (self::phpFiles(app_path('app/Services')) as $file) {
@@ -665,14 +708,21 @@ final class ProjectMapService {
         }
     }
 
-    private static function navigationPaths(): array {
-        return [
-            '/contact',
-            '/account/dashboard',
-            '/account/dashboard/orders',
-            '/account/dashboard/sessions',
-            '/account/dashboard/install',
-        ];
+    /** Possible menu GET destinations across roles and module states, without reading installation data. */
+    private static function menuPaths(): array {
+        $menus = [];
+        foreach (['layouts/admin', 'layouts/app', 'account/_nav'] as $view) {
+            $template = file_get_contents(app_path('views/' . $view . '.php'));
+            if ($template === false) throw new \RuntimeException("Cannot inspect navigation in {$view}");
+            preg_match_all('~<a\s[^>]*?\bhref=["\'](/(?!/)[^"\'<>]*)["\']~i', $template, $links);
+            $menus[$view] = array_map(static fn($url) => parse_url($url, PHP_URL_PATH), $links[1]);
+        }
+        $menus['partials/site-navigation'] = SiteNavigationService::destinationPaths();
+        foreach ($menus as $view => $paths) {
+            $menus[$view] = array_values(array_unique($paths));
+            sort($menus[$view]);
+        }
+        return $menus;
     }
 
     private static function routeDomain(array $route): string {
@@ -703,5 +753,5 @@ final class ProjectMapService {
     private static function collectionId(string $name): string { return self::nodeId('collection', $name); }
     private static function storageId(string $name): string { return self::nodeId('storage', $name); }
     private static function toolId(string $name): string { return self::nodeId('tool', $name); }
-    private static function navId(string $name): string { return self::nodeId('nav', $name); }
+    private static function navId(string $name): string { return $name === '/' ? 'nav_root' : self::nodeId('nav', $name); }
 }

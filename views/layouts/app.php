@@ -68,9 +68,6 @@ $__clinicChannels = (new \App\Services\ClinicContactService())->channels();
 <?php if (in_array($view ?? '', ['public/home','public/about','public/contact','public/blog','public/blog-post','public/campaigns','public/campaign','public/cms-page','public/terms','public/privacy'], true)): ?>
 <script src="/assets/public-webmcp.js?v=<?= filemtime(app_path('assets/public-webmcp.js')) ?>" defer></script>
 <?php endif; ?>
-<?php if (in_array(basename($viewFile ?? ''), ['shop.php', 'product.php'], true)): ?>
-<script src="/assets/product-cart.js?v=<?= filemtime(app_path('assets/product-cart.js')) ?>" defer></script>
-<?php endif; ?>
 <script src="/assets/header-contact.js?v=<?= filemtime(__DIR__ . '/../../assets/header-contact.js') ?>" defer></script>
 <script src="/assets/agent-status.js?v=<?= filemtime(__DIR__ . '/../../assets/agent-status.js') ?>" defer></script>
 <script src="/assets/agent-conversation.js?v=<?= filemtime(__DIR__ . '/../../assets/agent-conversation.js') ?>" defer></script>
@@ -151,9 +148,10 @@ if (in_array('blog', array_column($__navItems, 'key'), true)) {
                 <div class="navigation-drawer__utility">
                     <a class="nav-item" href="/contact"<?= $currentPath === '/contact' ? ' aria-current="page"' : '' ?>><span class="nav-item__label"><?php $careIcon='phone'; require __DIR__.'/../partials/care-icon.php'; ?> Contact</span></a>
                     <?php if(!empty($_SESSION['user'])): ?>
-                        <a class="nav-item" href="/account/dashboard"<?= str_starts_with($currentPath, '/account/dashboard') ? ' aria-current="page"' : '' ?>><span class="nav-item__label"><?php $careIcon='chart'; require __DIR__.'/../partials/care-icon.php'; ?> Dashboard</span></a>
                         <?php if (($_SESSION['user']['role'] ?? '') === 'customer'): ?>
                             <a class="nav-item" href="/account/therapy"<?= $currentPath === '/account/therapy' ? ' aria-current="page"' : '' ?>><span class="nav-item__label"><?php $careIcon='calendar'; require __DIR__.'/../partials/care-icon.php'; ?> Therapy requests</span></a>
+                        <?php elseif (($_SESSION['user']['role'] ?? '') === 'admin' || !empty($_SESSION['user']['is_admin'])): ?>
+                            <a class="nav-item" href="/admin"<?= $currentPath === '/admin' ? ' aria-current="page"' : '' ?>><span class="nav-item__label"><?php $careIcon='chart'; require __DIR__.'/../partials/care-icon.php'; ?> Dashboard</span></a>
                         <?php endif; ?>
                         <a class="nav-item" href="/logout">Logout</a>
                     <?php else: ?>
@@ -199,10 +197,6 @@ if (in_array('blog', array_column($__navItems, 'key'), true)) {
         <?php endif; ?>
         <a href="/contact" class="header-contact">Contact</a>
         <a href="/contact#contact-form" class="header-book">Enquire now</a>
-        <?php if ($__modules['shop']): ?><a href="/cart" class="cart-btn" aria-label="Cart">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/></svg>
-            <?php $cartCount = 0; if(!empty($_SESSION['cart'])){foreach($_SESSION['cart'] as $c){$cartCount += $c['qty'] ?? 1;}} ?><span class="cart-count"><?= $cartCount ?></span>
-        </a><?php endif; ?>
     </div>
 </header>
 <main id="main-content" tabindex="-1" class="<?= $currentPath === '/' ? 'home-main' : '' ?>">
@@ -224,12 +218,6 @@ if ($__flash):
 
 
 
-<?php if ($__modules['shop'] && !in_array($currentPath, ['/cart', '/login', '/register'], true)): ?>
-<a href="/cart" class="mobile-cart-tray" id="mobile-cart-tray" <?= $cartCount > 0 ? '' : 'hidden' ?>>
-    <span><strong id="mobile-cart-count"><?= (int)$cartCount ?></strong> <span id="mobile-cart-label"><?= $cartCount === 1 ? 'item' : 'items' ?></span> in cart</span>
-    <span>View cart <span aria-hidden="true">→</span></span>
-</a>
-<?php endif; ?>
 
 <?php if (!$__authPage): ?>
 <button class="support-fab" type="button" hidden aria-controls="support-panel" aria-expanded="false" title="Support">

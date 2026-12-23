@@ -7,14 +7,14 @@ flowchart LR
   classDef arch fill:#f1f5f9,stroke:#475569,color:#1e293b
   classDef nav fill:#fff7ed,stroke:#c2410c,color:#7c2d12
 
-  subgraph ARCH["Architecture Overview — 128 routes, 14 controllers, 79 services, 73 views, 0 data files, 22 tools"]
+  subgraph ARCH["Architecture Overview — 128 routes, 14 controllers, 78 services, 73 views, 0 data files, 22 tools"]
     arch_routes["> Routes: 128 (Public + Auth + Payment + Admin + Support)"]:::arch
     arch_ctrl["> Controllers: 14"]:::arch
-    arch_svc["> Services: 79"]:::arch
+    arch_svc["> Services: 78"]:::arch
     arch_views["> Views: 73"]:::arch
     arch_data["> Collections: 27 schema | 0 files"]:::arch
     arch_tools["> Tools: 22"]:::arch
-    arch_gaps["> Gaps: 23"]:::arch
+    arch_gaps["> Gaps: 17"]:::arch
     arch_routes -.-> arch_ctrl -.-> arch_svc -.-> arch_data
     arch_ctrl -.-> arch_views
   end
@@ -54,9 +54,9 @@ flowchart LR
     route_get_contact["GET /contact — Contact form GET"]:::route
     route_post_contact["POST /contact — Contact form POST submission"]:::route
     route_post_forms_email_otp["POST /forms/email-otp"]:::route
-    route_get_account_dashboard["GET /account/dashboard — Account dashboard entry — redirects to orders"]:::route
-    route_get_account_dashboard_orders["GET /account/dashboard/orders — My Orders — product reviews"]:::route
-    route_get_account_dashboard_sessions["GET /account/dashboard/sessions — Retired session URL — redirects to orders"]:::route
+    route_get_account_dashboard["GET /account/dashboard — Account entry — customer requests or admin dashboard"]:::route
+    route_get_account_dashboard_orders["GET /account/dashboard/orders — Past receipts"]:::route
+    route_get_account_dashboard_sessions["GET /account/dashboard/sessions — Retired session URL — redirects to therapy requests"]:::route
     route_get_account_dashboard_install["GET /account/dashboard/install — Install App — customer installation guidance"]:::route
     route_get_account_therapy["GET /account/therapy"]:::route
     route_get_account_therapy_id_receipt["GET /account/therapy/{id}/receipt"]:::route
@@ -66,7 +66,7 @@ flowchart LR
     route_get_account_orders["GET /account/orders — Legacy account orders redirect"]:::route
     route_get_account_orders_orderid_invoice["GET /account/orders/{orderId}/invoice"]:::route
     route_get_account_orders_orderid["GET /account/orders/{orderId}"]:::route
-    route_get_account_bookings["GET /account/bookings — Legacy account booking URL — redirects to orders"]:::route
+    route_get_account_bookings["GET /account/bookings — Legacy account booking URL — redirects to therapy requests"]:::route
     route_post_api_consultations_id_status["POST /api/consultations/{id}/status — API — update appointment status"]:::route
     route_post_consultation_initiate["POST /consultation/initiate — Retired consultation submission — redirects to contact"]:::route
     route_get_docs["GET /docs — Documentation landing — blog categories overview"]:::route
@@ -163,11 +163,44 @@ flowchart LR
   end
 
   subgraph NAVIGATION["Navigation Paths"]
+    nav_root["/"]:::nav
+    nav_admin["/admin"]:::nav
+    nav_admin_agent["/admin/agent"]:::nav
+    nav_admin_agent_sessions["/admin/agent-sessions"]:::nav
+    nav_admin_appearance["/admin/appearance"]:::nav
+    nav_admin_appointments["/admin/appointments"]:::nav
+    nav_admin_blog["/admin/blog"]:::nav
+    nav_admin_campaigns["/admin/campaigns"]:::nav
+    nav_admin_consultants["/admin/consultants"]:::nav
+    nav_admin_consultation_analytics["/admin/consultation-analytics"]:::nav
+    nav_admin_contact_submissions["/admin/contact-submissions"]:::nav
+    nav_admin_customers["/admin/customers"]:::nav
+    nav_admin_email_inbox["/admin/email-inbox"]:::nav
+    nav_admin_email_outbox["/admin/email-outbox"]:::nav
+    nav_admin_integrations["/admin/integrations"]:::nav
+    nav_admin_media["/admin/media"]:::nav
+    nav_admin_pages["/admin/pages"]:::nav
+    nav_admin_pagespeed["/admin/pagespeed"]:::nav
+    nav_admin_search_performance["/admin/search-performance"]:::nav
+    nav_admin_settings["/admin/settings"]:::nav
+    nav_admin_site_profile["/admin/site-profile"]:::nav
+    nav_admin_support_tickets["/admin/support-tickets"]:::nav
+    nav_admin_therapy["/admin/therapy"]:::nav
+    nav_logout["/logout"]:::nav
+    nav_account_therapy["/account/therapy"]:::nav
+    nav_ai_assistants["/ai-assistants"]:::nav
     nav_contact["/contact"]:::nav
-    nav_account_dashboard["/account/dashboard"]:::nav
-    nav_account_dashboard_orders["/account/dashboard/orders"]:::nav
-    nav_account_dashboard_sessions["/account/dashboard/sessions"]:::nav
+    nav_login["/login"]:::nav
+    nav_privacy["/privacy"]:::nav
+    nav_terms["/terms"]:::nav
     nav_account_dashboard_install["/account/dashboard/install"]:::nav
+    nav_account_dashboard_orders["/account/dashboard/orders"]:::nav
+    nav_about["/about"]:::nav
+    nav_blog["/blog"]:::nav
+    nav_blog_category_slug["/blog/category/{slug}"]:::nav
+    nav_campaigns["/campaigns"]:::nav
+    nav_pages_slug["/pages/{slug}"]:::nav
+    nav_support["/support"]:::nav
   end
 
   subgraph CONTROLLERS["Controllers"]
@@ -262,7 +295,6 @@ flowchart LR
     service_sitenavigationservice["SiteNavigationService"]:::code
     service_siteprofileservice["SiteProfileService"]:::code
     service_smtpmailer["SmtpMailer"]:::code
-    service_storagepermissionservice["StoragePermissionService"]:::code
     service_supportbotservice["SupportBotService"]:::code
     service_supportticketservice["SupportTicketService"]:::code
     service_taxservice["TaxService"]:::code
@@ -413,17 +445,13 @@ flowchart LR
   subgraph GAPS["Gaps & Missing Links"]
     gap_2ea982598f["unwired_controllers: CommerceController"]:::gap
     gap_c448d15303["unwired_controllers: ReviewController"]:::gap
-    gap_96196f34b3["unwired_services: AddressService"]:::gap
-    gap_ca6a98d604["unwired_services: CartService"]:::gap
-    gap_fc16775597["unwired_services: CategoryService"]:::gap
-    gap_a50cd11376["unwired_services: CommerceAbilityService"]:::gap
-    gap_8b1efa38ac["unwired_services: CouponService"]:::gap
-    gap_ea6b7935a9["unwired_services: CourierService"]:::gap
-    gap_547effc131["unwired_services: ModelToolSet"]:::gap
-    gap_ba3ee57282["unwired_services: ProductService"]:::gap
-    gap_d768acbcce["unwired_services: ProjectMapService"]:::gap
-    gap_2fe2704713["unwired_services: ShippingService"]:::gap
-    gap_be0f97e4ca["unwired_services: StoragePermissionService"]:::gap
+    gap_c895ca0194["unwired_services: CartService"]:::gap
+    gap_ae5068c58d["unwired_services: CategoryService"]:::gap
+    gap_df44b3fbf3["unwired_services: CommerceAbilityService"]:::gap
+    gap_c539565656["unwired_services: CouponService"]:::gap
+    gap_c99ac2d6fa["unwired_services: CourierService"]:::gap
+    gap_7bd98dd328["unwired_services: ProductService"]:::gap
+    gap_5e2c9266df["unwired_services: ShippingService"]:::gap
     gap_30d2d52070["unwired_views: admin/detail"]:::gap
     gap_86596c91ae["unwired_views: admin/product-form"]:::gap
     gap_62746f5111["unwired_views: admin/tax-report"]:::gap
@@ -432,8 +460,6 @@ flowchart LR
     gap_5b1494d576["unwired_views: public/checkout"]:::gap
     gap_b600ad70a3["unwired_views: public/product"]:::gap
     gap_883362ca47["unwired_views: public/shop"]:::gap
-    gap_6b9c2b4b5a["POST /admin/blog/enhance-title — missing AuditLogService"]:::gap
-    gap_b4217badec["POST /admin/blog/enhance-content — missing AuditLogService"]:::gap
   end
 
   route_get --> controller_publiccontroller
@@ -449,7 +475,6 @@ flowchart LR
   route_get_pages_slug --> controller_publiccontroller
   controller_publiccontroller --> service_cmspageservice
   controller_publiccontroller --> service_cmssectionregistry
-  controller_publiccontroller --> service_campaignpageservice
   controller_publiccontroller --> service_cmsdynamicsectionservice
   controller_publiccontroller --> service_nativeabilityregistry
   controller_publiccontroller --> service_markdownrenderer
@@ -458,9 +483,7 @@ flowchart LR
   route_get_about --> controller_publiccontroller
   controller_publiccontroller -. renders .-> view_public_about
   route_get_sri_panchami_spiritual --> controller_publiccontroller
-  controller_publiccontroller -. renders .-> view_public_about
   route_get_spiritual --> controller_publiccontroller
-  controller_publiccontroller -. renders .-> view_public_about
   route_get_terms --> controller_publiccontroller
   controller_publiccontroller -. renders .-> view_public_terms
   route_get_privacy --> controller_publiccontroller
@@ -468,27 +491,15 @@ flowchart LR
   route_get_consult --> controller_publiccontroller
   controller_publiccontroller -. renders .-> view_public_contact
   route_get_consult_slug --> controller_publiccontroller
-  controller_publiccontroller -. renders .-> view_public_contact
   route_get_temples --> controller_publiccontroller
-  controller_publiccontroller -. renders .-> view_public_about
   route_get_temples_slug --> controller_publiccontroller
-  controller_publiccontroller -. renders .-> view_public_about
   route_get_campaigns --> controller_publiccontroller
-  controller_publiccontroller --> service_managedmediastore
-  controller_publiccontroller --> service_campaignpageservice
   controller_publiccontroller -. renders .-> view_public_campaigns
   route_get_campaigns_slug --> controller_publiccontroller
-  controller_publiccontroller --> service_managedmediastore
-  controller_publiccontroller --> service_campaignpageservice
-  controller_publiccontroller --> service_cmssectionregistry
-  controller_publiccontroller --> service_markdownrenderer
-  controller_publiccontroller --> service_seoservice
   controller_publiccontroller -. renders .-> view_public_campaign
   route_post_campaigns_slug_enquire --> controller_publiccontroller
-  controller_publiccontroller --> service_campaignpageservice
   controller_publiccontroller --> service_contactservice
   controller_publiccontroller --> service_mailqueueservice
-  controller_publiccontroller -. renders .-> view_public_campaign
   route_post_mcp --> controller_mcpcontroller
   controller_mcpcontroller --> service_mcpreadservice
   controller_mcpcontroller --> service_mcpgrantservice
@@ -499,59 +510,11 @@ flowchart LR
   controller_mcpcontroller --> service_databaseservice
   controller_mcpcontroller -. renders .-> view_public_404
   route_get_mcp --> controller_mcpcontroller
-  controller_mcpcontroller --> service_mcpreadservice
-  controller_mcpcontroller --> service_mcpgrantservice
-  controller_mcpcontroller --> service_nativeabilityregistry
-  controller_mcpcontroller --> service_siteprofileservice
-  controller_mcpcontroller --> service_settingsservice
-  controller_mcpcontroller --> service_ratelimiter
-  controller_mcpcontroller --> service_databaseservice
-  controller_mcpcontroller -. renders .-> view_public_404
   route_delete_mcp --> controller_mcpcontroller
-  controller_mcpcontroller --> service_mcpreadservice
-  controller_mcpcontroller --> service_mcpgrantservice
-  controller_mcpcontroller --> service_nativeabilityregistry
-  controller_mcpcontroller --> service_siteprofileservice
-  controller_mcpcontroller --> service_settingsservice
-  controller_mcpcontroller --> service_ratelimiter
-  controller_mcpcontroller --> service_databaseservice
-  controller_mcpcontroller -. renders .-> view_public_404
   route_put_mcp --> controller_mcpcontroller
-  controller_mcpcontroller --> service_mcpreadservice
-  controller_mcpcontroller --> service_mcpgrantservice
-  controller_mcpcontroller --> service_nativeabilityregistry
-  controller_mcpcontroller --> service_siteprofileservice
-  controller_mcpcontroller --> service_settingsservice
-  controller_mcpcontroller --> service_ratelimiter
-  controller_mcpcontroller --> service_databaseservice
-  controller_mcpcontroller -. renders .-> view_public_404
   route_patch_mcp --> controller_mcpcontroller
-  controller_mcpcontroller --> service_mcpreadservice
-  controller_mcpcontroller --> service_mcpgrantservice
-  controller_mcpcontroller --> service_nativeabilityregistry
-  controller_mcpcontroller --> service_siteprofileservice
-  controller_mcpcontroller --> service_settingsservice
-  controller_mcpcontroller --> service_ratelimiter
-  controller_mcpcontroller --> service_databaseservice
-  controller_mcpcontroller -. renders .-> view_public_404
   route_options_mcp --> controller_mcpcontroller
-  controller_mcpcontroller --> service_mcpreadservice
-  controller_mcpcontroller --> service_mcpgrantservice
-  controller_mcpcontroller --> service_nativeabilityregistry
-  controller_mcpcontroller --> service_siteprofileservice
-  controller_mcpcontroller --> service_settingsservice
-  controller_mcpcontroller --> service_ratelimiter
-  controller_mcpcontroller --> service_databaseservice
-  controller_mcpcontroller -. renders .-> view_public_404
   route_head_mcp --> controller_mcpcontroller
-  controller_mcpcontroller --> service_mcpreadservice
-  controller_mcpcontroller --> service_mcpgrantservice
-  controller_mcpcontroller --> service_nativeabilityregistry
-  controller_mcpcontroller --> service_siteprofileservice
-  controller_mcpcontroller --> service_settingsservice
-  controller_mcpcontroller --> service_ratelimiter
-  controller_mcpcontroller --> service_databaseservice
-  controller_mcpcontroller -. renders .-> view_public_404
   route_get_is_sha_valid --> controller_apicontroller
   controller_apicontroller --> service_releaseidentityservice
   controller_apicontroller -. renders .-> view_public_404
@@ -559,72 +522,28 @@ flowchart LR
   controller_apicontroller --> service_settingsservice
   controller_apicontroller --> service_publicdiscoveryservice
   controller_apicontroller --> service_nativeabilityregistry
-  controller_apicontroller -. renders .-> view_public_404
   route_get_api_temples --> controller_apicontroller
-  controller_apicontroller -. renders .-> view_public_404
   route_get_manifest_json --> controller_publiccontroller
-  controller_publiccontroller --> service_settingsservice
-  controller_publiccontroller --> service_siteprofileservice
   controller_publiccontroller -. renders .-> view_public_404
   route_get_admin_manifest_json --> controller_publiccontroller
-  controller_publiccontroller --> service_settingsservice
-  controller_publiccontroller --> service_siteprofileservice
-  controller_publiccontroller -. renders .-> view_public_404
   route_get_openapi_json --> controller_publiccontroller
-  controller_publiccontroller --> service_seoservice
-  controller_publiccontroller --> service_siteprofileservice
-  controller_publiccontroller --> service_publicdiscoveryservice
-  controller_publiccontroller --> service_nativeabilityregistry
-  controller_publiccontroller --> service_settingsservice
   controller_publiccontroller -. renders .-> view_public_openapi
   route_get_robots_txt --> controller_publiccontroller
-  controller_publiccontroller --> service_seoservice
   controller_publiccontroller -. renders .-> view_public_robots
   route_get_llms_txt --> controller_publiccontroller
-  controller_publiccontroller --> service_publicdiscoveryservice
-  controller_publiccontroller --> service_siteprofileservice
-  controller_publiccontroller --> service_cmspageservice
   controller_publiccontroller --> service_blogservice
-  controller_publiccontroller --> service_campaignpageservice
-  controller_publiccontroller --> service_settingsservice
-  controller_publiccontroller --> service_seoservice
   controller_publiccontroller -. renders .-> view_public_discovery_text
   route_get_ai_assistants --> controller_publiccontroller
-  controller_publiccontroller --> service_publicdiscoveryservice
-  controller_publiccontroller --> service_cmspageservice
-  controller_publiccontroller --> service_cmssectionregistry
-  controller_publiccontroller --> service_markdownrenderer
   controller_publiccontroller --> service_mcpreadservice
-  controller_publiccontroller --> service_seoservice
-  controller_publiccontroller -. renders .-> view_public_cms_page
   route_get_ai_assistants_txt --> controller_publiccontroller
-  controller_publiccontroller --> service_publicdiscoveryservice
-  controller_publiccontroller --> service_mcpreadservice
-  controller_publiccontroller --> service_seoservice
-  controller_publiccontroller -. renders .-> view_public_discovery_text
   route_get_sitemap_xml --> controller_publiccontroller
-  controller_publiccontroller --> service_publicdiscoveryservice
-  controller_publiccontroller --> service_cmspageservice
-  controller_publiccontroller --> service_blogservice
-  controller_publiccontroller --> service_campaignpageservice
-  controller_publiccontroller --> service_settingsservice
-  controller_publiccontroller --> service_seoservice
   controller_publiccontroller -. renders .-> view_public_sitemap
   route_get_contact --> controller_publiccontroller
-  controller_publiccontroller --> service_siteprofileservice
-  controller_publiccontroller --> service_cliniccontactservice
-  controller_publiccontroller --> service_consultationfeeservice
-  controller_publiccontroller -. renders .-> view_public_contact
   route_post_contact --> controller_publiccontroller
-  controller_publiccontroller --> service_siteprofileservice
-  controller_publiccontroller --> service_contactservice
-  controller_publiccontroller --> service_consultationfeeservice
-  controller_publiccontroller -. renders .-> view_public_contact
   route_post_forms_email_otp --> controller_publiccontroller
   controller_publiccontroller --> service_emailotpservice
   controller_publiccontroller --> service_smtpmailer
   controller_publiccontroller --> service_secretservice
-  controller_publiccontroller -. renders .-> view_public_contact
   route_get_login --> controller_publiccontroller
   controller_publiccontroller --> service_authservice
   controller_publiccontroller -. renders .-> view_public_login
@@ -632,106 +551,62 @@ flowchart LR
   controller_authcontroller --> service_passwordresetservice
   controller_authcontroller -. renders .-> view_public_forgot_password
   route_post_forgot_password --> controller_authcontroller
-  controller_authcontroller --> service_passwordresetservice
-  controller_authcontroller -. renders .-> view_public_forgot_password
   route_get_reset_password --> controller_authcontroller
-  controller_authcontroller --> service_passwordresetservice
   controller_authcontroller -. renders .-> view_public_reset_password
   route_post_reset_password --> controller_authcontroller
-  controller_authcontroller --> service_passwordresetservice
-  controller_authcontroller -. renders .-> view_public_reset_password
   route_get_auth_google --> controller_authcontroller
   controller_authcontroller --> service_secretservice
   controller_authcontroller --> service_googlecustomerauthservice
   controller_authcontroller -. renders .-> view_public_login
   route_get_auth_google_callback --> controller_authcontroller
-  controller_authcontroller --> service_secretservice
   controller_authcontroller --> service_databaseservice
-  controller_authcontroller --> service_googlecustomerauthservice
-  controller_authcontroller -. renders .-> view_public_login
   route_get_register --> controller_authcontroller
   controller_authcontroller -. renders .-> view_public_register
   route_post_register --> controller_authcontroller
-  controller_authcontroller --> service_databaseservice
-  controller_authcontroller -. renders .-> view_public_register
   route_post_login --> controller_authcontroller
-  controller_authcontroller --> service_databaseservice
-  controller_authcontroller -. renders .-> view_public_login
   route_get_logout --> controller_authcontroller
   controller_authcontroller --> service_authservice
-  controller_authcontroller -. renders .-> view_public_login
   route_get_account_dashboard --> controller_accountcontroller
+  route_get_account_dashboard -. redirects .-> route_get_account_therapy
+  route_get_account_dashboard -. redirects .-> route_get_admin
   controller_accountcontroller --> service_authservice
-  controller_accountcontroller -. renders .-> view_account_orders
   route_get_account_dashboard_orders --> controller_accountcontroller
-  controller_accountcontroller --> service_authservice
   controller_accountcontroller --> service_orderservice
   controller_accountcontroller --> service_reviewservice
   controller_accountcontroller -. renders .-> view_account_orders
   route_get_account_dashboard_sessions --> controller_accountcontroller
-  controller_accountcontroller --> service_authservice
-  controller_accountcontroller -. renders .-> view_account_orders
+  route_get_account_dashboard_sessions -. redirects .-> route_get_account_therapy
   route_get_account_dashboard_install --> controller_accountcontroller
-  controller_accountcontroller --> service_authservice
   controller_accountcontroller -. renders .-> view_account_install
   route_get_account_therapy --> controller_therapycontroller
   controller_therapycontroller --> service_therapysessionservice
   controller_therapycontroller --> service_authservice
   controller_therapycontroller -. renders .-> view_account_therapy
   route_get_account_therapy_id_receipt --> controller_therapycontroller
-  controller_therapycontroller --> service_therapysessionservice
-  controller_therapycontroller --> service_authservice
   controller_therapycontroller -. renders .-> view_account_therapy_receipt
   route_post_account_therapy_id_pay --> controller_therapycontroller
-  controller_therapycontroller --> service_therapysessionservice
   controller_therapycontroller --> service_secretservice
-  controller_therapycontroller --> service_authservice
   controller_therapycontroller -. renders .-> view_account_therapy_checkout
   route_post_account_therapy_id_verify --> controller_therapycontroller
-  controller_therapycontroller --> service_therapysessionservice
   controller_therapycontroller --> service_paymentservice
-  controller_therapycontroller --> service_authservice
-  controller_therapycontroller -. renders .-> view_account_therapy
   route_post_payment_therapy_webhook_mode --> controller_therapycontroller
-  controller_therapycontroller --> service_therapysessionservice
-  controller_therapycontroller --> service_secretservice
-  controller_therapycontroller -. renders .-> view_account_therapy
   route_post_payment_therapy_cashfree_webhook_mode --> controller_therapycontroller
-  controller_therapycontroller --> service_therapysessionservice
-  controller_therapycontroller --> service_secretservice
-  controller_therapycontroller -. renders .-> view_account_therapy
   route_get_account_therapy_id_cashfree_return --> controller_therapycontroller
-  controller_therapycontroller --> service_therapysessionservice
-  controller_therapycontroller --> service_authservice
-  controller_therapycontroller -. renders .-> view_account_therapy
   route_get_admin_therapy --> controller_therapycontroller
-  controller_therapycontroller --> service_therapysessionservice
   controller_therapycontroller --> service_consultantservice
-  controller_therapycontroller --> service_authservice
   controller_therapycontroller -. renders .-> view_admin_therapy
   route_post_admin_therapy_id --> controller_therapycontroller
-  controller_therapycontroller --> service_therapysessionservice
-  controller_therapycontroller --> service_consultantservice
   controller_therapycontroller --> service_auditlogservice
-  controller_therapycontroller --> service_authservice
-  controller_therapycontroller -. renders .-> view_admin_therapy
   route_get_account_orders --> controller_accountcontroller
-  controller_accountcontroller --> service_authservice
-  controller_accountcontroller -. renders .-> view_account_orders
+  route_get_account_orders -. redirects .-> route_get_account_dashboard_orders
   route_get_account_orders_orderid_invoice --> controller_accountcontroller
-  controller_accountcontroller --> service_authservice
-  controller_accountcontroller --> service_orderservice
   controller_accountcontroller --> service_settingsservice
   controller_accountcontroller --> service_taxservice
   controller_accountcontroller -. renders .-> view_account_invoice
   route_get_account_orders_orderid --> controller_accountcontroller
-  controller_accountcontroller --> service_authservice
-  controller_accountcontroller --> service_orderservice
-  controller_accountcontroller --> service_settingsservice
   controller_accountcontroller -. renders .-> view_account_order
   route_get_account_bookings --> controller_accountcontroller
-  controller_accountcontroller --> service_authservice
-  controller_accountcontroller -. renders .-> view_account_orders
+  route_get_account_bookings -. redirects .-> route_get_account_therapy
   route_post_api_consultations_id_status --> controller_consultationcontroller
   controller_consultationcontroller --> service_authservice
   controller_consultationcontroller --> service_consultationservice
@@ -746,80 +621,44 @@ flowchart LR
   controller_admincontroller --> service_managedmediastore
   controller_admincontroller --> service_consultantservice
   controller_admincontroller --> service_schemaservice
-  controller_admincontroller --> service_authservice
   controller_admincontroller -. renders .-> view_admin_consultant_form
   route_get_admin_appointments --> controller_admincontroller
   controller_admincontroller --> service_appointmentservice
-  controller_admincontroller --> service_authservice
   controller_admincontroller -. renders .-> view_admin_list
   route_get_admin_consultation_analytics --> controller_admincontroller
   controller_admincontroller --> service_consultationservice
-  controller_admincontroller --> service_authservice
   controller_admincontroller -. renders .-> view_admin_consultation_analytics
   route_get_admin_campaigns --> controller_admincontroller
-  controller_admincontroller --> service_mediaservice
-  controller_admincontroller --> service_managedmediastore
-  controller_admincontroller --> service_resourceservice
-  controller_admincontroller --> service_schemaservice
-  controller_admincontroller --> service_authservice
   controller_admincontroller -. renders .-> view_admin_resource
   route_get_admin_settings --> controller_admincontroller
   controller_admincontroller --> service_settingsservice
   controller_admincontroller --> service_cliniccontactservice
   controller_admincontroller --> service_consultationfeeservice
-  controller_admincontroller --> service_authservice
   controller_admincontroller -. renders .-> view_admin_settings
   route_post_admin_settings_save --> controller_admincontroller
-  controller_admincontroller --> service_consultationfeeservice
-  controller_admincontroller --> service_cliniccontactservice
-  controller_admincontroller --> service_settingsservice
-  controller_admincontroller --> service_auditlogservice
-  controller_admincontroller --> service_authservice
-  controller_admincontroller -. renders .-> view_admin_settings
   route_post_admin_settings_admin_credentials --> controller_admincontroller
   controller_admincontroller --> service_envservice
-  controller_admincontroller --> service_auditlogservice
-  controller_admincontroller --> service_authservice
-  controller_admincontroller -. renders .-> view_admin_settings
   route_get_admin_pagespeed --> controller_admincontroller
   controller_admincontroller --> service_secretservice
-  controller_admincontroller --> service_authservice
   controller_admincontroller -. renders .-> view_admin_pagespeed
   route_post_admin_pagespeed_run --> controller_admincontroller
-  controller_admincontroller --> service_secretservice
-  controller_admincontroller --> service_auditlogservice
-  controller_admincontroller --> service_authservice
-  controller_admincontroller -. renders .-> view_admin_pagespeed
   route_get_admin_search_performance --> controller_admincontroller
-  controller_admincontroller --> service_secretservice
-  controller_admincontroller --> service_authservice
   controller_admincontroller -. renders .-> view_admin_search_performance
   route_get_admin_integrations --> controller_admincontroller
   controller_admincontroller --> service_cashfreesettings
-  controller_admincontroller --> service_settingsservice
   controller_admincontroller --> service_paymentservice
-  controller_admincontroller --> service_secretservice
   controller_admincontroller --> service_googlecustomerauthservice
-  controller_admincontroller --> service_authservice
   controller_admincontroller -. renders .-> view_admin_integrations
   route_get_admin_agent --> controller_admincontroller
   controller_admincontroller --> service_agentconversation
-  controller_admincontroller --> service_secretservice
   controller_admincontroller --> service_agentattachmentservice
-  controller_admincontroller --> service_auditlogservice
   controller_admincontroller --> service_databaseservice
-  controller_admincontroller --> service_authservice
   controller_admincontroller -. renders .-> view_admin_agent
   route_post_admin_agent_ask --> controller_admincontroller
   controller_admincontroller --> service_agentsessionservice
   controller_admincontroller --> service_privateagentjournalstore
-  controller_admincontroller --> service_consultationfeeservice
   controller_admincontroller --> service_clinicknowledgeservice
-  controller_admincontroller --> service_agentconversation
-  controller_admincontroller --> service_secretservice
   controller_admincontroller --> service_agentcontextservice
-  controller_admincontroller --> service_auditlogservice
-  controller_admincontroller --> service_agentattachmentservice
   controller_admincontroller --> service_agentdraftservice
   controller_admincontroller --> service_agenttoolregistry
   controller_admincontroller --> service_nativeabilityregistry
@@ -831,179 +670,55 @@ flowchart LR
   controller_admincontroller --> service_aireplycleaner
   controller_admincontroller --> service_aiclient
   controller_admincontroller --> service_aimodelrouter
-  controller_admincontroller --> service_authservice
-  controller_admincontroller -. renders .-> view_admin_agent
   route_get_admin_contact_submissions --> controller_admincontroller
   controller_admincontroller --> service_contactservice
-  controller_admincontroller --> service_authservice
-  controller_admincontroller -. renders .-> view_admin_resource
   route_post_admin_contact_submissions_save --> controller_admincontroller
-  controller_admincontroller --> service_resourceservice
-  controller_admincontroller --> service_auditlogservice
-  controller_admincontroller --> service_authservice
-  controller_admincontroller -. renders .-> view_admin_resource
   route_post_admin_contact_submissions_delete --> controller_admincontroller
-  controller_admincontroller --> service_resourceservice
-  controller_admincontroller --> service_auditlogservice
-  controller_admincontroller --> service_authservice
-  controller_admincontroller -. renders .-> view_admin_resource
   route_get_admin_email_inbox --> controller_admincontroller
   controller_admincontroller --> service_mailstorageservice
-  controller_admincontroller --> service_authservice
   controller_admincontroller -. renders .-> view_admin_mailbox
   route_get_admin_email_outbox --> controller_admincontroller
-  controller_admincontroller --> service_mailstorageservice
-  controller_admincontroller --> service_authservice
-  controller_admincontroller -. renders .-> view_admin_mailbox
   route_get_admin_customers --> controller_admincontroller
   controller_admincontroller --> service_customercrmservice
-  controller_admincontroller --> service_authservice
   controller_admincontroller -. renders .-> view_admin_customers
   route_get_admin_agent_sessions --> controller_admincontroller
-  controller_admincontroller --> service_agentsessionservice
-  controller_admincontroller --> service_privateagentjournalstore
-  controller_admincontroller --> service_authservice
   controller_admincontroller -. renders .-> view_admin_agent_sessions
   route_get_admin_agent_sessions_id_json --> controller_admincontroller
-  controller_admincontroller --> service_agentsessionservice
-  controller_admincontroller --> service_privateagentjournalstore
-  controller_admincontroller --> service_auditlogservice
-  controller_admincontroller --> service_authservice
-  controller_admincontroller -. renders .-> view_admin_agent_sessions
   route_post_admin_agent_sessions_purge --> controller_admincontroller
-  controller_admincontroller --> service_agentsessionservice
-  controller_admincontroller --> service_privateagentjournalstore
-  controller_admincontroller --> service_auditlogservice
-  controller_admincontroller --> service_authservice
-  controller_admincontroller -. renders .-> view_admin_agent_sessions
   route_get_admin_support_tickets --> controller_admincontroller
-  controller_admincontroller --> service_databaseservice
   controller_admincontroller --> service_supportticketservice
-  controller_admincontroller --> service_agentsessionservice
-  controller_admincontroller --> service_privateagentjournalstore
-  controller_admincontroller --> service_customercrmservice
-  controller_admincontroller --> service_authservice
   controller_admincontroller -. renders .-> view_admin_support_inbox
   route_post_admin_support_tickets_save --> controller_admincontroller
-  controller_admincontroller --> service_supportticketservice
-  controller_admincontroller --> service_auditlogservice
-  controller_admincontroller --> service_authservice
-  controller_admincontroller -. renders .-> view_admin_support_inbox
   route_get_admin_pages --> controller_admincontroller
   controller_admincontroller --> service_cmspageservice
   controller_admincontroller --> service_cmssectionregistry
   controller_admincontroller --> service_campaignpageservice
-  controller_admincontroller --> service_mediaservice
   controller_admincontroller --> service_cmsdynamicsectionservice
-  controller_admincontroller --> service_nativeabilityregistry
   controller_admincontroller --> service_markdownrenderer
-  controller_admincontroller --> service_authservice
   controller_admincontroller -. renders .-> view_admin_cms_pages
   route_post_admin_pages_save --> controller_admincontroller
-  controller_admincontroller --> service_cmspageservice
-  controller_admincontroller --> service_cmssectionregistry
-  controller_admincontroller --> service_campaignpageservice
-  controller_admincontroller --> service_auditlogservice
-  controller_admincontroller --> service_databaseservice
-  controller_admincontroller --> service_mediaservice
-  controller_admincontroller --> service_authservice
-  controller_admincontroller -. renders .-> view_admin_cms_pages
   route_get_admin_site_profile --> controller_admincontroller
   controller_admincontroller --> service_sitenavigationservice
-  controller_admincontroller --> service_cmspageservice
-  controller_admincontroller --> service_consultantservice
-  controller_admincontroller --> service_settingsservice
-  controller_admincontroller --> service_siteprofileservice
   controller_admincontroller --> service_brandassetservice
-  controller_admincontroller --> service_authservice
   controller_admincontroller -. renders .-> view_admin_site_profile
   route_post_admin_site_profile_save --> controller_admincontroller
-  controller_admincontroller --> service_sitenavigationservice
-  controller_admincontroller --> service_cmspageservice
-  controller_admincontroller --> service_consultantservice
-  controller_admincontroller --> service_settingsservice
-  controller_admincontroller --> service_siteprofileservice
-  controller_admincontroller --> service_auditlogservice
-  controller_admincontroller --> service_databaseservice
-  controller_admincontroller --> service_authservice
-  controller_admincontroller -. renders .-> view_admin_site_profile
   route_get_admin_appearance --> controller_admincontroller
-  controller_admincontroller --> service_settingsservice
-  controller_admincontroller --> service_brandassetservice
-  controller_admincontroller --> service_siteprofileservice
-  controller_admincontroller --> service_authservice
   controller_admincontroller -. renders .-> view_admin_appearance
   route_post_admin_appearance_save --> controller_admincontroller
-  controller_admincontroller --> service_settingsservice
-  controller_admincontroller --> service_brandassetservice
-  controller_admincontroller --> service_databaseservice
-  controller_admincontroller --> service_auditlogservice
-  controller_admincontroller --> service_authservice
-  controller_admincontroller -. renders .-> view_admin_appearance
   route_get_admin_media --> controller_admincontroller
-  controller_admincontroller --> service_mediaservice
-  controller_admincontroller --> service_authservice
   controller_admincontroller -. renders .-> view_admin_media
   route_post_admin_media_archive --> controller_admincontroller
-  controller_admincontroller --> service_mediaservice
-  controller_admincontroller --> service_auditlogservice
-  controller_admincontroller --> service_databaseservice
-  controller_admincontroller --> service_authservice
-  controller_admincontroller -. renders .-> view_admin_media
   route_post_admin_media_upload --> controller_admincontroller
-  controller_admincontroller --> service_managedmediastore
-  controller_admincontroller --> service_mediaservice
-  controller_admincontroller --> service_auditlogservice
-  controller_admincontroller --> service_authservice
-  controller_admincontroller -. renders .-> view_admin_media
   route_post_admin_consultants_save --> controller_admincontroller
-  controller_admincontroller --> service_mediaservice
-  controller_admincontroller --> service_managedmediastore
-  controller_admincontroller --> service_resourceservice
-  controller_admincontroller --> service_auditlogservice
-  controller_admincontroller --> service_authservice
-  controller_admincontroller -. renders .-> view_admin_consultant_form
   route_post_admin_consultants_delete --> controller_admincontroller
-  controller_admincontroller --> service_resourceservice
-  controller_admincontroller --> service_auditlogservice
-  controller_admincontroller --> service_authservice
-  controller_admincontroller -. renders .-> view_admin_consultant_form
   route_post_admin_campaign_pages_save --> controller_admincontroller
-  controller_admincontroller --> service_managedmediastore
-  controller_admincontroller --> service_resourceservice
-  controller_admincontroller --> service_campaignpageservice
-  controller_admincontroller --> service_markdownrenderer
-  controller_admincontroller --> service_cmssectionregistry
-  controller_admincontroller --> service_mediaservice
-  controller_admincontroller --> service_auditlogservice
-  controller_admincontroller --> service_authservice
-  controller_admincontroller -. renders .-> view_admin_resource
   route_post_admin_campaign_pages_delete --> controller_admincontroller
-  controller_admincontroller --> service_resourceservice
-  controller_admincontroller --> service_auditlogservice
-  controller_admincontroller --> service_authservice
-  controller_admincontroller -. renders .-> view_admin_resource
   route_post_admin_integrations_test_email --> controller_admincontroller
-  controller_admincontroller --> service_secretservice
   controller_admincontroller --> service_smtpmailer
-  controller_admincontroller --> service_auditlogservice
-  controller_admincontroller --> service_authservice
-  controller_admincontroller -. renders .-> view_admin_integrations
   route_post_admin_integrations_test_ai --> controller_admincontroller
-  controller_admincontroller --> service_secretservice
-  controller_admincontroller --> service_aiclient
   controller_admincontroller --> service_providerprobetools
-  controller_admincontroller --> service_auditlogservice
-  controller_admincontroller --> service_authservice
-  controller_admincontroller -. renders .-> view_admin_integrations
   route_post_admin_integrations_save --> controller_admincontroller
-  controller_admincontroller --> service_cashfreesettings
-  controller_admincontroller --> service_secretservice
-  controller_admincontroller --> service_auditlogservice
-  controller_admincontroller --> service_authservice
-  controller_admincontroller -. renders .-> view_admin_integrations
   route_post_consultation_initiate --> controller_consultationcontroller
-  controller_consultationcontroller --> service_authservice
   controller_consultationcontroller -. renders .-> view_public_contact
   route_get_support --> controller_supportcontroller
   controller_supportcontroller --> service_siteprofileservice
@@ -1012,18 +727,15 @@ flowchart LR
   controller_supportcontroller --> service_seoservice
   controller_supportcontroller -. renders .-> view_public_support
   route_post_support_ask --> controller_supportcontroller
-  controller_supportcontroller --> service_settingsservice
   controller_supportcontroller --> service_ratelimiter
   controller_supportcontroller --> service_agentsessionservice
   controller_supportcontroller --> service_privateagentjournalstore
   controller_supportcontroller --> service_consultationfeeservice
   controller_supportcontroller --> service_clinicknowledgeservice
-  controller_supportcontroller --> service_cliniccontactservice
   controller_supportcontroller --> service_agentconversation
   controller_supportcontroller --> service_supportbotservice
   controller_supportcontroller --> service_agenttoolregistry
   controller_supportcontroller --> service_nativeabilityregistry
-  controller_supportcontroller --> service_siteprofileservice
   controller_supportcontroller --> service_a2uicatalogservice
   controller_supportcontroller --> service_abilityschema
   controller_supportcontroller --> service_agentcontextservice
@@ -1033,7 +745,6 @@ flowchart LR
   controller_supportcontroller --> service_aiclient
   controller_supportcontroller --> service_aimodelrouter
   controller_supportcontroller --> service_aireplycleaner
-  controller_supportcontroller -. renders .-> view_public_support
   route_get_docs --> controller_publiccontroller
   controller_publiccontroller -. renders .-> view_public_blog
   route_get_help_slug --> controller_publiccontroller
@@ -1049,109 +760,40 @@ flowchart LR
   controller_blogcontroller --> service_markdownrenderer
   controller_blogcontroller -. renders .-> view_public_blog
   route_get_blog_slug --> controller_blogcontroller
-  controller_blogcontroller --> service_blogservice
-  controller_blogcontroller --> service_markdownrenderer
   controller_blogcontroller -. renders .-> view_public_blog_post
   route_get_blog_category_slug --> controller_blogcontroller
-  controller_blogcontroller --> service_blogservice
-  controller_blogcontroller --> service_markdownrenderer
-  controller_blogcontroller -. renders .-> view_public_blog
   route_get_admin_blog --> controller_admincontroller
   controller_admincontroller --> service_blogservice
   controller_admincontroller --> service_blogrevisionstore
-  controller_admincontroller --> service_authservice
   controller_admincontroller -. renders .-> view_admin_blog
   route_post_admin_blog_save --> controller_admincontroller
-  controller_admincontroller --> service_blogservice
-  controller_admincontroller --> service_blogrevisionstore
-  controller_admincontroller --> service_auditlogservice
-  controller_admincontroller --> service_authservice
-  controller_admincontroller -. renders .-> view_admin_blog
   route_post_admin_blog_toggle --> controller_admincontroller
-  controller_admincontroller --> service_blogservice
-  controller_admincontroller --> service_blogrevisionstore
-  controller_admincontroller --> service_auditlogservice
-  controller_admincontroller --> service_authservice
-  controller_admincontroller -. renders .-> view_admin_blog
   route_post_admin_blog_delete --> controller_admincontroller
-  controller_admincontroller --> service_blogservice
-  controller_admincontroller --> service_blogrevisionstore
-  controller_admincontroller --> service_auditlogservice
-  controller_admincontroller --> service_authservice
-  controller_admincontroller -. renders .-> view_admin_blog
   route_post_admin_blog_restore --> controller_admincontroller
-  controller_admincontroller --> service_blogservice
-  controller_admincontroller --> service_blogrevisionstore
-  controller_admincontroller --> service_auditlogservice
-  controller_admincontroller --> service_authservice
-  controller_admincontroller -. renders .-> view_admin_blog
   route_post_admin_blog_preview --> controller_admincontroller
-  controller_admincontroller --> service_blogservice
-  controller_admincontroller --> service_blogrevisionstore
-  controller_admincontroller --> service_markdownrenderer
-  controller_admincontroller --> service_authservice
-  controller_admincontroller -. renders .-> view_admin_blog
   route_post_admin_blog_enhance_title --> controller_admincontroller
   controller_admincontroller --> service_blogdraftservice
-  controller_admincontroller --> service_aiclient
-  controller_admincontroller --> service_secretservice
-  controller_admincontroller --> service_authservice
-  controller_admincontroller -. renders .-> view_admin_blog
   route_post_admin_blog_enhance_content --> controller_admincontroller
-  controller_admincontroller --> service_blogdraftservice
-  controller_admincontroller --> service_aiclient
-  controller_admincontroller --> service_secretservice
-  controller_admincontroller --> service_authservice
-  controller_admincontroller -. renders .-> view_admin_blog
   route_post_admin_blog_ai_draft --> controller_admincontroller
-  controller_admincontroller --> service_blogdraftservice
-  controller_admincontroller --> service_aiclient
-  controller_admincontroller --> service_secretservice
-  controller_admincontroller --> service_authservice
-  controller_admincontroller -. renders .-> view_admin_blog
   route_get_api_v1_public_programmes --> controller_apicontroller
   controller_apicontroller --> service_clinicknowledgeservice
   controller_apicontroller --> service_campaignpageservice
-  controller_apicontroller --> service_settingsservice
-  controller_apicontroller --> service_publicdiscoveryservice
-  controller_apicontroller --> service_nativeabilityregistry
   controller_apicontroller --> service_abilityschema
   controller_apicontroller --> service_ratelimiter
   controller_apicontroller -. renders .-> view_public_openapi
   route_get_api_v1_public_programmes_slug --> controller_apicontroller
-  controller_apicontroller --> service_clinicknowledgeservice
-  controller_apicontroller --> service_campaignpageservice
-  controller_apicontroller --> service_settingsservice
-  controller_apicontroller --> service_publicdiscoveryservice
-  controller_apicontroller --> service_nativeabilityregistry
-  controller_apicontroller --> service_abilityschema
-  controller_apicontroller --> service_ratelimiter
-  controller_apicontroller -. renders .-> view_public_openapi
   route_get_api_v1_public_programmes_slug_form --> controller_apicontroller
-  controller_apicontroller --> service_campaignpageservice
-  controller_apicontroller --> service_settingsservice
-  controller_apicontroller --> service_publicdiscoveryservice
-  controller_apicontroller --> service_nativeabilityregistry
-  controller_apicontroller --> service_abilityschema
-  controller_apicontroller --> service_ratelimiter
-  controller_apicontroller -. renders .-> view_public_openapi
   route_get_api_v1_public_practitioners --> controller_apicontroller
-  controller_apicontroller --> service_clinicknowledgeservice
   controller_apicontroller --> service_consultantservice
-  controller_apicontroller --> service_settingsservice
-  controller_apicontroller --> service_publicdiscoveryservice
-  controller_apicontroller --> service_nativeabilityregistry
-  controller_apicontroller --> service_abilityschema
-  controller_apicontroller --> service_ratelimiter
-  controller_apicontroller -. renders .-> view_public_openapi
   route_get_api_v1_public_consultation_fees --> controller_apicontroller
   controller_apicontroller --> service_consultationfeeservice
-  controller_apicontroller --> service_settingsservice
-  controller_apicontroller --> service_publicdiscoveryservice
-  controller_apicontroller --> service_nativeabilityregistry
-  controller_apicontroller --> service_abilityschema
-  controller_apicontroller --> service_ratelimiter
-  controller_apicontroller -. renders .-> view_public_openapi
+  view_public_home -. includes .-> view_partials_home_figures
+  view_public_home -. includes .-> view_partials_care_icon
+  view_public_home -. includes .-> view_partials_therapy_products
+  view_public_campaigns -. includes .-> view_partials_therapy_products
+  view_layouts_app -. includes .-> view_partials_care_icon
+  view_partials_site_navigation -. includes .-> view_partials_care_icon
+  view_partials_cms_page_document -. includes .-> view_partials_cms_dynamic_section
   view_admin_integrations -. includes .-> view_admin_cashfree
   view_admin_resource -. includes .-> view_admin_campaign_fields
   view_admin_resource -. includes .-> view_admin_campaign_details
@@ -1178,11 +820,88 @@ flowchart LR
   view_public_campaign -. includes .-> view_partials_campaign_overview
   view_partials_campaign_overview -. includes .-> view_partials_cms_text_section
   view_partials_cms_page_document -. includes .-> view_partials_cms_text_section
+  view_layouts_admin -. links .-> nav_root
+  view_layouts_admin -. links .-> nav_admin
+  view_layouts_admin -. links .-> nav_admin_agent
+  view_layouts_admin -. links .-> nav_admin_agent_sessions
+  view_layouts_admin -. links .-> nav_admin_appearance
+  view_layouts_admin -. links .-> nav_admin_appointments
+  view_layouts_admin -. links .-> nav_admin_blog
+  view_layouts_admin -. links .-> nav_admin_campaigns
+  view_layouts_admin -. links .-> nav_admin_consultants
+  view_layouts_admin -. links .-> nav_admin_consultation_analytics
+  view_layouts_admin -. links .-> nav_admin_contact_submissions
+  view_layouts_admin -. links .-> nav_admin_customers
+  view_layouts_admin -. links .-> nav_admin_email_inbox
+  view_layouts_admin -. links .-> nav_admin_email_outbox
+  view_layouts_admin -. links .-> nav_admin_integrations
+  view_layouts_admin -. links .-> nav_admin_media
+  view_layouts_admin -. links .-> nav_admin_pages
+  view_layouts_admin -. links .-> nav_admin_pagespeed
+  view_layouts_admin -. links .-> nav_admin_search_performance
+  view_layouts_admin -. links .-> nav_admin_settings
+  view_layouts_admin -. links .-> nav_admin_site_profile
+  view_layouts_admin -. links .-> nav_admin_support_tickets
+  view_layouts_admin -. links .-> nav_admin_therapy
+  view_layouts_admin -. links .-> nav_logout
+  view_layouts_app -. links .-> nav_root
+  view_layouts_app -. links .-> nav_account_therapy
+  view_layouts_app -. links .-> nav_admin
+  view_layouts_app -. links .-> nav_ai_assistants
+  view_layouts_app -. links .-> nav_contact
+  view_layouts_app -. links .-> nav_login
+  view_layouts_app -. links .-> nav_logout
+  view_layouts_app -. links .-> nav_privacy
+  view_layouts_app -. links .-> nav_terms
+  view_account_nav -. links .-> nav_root
+  view_account_nav -. links .-> nav_account_dashboard_install
+  view_account_nav -. links .-> nav_account_dashboard_orders
+  view_account_nav -. links .-> nav_account_therapy
+  view_partials_site_navigation -. links .-> nav_root
+  view_partials_site_navigation -. links .-> nav_about
+  view_partials_site_navigation -. links .-> nav_blog
+  view_partials_site_navigation -. links .-> nav_blog_category_slug
+  view_partials_site_navigation -. links .-> nav_campaigns
+  view_partials_site_navigation -. links .-> nav_pages_slug
+  view_partials_site_navigation -. links .-> nav_support
+  nav_root --> route_get
+  nav_admin --> route_get_admin
+  nav_admin_agent --> route_get_admin_agent
+  nav_admin_agent_sessions --> route_get_admin_agent_sessions
+  nav_admin_appearance --> route_get_admin_appearance
+  nav_admin_appointments --> route_get_admin_appointments
+  nav_admin_blog --> route_get_admin_blog
+  nav_admin_campaigns --> route_get_admin_campaigns
+  nav_admin_consultants --> route_get_admin_consultants
+  nav_admin_consultation_analytics --> route_get_admin_consultation_analytics
+  nav_admin_contact_submissions --> route_get_admin_contact_submissions
+  nav_admin_customers --> route_get_admin_customers
+  nav_admin_email_inbox --> route_get_admin_email_inbox
+  nav_admin_email_outbox --> route_get_admin_email_outbox
+  nav_admin_integrations --> route_get_admin_integrations
+  nav_admin_media --> route_get_admin_media
+  nav_admin_pages --> route_get_admin_pages
+  nav_admin_pagespeed --> route_get_admin_pagespeed
+  nav_admin_search_performance --> route_get_admin_search_performance
+  nav_admin_settings --> route_get_admin_settings
+  nav_admin_site_profile --> route_get_admin_site_profile
+  nav_admin_support_tickets --> route_get_admin_support_tickets
+  nav_admin_therapy --> route_get_admin_therapy
+  nav_logout --> route_get_logout
+  nav_account_therapy --> route_get_account_therapy
+  nav_ai_assistants --> route_get_ai_assistants
   nav_contact --> route_get_contact
-  nav_account_dashboard --> route_get_account_dashboard
-  nav_account_dashboard_orders --> route_get_account_dashboard_orders
-  nav_account_dashboard_sessions --> route_get_account_dashboard_sessions
+  nav_login --> route_get_login
+  nav_privacy --> route_get_privacy
+  nav_terms --> route_get_terms
   nav_account_dashboard_install --> route_get_account_dashboard_install
+  nav_account_dashboard_orders --> route_get_account_dashboard_orders
+  nav_about --> route_get_about
+  nav_blog --> route_get_blog
+  nav_blog_category_slug --> route_get_blog_category_slug
+  nav_campaigns --> route_get_campaigns
+  nav_pages_slug --> route_get_pages_slug
+  nav_support --> route_get_support
   controller_accountcontroller --> controller_basecontroller
   controller_admincontroller --> controller_basecontroller
   controller_apicontroller --> controller_basecontroller
@@ -1190,13 +909,19 @@ flowchart LR
   controller_blogcontroller --> controller_basecontroller
   controller_commercecontroller --> controller_basecontroller
   controller_consultationcontroller --> controller_basecontroller
-  controller_mcpcontroller --> controller_basecontroller
   controller_publiccontroller --> controller_basecontroller
-  controller_remotedbcontroller --> controller_basecontroller
   controller_reviewcontroller --> controller_basecontroller
   controller_supportcontroller --> controller_basecontroller
   controller_therapycontroller --> controller_basecontroller
   controller_basecontroller --> service_seoservice
+  service_databaseservice -. uses .-> service_addressservice
+  service_mediaservice -. uses .-> service_imageoptimizerservice
+  service_agenttoolregistry -. implements .-> service_modeltoolset
+  service_providerprobetools -. implements .-> service_modeltoolset
+  service_aiclient -. uses .-> service_modeltoolset
+  service_publicdiscoveryservice -. uses .-> service_projectmapservice
+  service_docsmapservice -. uses .-> service_projectmapservice
+  service_knowledgegraphservice -. uses .-> service_projectmapservice
   service_addressservice --> collection_addresses
   service_agentcontextservice --> collection_settings
   service_agentcontextservice --> collection_users
@@ -1220,6 +945,20 @@ flowchart LR
   service_contactservice --> collection_contact_submissions
   service_couponservice --> collection_coupons
   service_couponservice --> collection_orders
+  service_databaseservice --> collection_users
+  service_databaseservice --> collection_settings
+  service_databaseservice --> collection_cms_pages
+  service_databaseservice --> collection_therapy_sessions
+  service_databaseservice --> collection_contact_submissions
+  service_databaseservice --> collection_addresses
+  service_databaseservice --> collection_products
+  service_databaseservice --> collection_orders
+  service_databaseservice --> collection_appointments
+  service_databaseservice --> collection_consultation_messages
+  service_databaseservice --> collection_consultation_signals
+  service_databaseservice --> collection_secrets
+  service_databaseservice --> collection_mail_inbox
+  service_databaseservice --> collection_mail_outbox
   service_mailqueueservice --> collection_mail_queue
   service_mailstorageservice --> collection_mail_inbox
   service_mailstorageservice --> collection_mail_outbox
@@ -1239,6 +978,7 @@ flowchart LR
   service_reviewservice --> collection_reviews
   service_reviewservice --> collection_appointments
   service_reviewservice --> collection_orders
+  service_secretservice --> collection_secrets
   service_settingsservice --> collection_settings
   service_supportticketservice --> collection_support_tickets
   service_therapysessionservice --> collection_therapy_sessions
@@ -1266,45 +1006,31 @@ flowchart LR
   service_sitenavigationservice --> collection_settings
   service_sitenavigationservice --> collection_cms_pages
   service_sitenavigationservice --> collection_consultants
-  service_databaseservice --> collection_users
-  service_databaseservice --> collection_addresses
-  service_databaseservice --> collection_products
-  service_databaseservice --> collection_orders
-  service_databaseservice --> collection_appointments
-  service_databaseservice --> collection_consultation_messages
-  service_databaseservice --> collection_consultation_signals
-  service_databaseservice --> collection_secrets
-  service_databaseservice --> collection_mail_inbox
-  service_databaseservice --> collection_mail_outbox
-  service_databaseservice --> collection_contact_submissions
   controller_authcontroller --> integration_googleoauthclient
-  controller_authcontroller --> integration_googleoauthclient
-  service_paymentservice --> integration_razorpayclient
-  service_paymentservice --> integration_stripeclient
-  service_paymentservice --> integration_razorpayclient
-  service_paymentservice --> integration_stripeclient
   controller_admincontroller --> integration_cashfreeclient
   controller_therapycontroller --> integration_cashfreeclient
   controller_therapycontroller --> integration_razorpayclient
   controller_admincontroller --> integration_googlesitekitclient
   controller_admincontroller --> integration_pagespeedclient
+  tool_generate_code_map --> service_projectmapservice
+  tool_generate_project_map --> service_projectmapservice
+  tool_validate_project_map --> service_projectmapservice
+  tool_generate_project_index --> service_projectmapservice
+  tool_generate_okf_bundle --> service_knowledgegraphservice
+  tool_generate_docs_map --> service_docsmapservice
   tool_generate_project_map --> systematic_map["docs/systematic-map.mmd"]:::data
   tool_validate_project_map --> systematic_map
   tool_smoke_local --> ROUTES_PUBLIC
   tool_smoke_local --> ROUTES_ADMIN
   gap_2ea982598f -. missing .-> controller_commercecontroller
   gap_c448d15303 -. missing .-> controller_reviewcontroller
-  gap_96196f34b3 -. missing .-> service_addressservice
-  gap_ca6a98d604 -. missing .-> service_cartservice
-  gap_fc16775597 -. missing .-> service_categoryservice
-  gap_a50cd11376 -. missing .-> service_commerceabilityservice
-  gap_8b1efa38ac -. missing .-> service_couponservice
-  gap_ea6b7935a9 -. missing .-> service_courierservice
-  gap_547effc131 -. missing .-> service_modeltoolset
-  gap_ba3ee57282 -. missing .-> service_productservice
-  gap_d768acbcce -. missing .-> service_projectmapservice
-  gap_2fe2704713 -. missing .-> service_shippingservice
-  gap_be0f97e4ca -. missing .-> service_storagepermissionservice
+  gap_c895ca0194 -. missing .-> service_cartservice
+  gap_ae5068c58d -. missing .-> service_categoryservice
+  gap_df44b3fbf3 -. missing .-> service_commerceabilityservice
+  gap_c539565656 -. missing .-> service_couponservice
+  gap_c99ac2d6fa -. missing .-> service_courierservice
+  gap_7bd98dd328 -. missing .-> service_productservice
+  gap_5e2c9266df -. missing .-> service_shippingservice
   gap_30d2d52070 -. missing .-> view_admin_detail
   gap_86596c91ae -. missing .-> view_admin_product_form
   gap_62746f5111 -. missing .-> view_admin_tax_report
@@ -1313,5 +1039,3 @@ flowchart LR
   gap_5b1494d576 -. missing .-> view_public_checkout
   gap_b600ad70a3 -. missing .-> view_public_product
   gap_883362ca47 -. missing .-> view_public_shop
-  gap_6b9c2b4b5a -. missing .-> controller_admincontroller
-  gap_b4217badec -. missing .-> controller_admincontroller

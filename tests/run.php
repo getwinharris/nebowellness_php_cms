@@ -278,8 +278,24 @@ $tests['project map generation lists schema collections without runtime stores']
 
 $tests['project map grounds shared navigation in registered get routes'] = function (): void {
     $scan = ProjectMapService::scan();
-    foreach (['/contact', '/account/dashboard', '/account/dashboard/orders', '/account/dashboard/sessions'] as $path) {
+    foreach (['/contact', '/account/therapy', '/account/dashboard/orders', '/account/dashboard/install', '/blog/category/{slug}', '/pages/{slug}', '/admin/agent', '/admin/media'] as $path) {
         assertTrue(in_array($path, $scan['navigation'], true), "Shared navigation should expose the existing {$path} route");
+    }
+    $adminPages = [];
+    foreach ($scan['routes'] as $route) {
+        if ($route['method'] === 'GET' && preg_match('~^/admin(?:/[a-z-]+)?$~D', $route['path'])) $adminPages[] = $route['path'];
+    }
+    sort($adminPages);
+    assertSame($adminPages, array_values(array_filter($scan['menus']['layouts/admin'], static fn($p) => str_starts_with($p, '/admin'))), 'Every admin page appears in the menu');
+    foreach (['/account/dashboard', '/account/dashboard/sessions', '/account/bookings'] as $legacy) {
+        routeExists($legacy, 'Existing bookmarks must continue to work');
+        assertTrue(!in_array($legacy, $scan['navigation'], true), "Redirect is not a menu destination: {$legacy}");
+    }
+    assertSame([], $scan['gaps']['admin_mutations_without_audit'], 'Unreviewed admin writes must fail validation');
+    $saves = array_filter($scan['routes'], static fn($r) => $r['method'] === 'POST' && $r['path'] === '/admin/blog/save');
+    assertTrue(count($saves) === 1 && in_array('AuditLogService', reset($saves)['services'], true), 'Blog save remains audited');
+    foreach (['AddressService', 'ModelToolSet', 'ProjectMapService'] as $shared) {
+        assertTrue(!in_array($shared, $scan['gaps']['unwired_services'], true), "Missing non-route dependency: {$shared}");
     }
     assertSame([], $scan['gaps']['navigation_without_get_route'], 'Every internal shared navigation path should resolve to a registered GET route');
     assertTrue(str_contains(ProjectMapService::renderSystematicMermaid(), 'Navigation Paths'), 'Generated Mermaid should include shared navigation relationships');
@@ -291,13 +307,54 @@ $tests['project map grounds shared navigation in registered get routes'] = funct
     // Explicit temporary retirement inventory, not a blanket allowance.
     assertSame(['CommerceController','ReviewController'],$scan['gaps']['unwired_controllers'],'Only retired controllers may remain unwired during archival cleanup');
     assertSame(['admin/detail','admin/product-form','admin/tax-report','public/cart','public/categories','public/checkout','public/product','public/shop'],$scan['gaps']['unwired_views'],'Only known retired templates may remain unwired');
-    foreach (['unwired_services', 'unwired_schema_collections', 'admin_mutations_without_audit'] as $kind) {
-        if (!empty($scan['gaps'][$kind])) {
-            $items = is_array($scan['gaps'][$kind]) ? $scan['gaps'][$kind] : [$scan['gaps'][$kind]];
-            $label = is_array($items[0] ?? null) ? array_map(fn($r) => $r['method'] . ' ' . $r['path'], $items) : $items;
-            echo "\n  ⚠ {$kind}: " . implode(', ', $label);
+    routeMissing('/admin/environment/fix-permissions', 'No public handler can change filesystem permissions');
+    assertTrue(!method_exists(App\Controllers\AdminController::class, 'fixPermissions'), 'Retired permission handler must stay absent');
+    assertSame(['CartService','CategoryService','CommerceAbilityService','CouponService','CourierService','ProductService','ShippingService'], $scan['gaps']['unwired_services'], 'Only the recorded retail service inventory may remain disconnected');
+    assertSame([], $scan['gaps']['unwired_schema_collections'], 'New unmapped collections require review');
+
+};
+
+$tests['generated maps preserve unique routes, labelled connections and declared endpoints'] = function (): void {
+    $scan = ProjectMapService::scan();
+    $routes = $scan['routes'];
+    $keys = array_map(static fn($route) => $route['method'].' '.$route['path'], $routes);
+    assertSame(count($routes), count(array_unique($keys)), 'Duplicate method and path');
+    assertSame(count($routes), count(array_unique(array_column($routes, 'name'))), 'Duplicate route name');
+    $map = ProjectMapService::renderSystematicMermaid();
+    preg_match_all('/^\s*(?:subgraph )?(\w+)\[| --> (\w+)\[/m', $map, $matches, PREG_SET_ORDER);
+    $nodes = [];
+    foreach ($matches as $match) {
+        $node = $match[1] ?: $match[2];
+        assertTrue(!isset($nodes[$node]), "Duplicate Mermaid node {$node}");
+        $nodes[$node] = true;
+    }
+    preg_match_all('/^  (\w+) (?:-->|-\. [^\\n]+? \.->) (\w+)/m', $map, $edges, PREG_SET_ORDER);
+    $seen = [];
+    foreach ($edges as [$edge, $from, $to]) {
+        $edge = trim($edge);
+        assertTrue(isset($nodes[$from], $nodes[$to]), "Dangling Mermaid edge {$edge}");
+        assertTrue(!isset($seen[$edge]), "Duplicate Mermaid edge {$edge}");
+        $seen[$edge] = true;
+    }
+    assertSame(count($scan['navigation']), count(preg_grep('/^nav_\w+ --> route_/', array_keys($seen))), 'Each menu path needs a GET edge');
+    assertSame(count($routes), count(preg_grep('/^route_\w+ --> controller_/', array_keys($seen))), 'Each route needs a handler edge');
+    foreach ($routes as $route) {
+        foreach ($route['redirects'] ?? [] as $target) {
+            assertTrue(in_array('GET '.$target, $keys, true), "Redirect target must resolve: {$target}");
+            assertTrue(empty($route['page']), 'Redirects do not render an account view');
         }
     }
+    assertTrue(isset($seen['route_get_account_dashboard -. redirects .-> route_get_account_therapy'], $seen['route_get_account_dashboard -. redirects .-> route_get_admin']), 'Dashboard resolves by role');
+    assertTrue(isset($seen['service_secretservice --> collection_secrets']), 'SecretService uses the secrets collection');
+    $docs = (new App\Services\DocsMapService())->generate();
+    preg_match_all('/^ +([A-Za-z0-9_]+)\\[/m', $docs, $ids);
+    assertSame(count($ids[1]), count(array_unique($ids[1])), 'Documentation map identifiers must be unique');
+    foreach ($scan['gaps'] as $kind => $items) {
+        assertSame((bool)$items, str_contains($docs, 'GAP_'.$kind.'['), "Documentation gap mismatch for {$kind}");
+    }
+    assertTrue(isset($seen['controller_therapycontroller --> integration_cashfreeclient']), 'Keep direct gateway wiring');
+    assertTrue(!isset($seen['service_paymentservice --> integration_stripeclient']) && !isset($seen['service_paymentservice --> integration_razorpayclient']), 'Signature verification does not instantiate gateway clients');
+    assertTrue(!str_contains($map, 'controller_mcpcontroller --> controller_basecontroller'), 'Only record actual inheritance');
 };
 
 $tests['agent workflow diagnoses before issue tracking and stays source grounded'] = function (): void {
@@ -489,6 +546,13 @@ $tests['knowledge index is independent of installation and remote hosts'] = func
 $tests['knowledge index keeps type-qualified concepts collision-free'] = function (): void {
     $graph = (new \App\Services\KnowledgeGraphService(app_path()))->build();
     $concepts = $graph['concepts'];
+    assertSame(count(ProjectMapService::registry()['routes']), count(array_filter($concepts, static fn($c) => $c['type'] === 'route')), 'Knowledge graph route IDs cannot collide');
+    foreach ($graph['edges'] as $edge) {
+        assertTrue(isset($concepts[$edge['from']], $concepts[$edge['to']]), 'Every knowledge edge has two declared endpoints');
+    }
+    foreach (ProjectMapService::SERVICE_LINKS as [$from, $relation, $to]) {
+        assertTrue(isset($graph['edges']["service:{$from}::{$relation}::service:{$to}"]), 'Knowledge graph missing shared dependency');
+    }
     $schema = require app_path('storage/schema/collections.php');
     foreach (array_keys($schema['collections']) as $collection) {
         assertTrue(isset($concepts['schema:' . $collection]), "Knowledge index should include schema:{$collection}");
@@ -1456,7 +1520,7 @@ $tests['cart quantity controls update progressively and remove at zero'] = funct
     assertTrue(str_contains(file_get_contents(app_path('views/public/checkout.php')), 'breadcrumb breadcrumb--page'), 'Checkout should use the aligned page breadcrumb');
     $layout = file_get_contents(app_path('views/layouts/app.php'));
     $cartScript = file_get_contents(app_path('assets/product-cart.js'));
-    assertTrue(str_contains($layout, '/assets/product-cart.js') && str_contains($cartScript, '[data-cart-change]') && str_contains($cartScript, 'event.preventDefault()'), 'The product card uses the JSON cart handler for stepper forms');
+    assertTrue(!str_contains($layout, '/assets/product-cart.js') && str_contains($cartScript, '[data-cart-change]') && str_contains($cartScript, 'event.preventDefault()'), 'Keep the historical stepper handler out of the public layout');
     assertTrue(str_contains($controller, 'if ($this->wantsJson()) $this->jsonResponse($this->cartState($slug));'), 'Add-to-cart should support progressive JSON updates');
 };
 
@@ -1480,9 +1544,10 @@ $tests['historical receipts remain read-only and owner scoped'] = function (): v
 $tests['authenticated navigation separates global and internal account menus'] = function (): void {
     $layout = file_get_contents(app_path('views/layouts/app.php'));
     $accountNav = file_get_contents(app_path('views/account/_nav.php'));
-    assertTrue(preg_match('~href="/account/dashboard"[^>]*(?:<\?=.*?\?>[^>]*>?)?.*?Dashboard\s*</span>\s*</a>~s', $layout) === 1 && str_contains($layout, 'href="/logout"'), 'Authenticated global navigation should expose Dashboard and Logout, including labelled icon markup');
+    assertTrue(preg_match('~href="/admin"[^>]*(?:<\?=.*?\?>[^>]*>?)?.*?Dashboard\s*</span>\s*</a>~s', $layout) === 1 && str_contains($layout, 'href="/logout"'), 'Authenticated global navigation should expose Dashboard and Logout, including labelled icon markup');
     assertTrue(!str_contains($layout, '>My Sessions</a>') && !str_contains($layout, '>Wallet</a>'), 'Authenticated global navigation should not duplicate internal account destinations');
-    assertTrue(str_contains($layout, 'href="/account/dashboard"'), 'Global Dashboard should use the dashboard entry URL');
+    assertTrue(!str_contains($layout, 'href="/account/dashboard"') && str_contains($layout, 'href="/account/therapy"'), 'Global links must skip the duplicate dashboard redirect');
+    assertTrue(!str_contains($layout, 'href="/cart"'), 'Retired cart cannot return to global navigation');
     foreach (['/account/dashboard/orders', 'Back to Home'] as $needle) {
         assertTrue(str_contains($accountNav, $needle), "Shared account navigation should include {$needle}");
     }
@@ -2614,13 +2679,13 @@ $tests['Nebo articles share accessible card and article images'] = function (): 
     assertTrue(str_contains($crop, '$targetWidth = 1200') && str_contains($crop, '$targetHeight = 675'), 'Blog screenshot crop should be stable 16:9');
 };
 
-$tests['public navigation uses brand home link and mobile cart tray'] = function (): void {
+$tests['public navigation retains the brand home link and excludes retired cart controls'] = function (): void {
     $layout = file_get_contents(app_path('views/layouts/app.php'));
     $css = file_get_contents(app_path('assets/css/band.css'));
     assertSame(1, substr_count($layout, 'href="/" class="brand"'), 'Brand should link home once');
     assertTrue(!str_contains($layout, '>Home</a>') && !str_contains($layout, '<span>Home</span>'), 'Public navigation should not duplicate Home');
     assertTrue(str_contains($layout, 'href="/blog/category/<?= e($__cat[\'slug\']'), 'Website help should be reachable through the generated journal categories');
-    foreach (['mobile-cart-tray', 'mobile-cart-count', 'mobile-cart-label'] as $needle) assertTrue(str_contains($layout, $needle), "Cart tray should include {$needle}");
+    foreach (['mobile-cart-tray', 'mobile-cart-count', 'mobile-cart-label'] as $needle) assertTrue(!str_contains($layout, $needle), "Retired cart markup must stay out of navigation: {$needle}");
     assertTrue(!str_contains($layout, 'id="bottom-nav"'), 'Public pages must not render a fixed navigation dock');
     assertTrue(preg_match('/--mobile-controls-bottom:[^;]+env\(safe-area-inset-bottom/', $css) === 1, 'Mobile controls must clear the safe area');
     assertTrue(preg_match('/\.mobile-cart-tray\s*\{[^}]*bottom: var\(--mobile-controls-bottom\)/', $css) === 1, 'Mobile cart tray must use the shared offset');
@@ -3059,7 +3124,7 @@ $tests['campaign custom forms and module controls are wired through schema and U
         assertTrue(str_contains($layout, "if (\$__modules['{$module}'])"), "Admin navigation respects the {$module} switch");
     }
     $publicLayout = file_get_contents(app_path('views/layouts/app.php'));
-    assertTrue(str_contains($publicLayout, "\$__modules['shop'] && !in_array(\$currentPath, ['/cart', '/login', '/register'], true)"), 'Mobile cart tray respects ecommerce and pages without mobile navigation');
+    assertTrue(!str_contains($publicLayout, "\$__modules['shop']") && !str_contains($publicLayout, 'href="/cart"'), 'No module switch can restore cart links');
     foreach (['menu-agents','menu-enquiries','menu-communications','menu-clinic','menu-analytics','menu-content','menu-appearance','menu-settings'] as $group) {
         assertTrue(str_contains($layout, $group), 'Admin sidebar includes the expected ' . $group . ' group');
     }

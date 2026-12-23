@@ -40,7 +40,7 @@ final class KnowledgeGraphService {
                 'resource' => $concept['filePath'],
                 'tags' => array_values($concept['tags'] ?? []),
             ];
-            foreach (['filename', 'mime', 'header_image', 'exists', 'status', 'usage_count', 'used_in', 'data_source', 'collection', 'schema_file', 'method', 'path', 'controller', 'services', 'view'] as $field) {
+            foreach (['filename', 'mime', 'header_image', 'exists', 'status', 'usage_count', 'used_in', 'data_source', 'collection', 'schema_file', 'method', 'path', 'controller', 'services', 'view', 'redirects'] as $field) {
                 if (array_key_exists($field, $concept)) $row[$field] = $concept[$field];
             }
             $concepts[] = $row;
@@ -382,6 +382,7 @@ final class KnowledgeGraphService {
                 'method' => $route['method'] ?? 'GET', 'path' => $route['path'] ?? '',
                 'controller' => $route['controller'] ?? '', 'services' => array_values($route['services'] ?? []),
                 'view' => $route['page'] ?? '',
+                ...array_intersect_key($route, ['redirects' => true]),
                 'tags' => ['code', 'route'], 'body' => '',
             ]);
 
@@ -394,6 +395,15 @@ final class KnowledgeGraphService {
             }
         }
 
+        // Resolve redirects after every route concept exists, including forward targets.
+        foreach ($map['routes'] as $route) {
+            foreach ($route['redirects'] ?? [] as $path) {
+                $this->addEdge(self::routeId($route), self::routeId(['method'=>'GET', 'path'=>$path]), 'redirects');
+            }
+        }
+        foreach (ProjectMapService::SERVICE_LINKS as [$from, $relation, $to]) {
+            $this->addEdge('service:' . $from, 'service:' . $to, $relation);
+        }
         $sc = ProjectMapService::serviceCollections();
         foreach ($sc as $service => $cols) {
             foreach ($cols as $col) {

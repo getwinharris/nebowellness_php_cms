@@ -5,7 +5,7 @@
     "summary": {
         "routes": 128,
         "controllers": 14,
-        "services": 79,
+        "services": 78,
         "views": 73,
         "collections": 27
     },
@@ -40,7 +40,10 @@
             "path": "/account/bookings",
             "name": "account.bookings.legacy",
             "controller": "AccountController@legacyBookings",
-            "view": "account/orders",
+            "view": "",
+            "redirects": [
+                "/account/therapy"
+            ],
             "services": [
                 "AuthService"
             ]
@@ -50,7 +53,11 @@
             "path": "/account/dashboard",
             "name": "account.dashboard",
             "controller": "AccountController@dashboard",
-            "view": "account/orders",
+            "view": "",
+            "redirects": [
+                "/account/therapy",
+                "/admin"
+            ],
             "services": [
                 "AuthService"
             ]
@@ -82,7 +89,10 @@
             "path": "/account/dashboard/sessions",
             "name": "account.dashboard.sessions",
             "controller": "AccountController@bookings",
-            "view": "account/orders",
+            "view": "",
+            "redirects": [
+                "/account/therapy"
+            ],
             "services": [
                 "AuthService"
             ]
@@ -92,7 +102,10 @@
             "path": "/account/orders",
             "name": "account.orders.legacy",
             "controller": "AccountController@legacyOrders",
-            "view": "account/orders",
+            "view": "",
+            "redirects": [
+                "/account/dashboard/orders"
+            ],
             "services": [
                 "AuthService"
             ]
@@ -1610,6 +1623,60 @@
             "services": []
         }
     ],
+    "menus": {
+        "layouts/admin": [
+            "/",
+            "/admin",
+            "/admin/agent",
+            "/admin/agent-sessions",
+            "/admin/appearance",
+            "/admin/appointments",
+            "/admin/blog",
+            "/admin/campaigns",
+            "/admin/consultants",
+            "/admin/consultation-analytics",
+            "/admin/contact-submissions",
+            "/admin/customers",
+            "/admin/email-inbox",
+            "/admin/email-outbox",
+            "/admin/integrations",
+            "/admin/media",
+            "/admin/pages",
+            "/admin/pagespeed",
+            "/admin/search-performance",
+            "/admin/settings",
+            "/admin/site-profile",
+            "/admin/support-tickets",
+            "/admin/therapy",
+            "/logout"
+        ],
+        "layouts/app": [
+            "/",
+            "/account/therapy",
+            "/admin",
+            "/ai-assistants",
+            "/contact",
+            "/login",
+            "/logout",
+            "/privacy",
+            "/terms"
+        ],
+        "account/_nav": [
+            "/",
+            "/account/dashboard/install",
+            "/account/dashboard/orders",
+            "/account/therapy"
+        ],
+        "partials/site-navigation": [
+            "/",
+            "/about",
+            "/blog",
+            "/blog/category/{slug}",
+            "/campaigns",
+            "/pages/{slug}",
+            "/support"
+        ]
+    },
     "controllers": [
         "AccountController",
         "AdminController",
@@ -1701,7 +1768,6 @@
         "SiteNavigationService",
         "SiteProfileService",
         "SmtpMailer",
-        "StoragePermissionService",
         "SupportBotService",
         "SupportTicketService",
         "TaxService",
@@ -1831,17 +1897,13 @@
             "ReviewController"
         ],
         "unwired_services": [
-            "AddressService",
             "CartService",
             "CategoryService",
             "CommerceAbilityService",
             "CouponService",
             "CourierService",
-            "ModelToolSet",
             "ProductService",
-            "ProjectMapService",
-            "ShippingService",
-            "StoragePermissionService"
+            "ShippingService"
         ],
         "unwired_views": [
             "admin/detail",
@@ -1853,34 +1915,7 @@
             "public/product",
             "public/shop"
         ],
-        "admin_mutations_without_audit": [
-            {
-                "method": "POST",
-                "path": "/admin/blog/enhance-title",
-                "name": "admin.blog.enhance-title",
-                "page": "admin/blog",
-                "controller": "AdminController@enhanceBlogTitle",
-                "services": [
-                    "BlogDraftService",
-                    "AiClient",
-                    "SecretService",
-                    "AuthService"
-                ]
-            },
-            {
-                "method": "POST",
-                "path": "/admin/blog/enhance-content",
-                "name": "admin.blog.enhance-content",
-                "page": "admin/blog",
-                "controller": "AdminController@enhanceBlogContent",
-                "services": [
-                    "BlogDraftService",
-                    "AiClient",
-                    "SecretService",
-                    "AuthService"
-                ]
-            }
-        ],
+        "admin_mutations_without_audit": [],
         "unwired_schema_collections": []
     }
 }

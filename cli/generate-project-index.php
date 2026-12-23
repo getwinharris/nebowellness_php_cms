@@ -30,6 +30,7 @@ foreach ($map['routes'] as $route) {
         'name' => $route['name'] ?? '',
         'controller' => $route['controller'] ?? '',
         'view' => $route['page'] ?? '',
+        ...array_intersect_key($route, ['redirects' => true]),
         'services' => array_values($route['services'] ?? []),
     ];
 }
@@ -57,6 +58,7 @@ $index = [
         'collections' => count($map['schema_collections']),
     ],
     'routes' => $routes,
+    'menus' => $map['menus'],
     'controllers' => $normalise($map['controllers']),
     'services' => $normalise($map['services']),
     'views' => $normalise($map['views']),

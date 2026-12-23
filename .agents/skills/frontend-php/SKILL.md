@@ -136,6 +136,8 @@ contrast with both white and dark swatches on the contact form. Use
 
 ### Customer account verification
 
+Open the public menu as a guest, customer and owner. Follow each role's direct destination. Check Programs and Blog with and without JavaScript, resize across 743/744 with a branch open, and check focus after Back, Escape and backdrop dismissal.
+
 Use `node tests/browser/cashfree-settings.cjs customer` for the isolated router.
 Test sign-in, registration, recovery, reset, customer requests, installation,
 empty and populated receipts, detail, invoice and another customer's denied

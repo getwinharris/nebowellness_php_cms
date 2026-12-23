@@ -3,6 +3,7 @@
  * node tests/browser/cashfree-settings.cjs reports  (owner-only aggregate reports)
  * node tests/browser/cashfree-settings.cjs cash  (credential editing only)
  * node tests/browser/cashfree-settings.cjs campaign  (programme settings only)
+ * node tests/browser/cashfree-settings.cjs owner-routes  (read-only administrator route tour)
  * node tests/browser/cashfree-settings.cjs navigation  (isolated menu tests only)
  * node tests/browser/cashfree-settings.cjs handoff  (Support contact settings only)
  * node tests/browser/cashfree-settings.cjs customer  (read-only account and auth UI)
@@ -22,7 +23,9 @@ const repo=process.cwd(),random=()=>randomBytes(16).toString('hex');
 const schema=new Set(JSON.parse(execFileSync('php',['-r',"echo json_encode(array_keys((require 'storage/schema/collections.php')['collections']));"],{encoding:'utf8',env:{PATH:process.env.PATH}})));
 const phpRevision=row=>execFileSync('php',['-r',"require 'app/Services/ResourceService.php';echo App\\Services\\ResourceService::revision(json_decode(stream_get_contents(STDIN),true,flags:JSON_THROW_ON_ERROR));"],{input:JSON.stringify(row),encoding:'utf8',env:{PATH:process.env.PATH}});
 const fixtureAuth=random(), customer=random(), mode=process.argv[2]||'all';
-assert.ok(['all','reports','cash','campaign','checkout','navigation','customer','programme-auth','handoff'].includes(mode),'Unknown browser mode');
+assert.ok(['all','reports','owner-routes','cash','campaign','checkout','navigation','customer','programme-auth','handoff'].includes(mode),'Unknown browser mode');
+const ownerRoutes=mode==='owner-routes' ? require('../../docs/project-index.json').routes
+ .filter(r=>r.method==='GET' && /^\/admin(?:\/[a-z-]+)?$/.test(r.path)).map(r=>r.path).sort() : [];
 const tmp=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'payment-editor-')),web=path.join(tmp,'web'),owner=random(),key=random();
 const material={test:['sandbox_'+random(),'pair_test_'+random()],live:['example_'+random(),'pair_prod_'+random()]};
 const samples=Object.values(material).flat();
@@ -35,7 +38,13 @@ if(preg_match('~^/assets/[a-zA-Z0-9_./-]+[.](css|js|woff2|svg|png|webp|jpg)$~D',
     if (!is_file(__DIR__.$path)) { http_response_code(404);exit; }
     return false;
 }
-if (!preg_match('~^/(admin/agent(?:/ask)?|admin/therapy|payment/therapy/cashfree/webhook/test|admin/settings(?:/save)?|admin/site-profile(?:/save)?|contact|support/ask|admin/campaigns|admin/campaign_pages/save|admin/integrations(?:/save)?|campaigns/(?:demo|details)-[0-9]+|login|register|auth/google(?:/callback)?|forgot-password|reset-password|account/(?:therapy(?:/[a-z]+/(?:receipt|cashfree-return|pay|verify))?|dashboard(?:/orders|/install)?|orders/(?:fixture|private)(?:/invoice)?))$~D',$path)) {http_response_code(404);exit;}
+$ownerRoutes=json_decode(getenv('QA_OWNER_ROUTES'),true,flags:JSON_THROW_ON_ERROR);
+if ($ownerRoutes && $_SERVER['REQUEST_METHOD']!=='GET') {http_response_code(405);exit;}
+$menuRead = in_array($path,$ownerRoutes,true) || $_SERVER['REQUEST_METHOD']==='GET' && (
+    (getenv('QA_NAVIGATION')==='1' && in_array($path,['/','/admin','/blog','/blog/category/fixture'],true))
+    || ($path==='/logout' && (getenv('QA_NAVIGATION')==='1' || getenv('QA_CUSTOMER_TOKEN')))
+);
+if (!$menuRead && !preg_match('~^/(admin/agent(?:/ask)?|admin/therapy|payment/therapy/cashfree/webhook/test|admin/settings(?:/save)?|admin/site-profile(?:/save)?|contact|support/ask|admin/campaigns|admin/campaign_pages/save|admin/integrations(?:/save)?|campaigns/(?:demo|details)-[0-9]+|login|register|auth/google(?:/callback)?|forgot-password|reset-password|account/(?:therapy(?:/[a-z]+/(?:receipt|cashfree-return|pay|verify))?|dashboard(?:/orders|/install)?|orders/(?:fixture|private)(?:/invoice)?))$~D',$path)) {http_response_code(404);exit;}
 if (getenv('BAPX_DB_MODE')!=='remote'||!preg_match('~^http://localhost:[0-9]+/remotedb$~D',getenv('BAPX_REMOTE_DB_URL'))) exit;
 function curl_exec($handle) {
     $url=curl_getinfo($handle,CURLINFO_EFFECTIVE_URL);
@@ -80,7 +89,11 @@ function store(req,res) {
  const ok=extra=>respond(res,200,{success:true,...extra});
  if(!body.action){
   let sql=body.query;
-  if(mode==='reports'){
+  if(mode==='owner-routes'){
+   if(/^SELECT id,_data FROM (users|therapy_sessions|contact_submissions|support_tickets) ORDER BY _updated_at DESC LIMIT 300$/.test(sql))return ok({data:[]});
+   if(sql.replace(/\s+/g,' ')==="SELECT id, _updated_at AS updated_at, JSON_UNQUOTE(JSON_EXTRACT(_data,'$.surface')) AS surface, JSON_LENGTH(JSON_EXTRACT(_data,'$.events')) AS turns, JSON_UNQUOTE(JSON_EXTRACT(_data,'$.actor_type')) AS actor_type FROM agent_sessions WHERE _updated_at >= ? ORDER BY _updated_at DESC LIMIT 100")return ok({data:[]});
+  }
+  if(mode==='reports'||mode==='navigation'||mode==='owner-routes'){
    const audit="SELECT _data FROM audit_events WHERE JSON_UNQUOTE(JSON_EXTRACT(_data, '$.event')) = 'agent.run' ";
    if([audit+'AND _created_at BETWEEN ? AND ?',audit+"AND _created_at <= ? AND JSON_TYPE(JSON_EXTRACT(_data, '$.meta.trace_id')) = 'STRING' ORDER BY _created_at DESC, id DESC LIMIT 12"].includes(sql.replace(/\s+/g,' ')))return ok({data:[]});
   }
@@ -103,7 +116,7 @@ function store(req,res) {
   if(!schema.has(body.collection))return reject();
   return require('./programme-auth.cjs').mutation({body,db,ok,reject});
  }
- if(mode==='customer'||mode==='reports')return reject();
+ if(mode==='customer'||mode==='reports'||mode==='owner-routes')return reject();
  if(mode==='checkout'&&body.action==='therapy_update'&&body.collection==='therapy_sessions'&&body.id==='example'&&['start_order','attach_order','capture'].includes(body.actionName)){
    const row=db.therapy_sessions[body.id];
    let out;
@@ -130,6 +143,11 @@ function store(req,res) {
 }
 async function start() {
  for(const dir of ['web/app','web/storage','sessions'])fs.mkdirSync(path.join(tmp,dir),{recursive:true,mode:0o700});
+ if(mode==='navigation'||mode==='owner-routes'){
+  const blog=path.join(web,'content/site/blog');
+  fs.mkdirSync(path.join(blog,'posts'),{recursive:true,mode:0o700});
+  fs.writeFileSync(path.join(blog,'categories.yaml'),'categories:\n  - slug: fixture\n    name: Sample articles\n',{mode:0o600});
+ }
  fs.copyFileSync('app/bootstrap.php',path.join(web,'app/bootstrap.php'));
  for(const f of ['app/Services','app/Controllers','app/Router.php','app/routes.php','assets','views','integrations','storage/schema','config'])fs.symlinkSync(path.join(repo,f),path.join(web,f));
  if(mode==='checkout') fs.writeFileSync(path.join(web,'fake.php'),String.raw`<?php namespace App\Integrations\Cashfree;
@@ -155,7 +173,7 @@ function curl_exec($ch) {
 `);
  fs.writeFileSync(path.join(web,'fixture.php'),script,{mode:0o600});
  dbServer=http.createServer(store);dbServer.listen(0,'127.0.0.1');await once(dbServer,'listening');
- php=spawn('php',['-d','disable_functions=sodium_crypto_secretbox,sodium_crypto_secretbox_open,curl_exec,mail,fsockopen,pfsockopen,stream_socket_client','-d','allow_url_fopen=0','-d','display_errors=0','-S','127.0.0.1:0','fixture.php'],{cwd:web,env:{PATH:process.env.PATH,QA_OWNER_TOKEN:owner,QA_CHECKOUT:mode==='checkout'?'1':'0',QA_CUSTOMER_TOKEN:['customer','checkout','reports'].includes(mode)?customer:'',APP_URL:'https://test-site.example.test',BAPX_DB_MODE:'remote',BAPX_REMOTE_DB_URL:'http://localhost:'+dbServer.address().port+'/remotedb',BAPX_MYSQL_PASS:fixtureAuth,SECRET_STORAGE_KEY:key,ALL_PROXY:'http://127.0.0.1:1',NO_PROXY:'localhost,127.0.0.1'}});
+ php=spawn('php',['-d','disable_functions=sodium_crypto_secretbox,sodium_crypto_secretbox_open,curl_exec,mail,fsockopen,pfsockopen,stream_socket_client','-d','allow_url_fopen=0','-d','display_errors=0','-S','127.0.0.1:0','fixture.php'],{cwd:web,env:{PATH:process.env.PATH,QA_OWNER_TOKEN:owner,QA_OWNER_ROUTES:JSON.stringify(ownerRoutes),QA_NAVIGATION:mode==='navigation'?'1':'0',QA_CHECKOUT:mode==='checkout'?'1':'0',QA_CUSTOMER_TOKEN:['customer','checkout','reports'].includes(mode)?customer:'',APP_URL:'https://test-site.example.test',BAPX_DB_MODE:'remote',BAPX_REMOTE_DB_URL:'http://localhost:'+dbServer.address().port+'/remotedb',BAPX_MYSQL_PASS:fixtureAuth,SECRET_STORAGE_KEY:key,ALL_PROXY:'http://127.0.0.1:1',NO_PROXY:'localhost,127.0.0.1'}});
  php.stderr.on('data',v=>logs+=v);php.stdout.on('data',v=>logs+=v);
  // PHP binds its own ephemeral port. Wait for its actual listening address before opening Chrome.
  await new Promise((resolve,reject)=>{
@@ -207,6 +225,9 @@ async function viewport(width){
  await ctx.addCookies([{name:'owner_fixture',value:owner,url:base}]);
  if(mode==='handoff'){
   await require('./support-contacts.cjs')({browser,p,base,owner,width,go,dim,db,errors,writes:()=>writes,stage:label=>{stage=width+' '+label;}});
+ }else if(mode==='owner-routes'){
+  await require('./owner-routes.cjs')({p,base,width,go,dim,ownerRoutes,stage:label=>{stage=width+' '+label;}});
+  assert.equal(writes,0,'owner GETs must never write');
  }else if(mode==='navigation'){
   await require('./site-navigation.cjs')({browser,ctx,p,base,width,go,dim,db,errors,writes:()=>writes,stage:label=>{stage=width+' '+label;}});
  }else if(mode!=='campaign'){
@@ -285,7 +306,7 @@ async function viewport(width){
  await p.reload();assert.equal(await revision(p),latest);
  console.log(width,'PASS write-only credentials, invalid pair/origin, explicit activation, sandbox restore, stale saves, blocked probe, missing key');
  }
- if(!['cash','navigation','handoff'].includes(mode)){
+ if(!['cash','navigation','owner-routes','handoff'].includes(mode)){
  stage=width+' consultation currencies';
  const fees = [
   {id:'initial',title:'Initial visit',amount_minor:50000,currency:'INR',status:'published'},
@@ -429,7 +450,7 @@ async function viewport(width){
    } else await viewport(width);
   }
   assert.equal(unexpected,0,'unhandled remoteDB calls');
-  if(['reports','navigation','handoff','customer','checkout','programme-auth'].includes(mode))assert.ok(!fs.existsSync(path.join(tmp,'blocked')),'unexpected external operation requested');
+  if(['reports','navigation','owner-routes','handoff','customer','checkout','programme-auth'].includes(mode))assert.ok(!fs.existsSync(path.join(tmp,'blocked')),'unexpected external operation requested');
   else if(mode!=='campaign'){assert.ok(revisionWrites>=6);assert.equal(fs.readFileSync(path.join(tmp,'blocked'),'utf8'),'probe\n'.repeat(3),'unexpected external operation requested');}
   safe(logs);assert.ok(!/PHP (Warning|Fatal|Parse error)|\[unhandled\]/.test(logs),'PHP warning or error');
   console.log('PASS isolated real Router, no PHP/JS errors, no external provider request completed');

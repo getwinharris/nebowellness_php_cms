@@ -59,14 +59,22 @@ final class DocsMapService
             }
         }
 
-        $gaps = $this->findCoverageGaps();
-        if ($gaps) {
+        // Services backed by sessions, files or other services do not each own a collection.
+        // Use the same unresolved inventory as the project graph, and keep mapping evidence separate.
+        $scan = ProjectMapService::scan();
+        $lines[] = '';
+        $lines[] = '    ### Coverage Gaps';
+        foreach ($scan['gaps'] as $kind => $items) {
+            if (!$items) continue;
+            $labels = array_map(static fn($item) => is_string($item) ? $item : $item['method'].' '.$item['path'], $items);
+            $lines[] = '    GAP_' . $kind . '["' . $this->label($kind . ': ' . implode(', ', $labels)) . '"]';
+        }
+        $used = array_unique(array_merge(...array_column($scan['routes'], 'services')));
+        $unmapped = array_diff($used, array_keys(ProjectMapService::serviceCollections()), ProjectMapService::SHARED_SERVICES);
+        if ($unmapped) {
             $lines[] = '';
-            $lines[] = '    ### Coverage Gaps';
-            foreach ($gaps as $label) {
-                $id = 'GAP_' . $this->stableId($label);
-                $lines[] = "    {$id}[\"{$label}\"]";
-            }
+            $lines[] = '    ### Storage inventory';
+            $lines[] = '    STORAGE_indirect["No direct collection mapping recorded: ' . $this->label(implode(', ', $unmapped)) . '"]';
         }
 
         return implode("\n", $lines) . "\n";
@@ -250,31 +258,6 @@ final class DocsMapService
         }
         sort($files);
         return $files;
-    }
-
-    private function findCoverageGaps(): array
-    {
-        $gaps = [];
-        try {
-            $scan = ProjectMapService::scan();
-
-            $scKeys = array_keys(ProjectMapService::serviceCollections());
-            $allScCollections = array_values(array_unique(array_merge(...array_values(ProjectMapService::serviceCollections()))));
-
-            $routeServices = array_values(array_unique(array_merge(...array_map(fn($r) => $r['services'] ?? [], $scan['routes']))));
-            $unmappedServices = array_diff($routeServices, $scKeys, ProjectMapService::SHARED_SERVICES);
-            if ($unmappedServices) {
-                $gaps[] = 'Services without schema collection mapping: ' . implode(', ', $unmappedServices);
-            }
-
-            $unwiredCollections = array_diff($scan['schema_collections'], $allScCollections, ProjectMapService::KNOWN_UNWIRED_COLLECTIONS);
-            if ($unwiredCollections) {
-                $gaps[] = 'Schema collections without service: ' . implode(', ', $unwiredCollections);
-            }
-        } catch (\Throwable $e) {
-            $gaps[] = 'Gap analysis unavailable: ' . $e->getMessage();
-        }
-        return $gaps;
     }
 
     private function stableId(string $value): string {

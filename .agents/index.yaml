@@ -42,8 +42,8 @@ query_examples:
   - "rg -n -B4 -A12 'type: \"skill\"' .agents/index.yaml"
   - "rg -n '<term>' docs/project-index.json .agents/map.mmd .agents/index.yaml"
 summary:
-  concepts: 384
-  relationships: 353
+  concepts: 383
+  relationships: 370
   by_type:
     blog: 5
     controller: 14
@@ -51,7 +51,7 @@ summary:
     image: 40
     route: 128
     schema: 27
-    service: 79
+    service: 78
     skill: 32
 concepts:
   - id: "blog:gut-friendly-meals"
@@ -1301,7 +1301,9 @@ concepts:
     controller: "AccountController@legacyBookings"
     services:
       - "AuthService"
-    view: "account/orders"
+    view: ""
+    redirects:
+      - "/account/therapy"
   - id: "route:get__account_dashboard"
     type: "route"
     title: "GET /account/dashboard"
@@ -1315,7 +1317,10 @@ concepts:
     controller: "AccountController@dashboard"
     services:
       - "AuthService"
-    view: "account/orders"
+    view: ""
+    redirects:
+      - "/account/therapy"
+      - "/admin"
   - id: "route:get__account_dashboard_install"
     type: "route"
     title: "GET /account/dashboard/install"
@@ -1359,7 +1364,9 @@ concepts:
     controller: "AccountController@bookings"
     services:
       - "AuthService"
-    view: "account/orders"
+    view: ""
+    redirects:
+      - "/account/therapy"
   - id: "route:get__account_orders"
     type: "route"
     title: "GET /account/orders"
@@ -1373,7 +1380,9 @@ concepts:
     controller: "AccountController@legacyOrders"
     services:
       - "AuthService"
-    view: "account/orders"
+    view: ""
+    redirects:
+      - "/account/dashboard/orders"
   - id: "route:get__account_orders__orderid"
     type: "route"
     title: "GET /account/orders/{orderId}"
@@ -4220,14 +4229,6 @@ concepts:
     tags:
       - "code"
       - "service"
-  - id: "service:StoragePermissionService"
-    type: "service"
-    title: "StoragePermissionService"
-    description: "Service: StoragePermissionService"
-    resource: "app/Services/StoragePermissionService.php"
-    tags:
-      - "code"
-      - "service"
   - id: "service:SupportBotService"
     type: "service"
     title: "SupportBotService"
@@ -4926,9 +4927,18 @@ relationships:
   - from: "route:get__account_bookings"
     to: "controller:AccountController"
     relation: "handled_by"
+  - from: "route:get__account_bookings"
+    to: "route:get__account_therapy"
+    relation: "redirects"
   - from: "route:get__account_dashboard"
     to: "controller:AccountController"
     relation: "handled_by"
+  - from: "route:get__account_dashboard"
+    to: "route:get__account_therapy"
+    relation: "redirects"
+  - from: "route:get__account_dashboard"
+    to: "route:get__admin"
+    relation: "redirects"
   - from: "route:get__account_dashboard_install"
     to: "controller:AccountController"
     relation: "handled_by"
@@ -4938,9 +4948,15 @@ relationships:
   - from: "route:get__account_dashboard_sessions"
     to: "controller:AccountController"
     relation: "handled_by"
+  - from: "route:get__account_dashboard_sessions"
+    to: "route:get__account_therapy"
+    relation: "redirects"
   - from: "route:get__account_orders"
     to: "controller:AccountController"
     relation: "handled_by"
+  - from: "route:get__account_orders"
+    to: "route:get__account_dashboard_orders"
+    relation: "redirects"
   - from: "route:get__account_orders__orderid"
     to: "controller:AccountController"
     relation: "handled_by"
@@ -5325,6 +5341,12 @@ relationships:
   - from: "service:AgentSessionService"
     to: "schema:agent_sessions"
     relation: "stores"
+  - from: "service:AgentToolRegistry"
+    to: "service:ModelToolSet"
+    relation: "implements"
+  - from: "service:AiClient"
+    to: "service:ModelToolSet"
+    relation: "uses"
   - from: "service:AiModelRouter"
     to: "schema:ai_model_state"
     relation: "stores"
@@ -5413,6 +5435,9 @@ relationships:
     to: "schema:appointments"
     relation: "stores"
   - from: "service:DatabaseService"
+    to: "schema:cms_pages"
+    relation: "stores"
+  - from: "service:DatabaseService"
     to: "schema:consultation_messages"
     relation: "stores"
   - from: "service:DatabaseService"
@@ -5437,8 +5462,23 @@ relationships:
     to: "schema:secrets"
     relation: "stores"
   - from: "service:DatabaseService"
+    to: "schema:settings"
+    relation: "stores"
+  - from: "service:DatabaseService"
+    to: "schema:therapy_sessions"
+    relation: "stores"
+  - from: "service:DatabaseService"
     to: "schema:users"
     relation: "stores"
+  - from: "service:DatabaseService"
+    to: "service:AddressService"
+    relation: "uses"
+  - from: "service:DocsMapService"
+    to: "service:ProjectMapService"
+    relation: "uses"
+  - from: "service:KnowledgeGraphService"
+    to: "service:ProjectMapService"
+    relation: "uses"
   - from: "service:MailQueueService"
     to: "schema:mail_queue"
     relation: "stores"
@@ -5454,6 +5494,9 @@ relationships:
   - from: "service:MediaService"
     to: "schema:media_files"
     relation: "stores"
+  - from: "service:MediaService"
+    to: "service:ImageOptimizerService"
+    relation: "uses"
   - from: "service:OrderService"
     to: "schema:orders"
     relation: "stores"
@@ -5487,6 +5530,12 @@ relationships:
   - from: "service:ProductService"
     to: "schema:products"
     relation: "stores"
+  - from: "service:ProviderProbeTools"
+    to: "service:ModelToolSet"
+    relation: "implements"
+  - from: "service:PublicDiscoveryService"
+    to: "service:ProjectMapService"
+    relation: "uses"
   - from: "service:ResourceService"
     to: "schema:appointments"
     relation: "stores"
@@ -5513,6 +5562,9 @@ relationships:
     relation: "stores"
   - from: "service:ReviewService"
     to: "schema:reviews"
+    relation: "stores"
+  - from: "service:SecretService"
+    to: "schema:secrets"
     relation: "stores"
   - from: "service:SettingsService"
     to: "schema:settings"
