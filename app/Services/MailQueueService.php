@@ -145,12 +145,16 @@ final class MailQueueService {
      * mailbox (support@); only the layout and footer differ, so the owner can tell a
      * store notification from something a customer received.
      */
+    public static function messageId(string $type, string $idempotencyKey): string {
+        return 'mail_' . substr(hash('sha256', $type . "\0" . $idempotencyKey), 0, 24);
+    }
+
     public function enqueue(string $type, string $to, string $subject, string $html, ?\DateTimeImmutable $availableAt = null, array $meta = [], string $audience = 'customer'): array {
         $html = $this->wrapHtml($html, $audience);
         $idempotencyKey = trim((string)($meta['idempotency_key'] ?? ''));
         $id = $idempotencyKey === ''
             ? bin2hex(random_bytes(8))
-            : 'mail_' . substr(hash('sha256', $type . "\0" . $idempotencyKey), 0, 24);
+            : self::messageId($type,$idempotencyKey);
         if ($idempotencyKey !== '') {
             $existing = $this->store->find('mail_queue', $id);
             if ($existing !== null && (string)($existing['status'] ?? '') === 'sent') return $existing;
@@ -439,13 +443,9 @@ final class MailQueueService {
     }
 
     private function updateStatus(string $id, string $status, array $extra): void {
-        $records = $this->all();
-        foreach ($records as &$record) {
-            if (($record['id'] ?? '') !== $id) continue;
-            $record = array_merge($record, $extra, ['status' => $status]);
-            break;
+        // Delivery of one message must not replace another concurrent booking's queue entry.
+        if ($this->store->find('mail_queue',$id)) {
+            $this->store->upsert('mail_queue',['id'=>$id,'status'=>$status]+$extra);
         }
-        unset($record);
-        $this->store->write('mail_queue', $records);
     }
 }

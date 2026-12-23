@@ -1,7 +1,12 @@
 <?php
 namespace App\Services;
 final class SecretService {
+    public const VERIFY_CREDENTIALS = [
+        'twilio_key_sid'=>'Twilio API key SID', 'twilio_key_secret'=>'Twilio API key secret',
+        'twilio_service_sid'=>'Twilio Verify service SID',
+    ];
     public const FORM_CREDENTIALS = [
+        ...self::VERIFY_CREDENTIALS,
         'razorpay_test_key_secret'=>'Razorpay test key secret', 'razorpay_live_key_secret'=>'Razorpay live key secret',
         'therapy_webhook_test'=>'Razorpay test webhook', 'therapy_webhook_live'=>'Razorpay live webhook',
         'stripe_secret_key'=>'Stripe secret key', 'google_client_secret'=>'Google sign-in secret',
@@ -25,6 +30,14 @@ final class SecretService {
                 continue;
             } elseif (!is_string($values[$key])) {
                 throw new \InvalidArgumentException("Enter a valid $label.");
+            }
+            if (isset(self::VERIFY_CREDENTIALS[$key]) && $values[$key] !== '') {
+                $pattern = match ($key) {
+                    'twilio_key_sid'=>'/^SK[0-9a-fA-F]{32}$/D',
+                    'twilio_service_sid'=>'/^VA[0-9a-fA-F]{32}$/D',
+                    default=>'/^[!-~]{16,128}$/D',
+                };
+                if (!preg_match($pattern,$values[$key])) throw new \InvalidArgumentException("Check the $label.");
             }
             if ($key === 'ai_api_key') {
                 $values['agent_api_key'] = '';

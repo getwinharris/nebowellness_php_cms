@@ -478,6 +478,10 @@ published. On phones, wrap the programme outline into rows, allow space for
 Support and link back to the overview from the enquiry form. Reading outlines
 follow the page title. Highlight the current destination in the menu.
 
+### Scheduled consultations
+
+When booking is enabled and a service is published and bookable, link to /book from the header and that service on Contact. Keep general enquiries and programme approval independent. Use five stages with one current heading, completed check marks and an explicit Back action. Give each option a fee, duration and list of inclusions. Keep the calendar alongside available starts on wide screens and stack them on phones. Show the clinic time zone and a server-backed countdown throughout details and review. Show a booking reference, calendar download, arrival guidance and private intake link only after confirmation. Never present a pending or late payment as confirmed.
+
 ### Mobile homepage reading order
 
 At widths below 744px, use a shorter hero hold and allow the statement to wrap

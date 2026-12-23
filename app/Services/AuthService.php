@@ -27,6 +27,11 @@ final class AuthService {
     }
 
     public static function landingPage(array $user, mixed $slug = null, bool $registered = false): string {
+        $return=$_SESSION['intake_return']??[];
+        if (($user['role']??'')==='customer' && ($return['expires']??0)>time() && !$slug && preg_match('/^[a-f0-9]{24}$/D',$return['visit']??'')) {
+            unset($_SESSION['intake_return']);
+            return '/account/intake?visit='.$return['visit'];
+        }
         return match ($user['role'] ?? '') {
             'admin' => '/admin',
             'customer' => self::programme($slug)['url'] ?? ($registered ? '/' : '/account/dashboard'),

@@ -8,6 +8,7 @@
  * node tests/browser/cashfree-settings.cjs handoff  (Support contact settings only)
  * node tests/browser/cashfree-settings.cjs customer  (read-only account and auth UI)
  * node tests/browser/cashfree-settings.cjs programme-auth  (synthetic sign-in, registration and welcome queue)
+ * node tests/browser/cashfree-settings.cjs booking  (five-step visits with and without payment)
  * node tests/browser/cashfree-settings.cjs checkout  (simulated payment and receipt lifecycle)
  * All data, sessions and the private Cashfree key are disposable. No user environment
  * secrets are forwarded. PHP's HTTP transport is locked to the loopback DB fixture.
@@ -23,7 +24,7 @@ const repo=process.cwd(),random=()=>randomBytes(16).toString('hex');
 const schema=new Set(JSON.parse(execFileSync('php',['-r',"echo json_encode(array_keys((require 'storage/schema/collections.php')['collections']));"],{encoding:'utf8',env:{PATH:process.env.PATH}})));
 const phpRevision=row=>execFileSync('php',['-r',"require 'app/Services/ResourceService.php';echo App\\Services\\ResourceService::revision(json_decode(stream_get_contents(STDIN),true,flags:JSON_THROW_ON_ERROR));"],{input:JSON.stringify(row),encoding:'utf8',env:{PATH:process.env.PATH}});
 const fixtureAuth=random(), customer=random(), mode=process.argv[2]||'all';
-assert.ok(['all','reports','owner-routes','cash','campaign','checkout','navigation','customer','programme-auth','handoff'].includes(mode),'Unknown browser mode');
+assert.ok(['all','reports','owner-routes','cash','campaign','checkout','navigation','customer','programme-auth','handoff','booking'].includes(mode),'Unknown browser mode');
 const ownerRoutes=mode==='owner-routes' ? require('../../docs/project-index.json').routes
  .filter(r=>r.method==='GET' && /^\/admin(?:\/[a-z-]+)?$/.test(r.path)).map(r=>r.path).sort() : [];
 const tmp=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'payment-editor-')),web=path.join(tmp,'web'),owner=random(),key=random();
@@ -44,7 +45,7 @@ $menuRead = ($ownerRoutes && $path==='/blog') || in_array($path,$ownerRoutes,tru
     (getenv('QA_NAVIGATION')==='1' && in_array($path,['/','/admin','/blog','/blog/category/fixture'],true))
     || ($path==='/logout' && (getenv('QA_NAVIGATION')==='1' || getenv('QA_CUSTOMER_TOKEN')))
 );
-if (!$menuRead && !preg_match('~^/(admin/agent(?:/ask)?|admin/therapy|payment/therapy/cashfree/webhook/test|admin/settings(?:/save)?|admin/site-profile(?:/save)?|contact|support/ask|admin/campaigns|admin/campaign_pages/save|admin/integrations(?:/save)?|campaigns/(?:demo|details)-[0-9]+|login|register|auth/google(?:/callback)?|forgot-password|reset-password|account/(?:therapy(?:/[a-z]+/(?:receipt|cashfree-return|pay|verify))?|dashboard(?:/orders|/install)?|orders/(?:fixture|private)(?:/invoice)?))$~D',$path)) {http_response_code(404);exit;}
+if (!$menuRead && !preg_match('~^/(book(?:/calendar|/pay)?|account/intake|admin/appointments|admin/agent(?:/ask)?|admin/therapy|payment/therapy/cashfree/webhook/test|admin/settings(?:/save)?|admin/site-profile(?:/save)?|contact|support/ask|admin/campaigns|admin/campaign_pages/save|admin/integrations(?:/save)?|campaigns/(?:demo|details)-[0-9]+|login|register|auth/google(?:/callback)?|forgot-password|reset-password|account/(?:therapy(?:/[a-z]+/(?:receipt|cashfree-return|pay|verify))?|dashboard(?:/orders|/install)?|orders/(?:fixture|private)(?:/invoice)?))$~D',$path)) {http_response_code(404);exit;}
 if (getenv('BAPX_DB_MODE')!=='remote'||!preg_match('~^http://localhost:[0-9]+/remotedb$~D',getenv('BAPX_REMOTE_DB_URL'))) exit;
 function curl_exec($handle) {
     $url=curl_getinfo($handle,CURLINFO_EFFECTIVE_URL);
@@ -112,6 +113,27 @@ function store(req,res) {
   return ok({data:rows.map(r=>({id:r.id,_data:JSON.stringify(r)}))});
  }
  if(body.action==='collection_status'&&body.collection==='cms_pages')return ok({present:true});
+ if(mode==='booking' && body.action==='booking_change' && body.collection==='appointments'){
+  const result=JSON.parse(execFileSync('php',['-r',String.raw`
+    require 'app/bootstrap.php';
+    $in=json_decode(stream_get_contents(STDIN),true);
+    try {
+      $row=App\Services\AppointmentService::transition($in['settings'],$in['rows'],$in['action'],$in['data'],time());
+      echo json_encode(['record'=>$row]);
+    } catch (DomainException | InvalidArgumentException $error) {echo json_encode(['error'=>$error->getMessage()]);}
+  `],{input:JSON.stringify({settings:db.settings.app_settings,rows:Object.values(db.appointments||{}),action:body.operation,data:body.payload}),
+    env:{PATH:process.env.PATH,BAPX_TEST_MODE:'1'}}));
+  if(result.error)return respond(res,409,result);
+  const r=result.record;
+  db.appointments??={};
+  const first=db.appointments[r.id]?.status!=='confirmed'&&r.status==='confirmed';
+  db.appointments[r.id]=r;
+  return ok({record:r,new_confirmation:first});
+ }
+ if(mode==='booking' && body.action==='upsert' && ['mail_outbox','mail_queue','audit_events'].includes(body.collection)){
+  const rows=db[body.collection]??={};
+  return ok({record:rows[body.record.id]={...rows[body.record.id],...body.record}});
+ }
  if(mode==='programme-auth'){
   if(!schema.has(body.collection))return reject();
   return require('./programme-auth.cjs').mutation({body,db,ok,reject});
@@ -131,7 +153,7 @@ function store(req,res) {
  const c=body.collection,r=body.record;
  if(!schema.has(c)||!(['navigation','handoff'].includes(mode)?['settings','audit_events']:['secrets','audit_events','campaign_pages']).includes(c)||body.action!=='upsert'||typeof r?.id!=='string')return reject();
  const old=db[c]?.[r.id];
- if(c==='settings'&&(r.id!=='app_settings'||(mode==='handoff'?!['support_whatsapp','consultation_inclusions','foundation_customers_min'].some(key=>Object.hasOwn(r,key)):!r.site_navigation)))return reject();
+ if(c==='settings'&&(r.id!=='app_settings'||(mode==='handoff'?!['support_whatsapp','consultation_inclusions','foundation_customers_min','booking_schedule','consultation_fees'].some(key=>Object.hasOwn(r,key)):!r.site_navigation)))return reject();
  if(['settings','secrets'].includes(c)&&body.expected_revision===undefined)return reject();
  if(body.expected_revision!==undefined) {
   const firstCreate=c==='secrets'&&r.id==='app_secrets'&&body.expected_revision==='absent'&&!old;
@@ -150,13 +172,16 @@ async function start() {
  }
  fs.copyFileSync('app/bootstrap.php',path.join(web,'app/bootstrap.php'));
  for(const f of ['app/Services','app/Controllers','app/Router.php','app/routes.php','assets','views','integrations','storage/schema','config'])fs.symlinkSync(path.join(repo,f),path.join(web,f));
- if(mode==='checkout') fs.writeFileSync(path.join(web,'fake.php'),String.raw`<?php namespace App\Integrations\Cashfree;
+ if(['checkout','booking'].includes(mode)) fs.writeFileSync(path.join(web,'fake.php'),String.raw`<?php namespace App\Integrations\Cashfree;
 function curl_getinfo($ch,$code) {
     if ($code !== CURLINFO_HTTP_CODE) throw new \RuntimeException('Unexpected HTTP metadata');
     return 200;
 }
 function curl_exec($ch) {
-    $id='cf_'.substr(hash('sha256','example:sample'),0,32);
+    $visit=dirname(__DIR__).'/fake-visit';
+    $ref=is_file($visit)?trim(file_get_contents($visit)):'';
+    $id='cf_'.substr(hash('sha256',$ref?$ref.':'.$ref:'example:sample'),0,32);
+    $amount=$ref?1000:1234.05;
     $url=\curl_getinfo($ch,CURLINFO_EFFECTIVE_URL);
     $match='https://sandbox.cashfree.com/pg/orders';
     if (!in_array($url,[$match,$match.'/'.$id,$match.'/'.$id.'/payments'],true)) {
@@ -166,14 +191,14 @@ function curl_exec($ch) {
     $state=trim(file_get_contents(dirname(__DIR__).'/fake-state'));
     file_put_contents(dirname(__DIR__).'/fake-calls',$url===$match?'C':(str_ends_with($url,'/payments')?'P':'O'),FILE_APPEND);
     if(str_ends_with($url,'/payments')) {
-       return json_encode([['order_id'=>$id,'cf_payment_id'=>'987654321','payment_amount'=>$state==='wrong'?1234.04:1234.05,'payment_status'=>'SUCCESS','payment_currency'=>'INR','is_captured'=>true]]);
+       return json_encode([['order_id'=>$id,'cf_payment_id'=>'987654321','payment_amount'=>$state==='wrong'?1234.04:$amount,'payment_status'=>'SUCCESS','payment_currency'=>'INR','is_captured'=>true]]);
     }
-    return json_encode(['order_id'=>$id,'order_currency'=>'INR','order_amount'=>1234.05,'customer_details'=>['customer_id'=>'customer_'.substr(hash('sha256','sample'),0,32)],'order_status'=>$state==='active'?'ACTIVE':'PAID','payment_session_id'=>'test_only_session']);
+    return json_encode(['order_id'=>$id,'order_currency'=>'INR','order_amount'=>$amount,'customer_details'=>['customer_id'=>'customer_'.substr(hash('sha256',$ref?:'sample'),0,32)],'order_status'=>$state==='active'?'ACTIVE':'PAID','payment_session_id'=>'test_only_session']);
 }
 `);
  fs.writeFileSync(path.join(web,'fixture.php'),script,{mode:0o600});
  dbServer=http.createServer(store);dbServer.listen(0,'127.0.0.1');await once(dbServer,'listening');
- php=spawn('php',['-d','disable_functions=sodium_crypto_secretbox,sodium_crypto_secretbox_open,curl_exec,mail,fsockopen,pfsockopen,stream_socket_client','-d','allow_url_fopen=0','-d','display_errors=0','-S','127.0.0.1:0','fixture.php'],{cwd:web,env:{PATH:process.env.PATH,QA_OWNER_TOKEN:owner,QA_OWNER_ROUTES:JSON.stringify(ownerRoutes),QA_NAVIGATION:mode==='navigation'?'1':'0',QA_CHECKOUT:mode==='checkout'?'1':'0',QA_CUSTOMER_TOKEN:['customer','checkout','reports'].includes(mode)?customer:'',APP_URL:'https://test-site.example.test',BAPX_DB_MODE:'remote',BAPX_REMOTE_DB_URL:'http://localhost:'+dbServer.address().port+'/remotedb',BAPX_MYSQL_PASS:fixtureAuth,SECRET_STORAGE_KEY:key,ALL_PROXY:'http://127.0.0.1:1',NO_PROXY:'localhost,127.0.0.1'}});
+ php=spawn('php',['-d','disable_functions=sodium_crypto_secretbox,sodium_crypto_secretbox_open,curl_exec,mail,fsockopen,pfsockopen,stream_socket_client','-d','allow_url_fopen=0','-d','display_errors=0','-S','127.0.0.1:0','fixture.php'],{cwd:web,env:{PATH:process.env.PATH,QA_OWNER_TOKEN:owner,QA_OWNER_ROUTES:JSON.stringify(ownerRoutes),QA_NAVIGATION:mode==='navigation'?'1':'0',QA_CHECKOUT:['checkout','booking'].includes(mode)?'1':'0',QA_CUSTOMER_TOKEN:['customer','checkout','reports','booking'].includes(mode)?customer:'',APP_URL:'https://test-site.example.test',BAPX_DB_MODE:'remote',BAPX_REMOTE_DB_URL:'http://localhost:'+dbServer.address().port+'/remotedb',BAPX_MYSQL_PASS:fixtureAuth,SECRET_STORAGE_KEY:key,ALL_PROXY:'http://127.0.0.1:1',NO_PROXY:'localhost,127.0.0.1'}});
  php.stderr.on('data',v=>logs+=v);php.stdout.on('data',v=>logs+=v);
  // PHP binds its own ephemeral port. Wait for its actual listening address before opening Chrome.
  await new Promise((resolve,reject)=>{
@@ -213,6 +238,10 @@ async function viewport(width){
  const pair=async (env,page=p)=>{for(const [i,key] of ['app_id','secret_key'].entries())await page.fill('[name=cashfree_'+env+'_'+key+']',material[env][i]);};
  const revision=page=>page.inputValue('[name=cashfree_revision]');
  const modeSelect=p.locator('[name=cashfree_mode]');
+ if(mode==='booking'){
+  await require('./consultation-booking.cjs')({tmp,browser,p,base,width,customer,owner,go,dim,db,stage:label=>{stage=width+' '+label;}});
+  assert.deepEqual(errors,[]);await ctx.close();return;
+ }
  if(mode==='programme-auth'){
   await require('./programme-auth.cjs').check({browser,base,width,go,dim,db,errors,stage:label=>{stage=width+' '+label;}});
   assert.equal(errors.length,0,'browser script errors');await ctx.close();return;
@@ -450,7 +479,7 @@ async function viewport(width){
    } else await viewport(width);
   }
   assert.equal(unexpected,0,'unhandled remoteDB calls');
-  if(['reports','navigation','owner-routes','handoff','customer','checkout','programme-auth'].includes(mode))assert.ok(!fs.existsSync(path.join(tmp,'blocked')),'unexpected external operation requested');
+  if(['reports','navigation','owner-routes','handoff','customer','checkout','programme-auth','booking'].includes(mode))assert.ok(!fs.existsSync(path.join(tmp,'blocked')),'unexpected external operation requested');
   else if(mode!=='campaign'){assert.ok(revisionWrites>=6);assert.equal(fs.readFileSync(path.join(tmp,'blocked'),'utf8'),'probe\n'.repeat(3),'unexpected external operation requested');}
   safe(logs);assert.ok(!/PHP (Warning|Fatal|Parse error)|\[unhandled\]/.test(logs),'PHP warning or error');
   console.log('PASS isolated real Router, no PHP/JS errors, no external provider request completed');

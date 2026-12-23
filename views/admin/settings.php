@@ -44,9 +44,80 @@ catch (\Throwable) { $feeCatalogue=null; }
 <section class="admin-card" id="consultation-catalogue" data-owner-area="Consultation fees" tabindex="-1" aria-labelledby="fee-catalogue-title">
     <h2 id="fee-catalogue-title">Consultation fee catalogue</h2>
     <?= $__feedback['consultation-catalogue'] ?? '' ?>
-    <p>Manage the fees shown on Contact and available to both agents. Save a draft to preview or choose Published to display it. These are informational fees only, not session charges or bookings.</p>
+    <p>Set your availability, then publish the consultations patients can book. Save each section separately. Draft fees stay private.</p>
     <?php if ($feeCatalogue===null): ?><p role="alert">Catalogue unavailable. Reload after checking site settings.</p><?php else:
         $feeRevision=\App\Services\ResourceService::revision($settings);
+    ?>
+        <?php
+        try { $schedule = \App\Services\BookingSchedule::fromSettings($settings); }
+        catch (\Throwable) { $schedule = null; }
+        ?>
+        <?php if ($schedule === null): ?>
+            <p role="alert">Booking hours are unavailable. Check the saved schedule before accepting appointments.</p>
+        <?php else: ?>
+        <details class="appointment-hours" id="booking-schedule" open>
+            <summary>Booking hours <span><?= $schedule['enabled'] ? 'Open' : 'Paused' ?></span></summary>
+            <form class="admin-form" method="post" action="/admin/settings/save">
+                <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
+                <input type="hidden" name="fee_action" value="schedule">
+                <input type="hidden" name="fee_revision" value="<?= e($feeRevision) ?>">
+                <div class="appointment-options">
+                    <label><input type="hidden" name="enabled" value="0"><input type="checkbox" name="enabled" value="1"<?= $schedule['enabled']?' checked':'' ?>> Accept bookings</label>
+                    <label><input type="checkbox" name="modes[]" value="clinic"<?= in_array('clinic',$schedule['modes'],true)?' checked':'' ?>> In clinic</label>
+                    <label><input type="checkbox" name="modes[]" value="online"<?= in_array('online',$schedule['modes'],true)?' checked':'' ?>> Online video</label>
+                </div>
+                <p>All services share this calendar. Pausing stops new reservations and keeps existing appointments.</p>
+                <label>Verify before booking
+                    <select name="verification" required>
+                        <?php foreach (['none'=>'No code required','email'=>'Email','sms'=>'SMS','whatsapp'=>'WhatsApp'] as $value=>$label): ?>
+                            <option value="<?= $value ?>"<?= $schedule['verification']===$value?' selected':'' ?>><?= e($label) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+                <p>Set up <a href="/admin/integrations#mail-settings">email or Twilio Verify</a> first. If a required code cannot be verified, patients cannot confirm a visit.</p>
+                <label>Clinic time zone
+                    <select name="timezone" required>
+                        <?php foreach (\DateTimeZone::listIdentifiers() as $zone): ?>
+                            <option value="<?= e($zone) ?>"<?= $schedule['timezone']===$zone?' selected':'' ?>><?= e(str_replace('_',' ',$zone)) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+                <div class="admin-form__row">
+                    <?php foreach (\App\Services\BookingSchedule::LIMITS as $field=>[$label,$low,$high]): ?>
+                        <label><?= e($label) ?>
+                            <input type="number" name="<?= e($field) ?>" min="<?= $low ?>" max="<?= $high ?>" value="<?= (int)$schedule[$field] ?>" required>
+                        </label>
+                    <?php endforeach; ?>
+                </div>
+                <p>The interval sets how often appointments can start. Each session reserves its maximum duration. A slot hold gives the patient time to finish booking.</p>
+                <fieldset class="appointment-week">
+                    <legend>Weekly opening hours</legend>
+                    <p>Enter one or two time ranges per day. Leave both ranges empty for a closed day.</p>
+                    <?php foreach (\App\Services\BookingSchedule::DAYS as $day=>$dayName): ?>
+                        <div class="appointment-day">
+                            <strong><?= e($dayName) ?></strong>
+                            <?php for ($i=0; $i<2; $i++): ?>
+                            <div class="appointment-range">
+                                <?php foreach (['start','end'] as $side): ?>
+                                    <?php if ($side==='end'): ?><span>to</span><?php endif; ?>
+                                    <input type="time" aria-label="<?= e($dayName.' range '.($i+1).' '.$side) ?>" name="windows[<?= $day ?>][<?= $i ?>][<?= $side ?>]" value="<?= e($schedule['windows'][$day][$i][$side]??'') ?>">
+                                <?php endforeach; ?>
+                            </div>
+                            <?php endfor; ?>
+                        </div>
+                    <?php endforeach; ?>
+                </fieldset>
+                <label>Home page focus areas (one per line, up to 56 characters each)
+                    <textarea name="focus" rows="3"><?= e(implode("\n",$schedule['focus'])) ?></textarea>
+                </label>
+                <label>Closed dates (one YYYY-MM-DD per line)
+                    <textarea name="closures" rows="3" placeholder="2027-01-01"><?= e(implode("\n",$schedule['closures'])) ?></textarea>
+                </label>
+                <button type="submit" class="btn btn-primary">Save booking hours</button>
+            </form>
+        </details>
+        <?php endif; ?>
+    <?php
         $feeRows=$feeCatalogue['fees'];
         if (count($feeRows)<\App\Services\ConsultationFeeService::LIMIT) $feeRows[]=['id'=>'','title'=>'','description'=>'','amount_minor'=>0,'currency'=>'INR','min_minutes'=>30,'max_minutes'=>30,'display_order'=>count($feeRows)*10,'status'=>'draft','inclusions'=>[]];
         foreach ($feeRows as $fee):
@@ -67,6 +138,13 @@ catch (\Throwable) { $feeCatalogue=null; }
                     <div class="form-group"><label for="fee-min-<?= e($key) ?>">Minimum minutes</label><input id="fee-min-<?= e($key) ?>" name="min_minutes" type="number" min="1" max="1440" value="<?= (int)$fee['min_minutes'] ?>" required></div>
                     <div class="form-group"><label for="fee-max-<?= e($key) ?>">Maximum minutes</label><input id="fee-max-<?= e($key) ?>" name="max_minutes" type="number" min="1" max="1440" value="<?= (int)$fee['max_minutes'] ?>" required></div>
                 </div>
+                <div class="appointment-options">
+                    <label><input type="hidden" name="bookable" value="0"><input type="checkbox" name="bookable" value="1"<?= ($fee['bookable']??true)?' checked':'' ?>> Allow booking when published</label>
+                    <label><input type="hidden" name="payment_enabled" value="0"><input type="checkbox" name="payment_enabled" value="1"<?= !empty($fee['payment_enabled'])?' checked':'' ?>> Require online payment</label>
+                </div>
+                <p>Leave online payment off to book without charging now. To collect an INR fee, set up <a href="/admin/integrations#cashfree">Cashfree</a> before enabling payment.</p>
+                <label for="fee-badge-<?= e($key) ?>">Card label (optional)</label>
+                <input id="fee-badge-<?= e($key) ?>" name="badge" maxlength="60" value="<?= e($fee['badge']??'') ?>" placeholder="Recommended for new clients">
                 <label for="fee-description-<?= e($key) ?>">Description</label><textarea id="fee-description-<?= e($key) ?>" name="description" rows="2" maxlength="500"><?= e($fee['description']) ?></textarea>
                 <label for="fee-inclusions-<?= e($key) ?>">Specific inclusions (one per line; optional)</label><textarea id="fee-inclusions-<?= e($key) ?>" name="inclusions" rows="3" maxlength="4000"><?= e(implode("\n",$fee['inclusions'])) ?></textarea>
                 <label for="fee-order-<?= e($key) ?>">Display order</label><input id="fee-order-<?= e($key) ?>" name="display_order" type="number" min="0" max="9999" value="<?= (int)$fee['display_order'] ?>" required>

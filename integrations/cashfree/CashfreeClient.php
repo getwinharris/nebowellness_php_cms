@@ -68,12 +68,16 @@ final class CashfreeClient {
         if (empty($session['order_id'])) {
             $hash = substr($id, 3);
             $uuid = substr($hash,0,8).'-'.substr($hash,8,4).'-4'.substr($hash,13,3).'-8'.substr($hash,17,3).'-'.substr($hash,20,12);
+            $booking = isset($session['booking_expires']);
+            $receipt = rawurlencode($session['id']);
+            $meta = $booking
+                ? ['return_url'=>$site.'/book/return/'.$receipt, 'notify_url'=>$site.'/payment/booking/cashfree/webhook/'.$this->mode.'/'.$receipt]
+                : ['return_url'=>$site.'/account/therapy/'.$receipt.'/cashfree-return', 'notify_url'=>$site.'/payment/therapy/cashfree/webhook/'.$this->mode];
             [$status, $order] = $this->request('/orders', [
                 'order_id'=>$id, 'order_currency'=>'INR', 'order_amount'=>$session['fee_paise'] / 100,
                 'customer_details'=>['customer_id'=>self::customerId($session), 'customer_phone'=>self::phone($phone)],
-                'order_meta'=>['return_url'=>$site.'/account/therapy/'.rawurlencode($session['id']).'/cashfree-return',
-                    'notify_url'=>$site.'/payment/therapy/cashfree/webhook/'.$this->mode],
-            ], $uuid);
+                'order_meta'=>$meta,
+            ] + ($booking ? ['order_expiry_time'=>gmdate('c', $session['booking_expires'])] : []), $uuid);
             if ($status === 409) $order = $this->get('/orders/'.$id);
             elseif (!in_array($status,[200,201],true)) throw new \RuntimeException('Cashfree order unavailable.');
         } else {

@@ -103,6 +103,16 @@ final class RemoteDbController {
         }
         try {
             $store = $this->store;
+            if ($action === 'booking_change' && $collection === 'appointments') {
+                try {
+                    $result=$store->changeBooking((string)($input['operation']??''),(array)($input['payload']??[]));
+                    echo json_encode(['success'=>true]+$result);
+                } catch (\DomainException | \InvalidArgumentException $error) {
+                    http_response_code(409);
+                    echo json_encode(['error'=>$error->getMessage()]);
+                }
+                return;
+            }
             if ($action === 'therapy_update' && $collection === 'therapy_sessions') {
                 try {
                     $record = $store->updateTherapySession((string)($input['id'] ?? ''), (string)($input['actionName'] ?? ''), (array)($input['values'] ?? []));

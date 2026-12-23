@@ -1,0 +1,161 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {execFileSync}=require('node:child_process');
+
+const fs=require('node:fs'),path=require('node:path');
+module.exports=async ({tmp,browser,p,base,width,customer,owner,go,dim,db,stage})=>{
+    const settings=db.settings.app_settings;
+    settings.booking_schedule=JSON.parse(execFileSync('php',['-r',String.raw`
+        require 'app/Services/BookingSchedule.php';
+        echo json_encode(['enabled'=>true]+App\Services\BookingSchedule::fromSettings([]));
+    `],{encoding:'utf8'}));
+    settings.consultation_fees=['Initial consultation','Focused consultation','Follow-up'].map((title,i)=>({
+        id:'visit-'+i,title,badge:i===0?'Recommended for new clients':'',description:'A consultation for your care plan.',currency:'INR',amount_minor:[100000,70000,50000][i],
+        min_minutes:[75,45,30][i],max_minutes:[75,45,30][i],inclusions:['Individual review','Next steps'],
+        display_order:i,status:'published',bookable:true,payment_enabled:false
+    }));
+    const step=async n=>{
+        stage('step '+n);
+        await p.locator('[data-book-step="'+n+'"]:visible').waitFor({timeout:18000});
+        assert.equal(await p.locator('[data-book-step]:visible').count(),1);
+        await dim(p);
+        if(process.env.BOOKING_SCREENSHOTS)await p.locator('.booking').screenshot({path:'/tmp/nb-book-'+width+'-'+n+'.png'});
+    };
+    stage('catalogue');
+    await go(p,'/contact');
+    await p.locator('a[href="/book?service=visit-1"]').click();
+    await step(1);
+    assert.equal(await p.locator('[name=service_id]:checked').inputValue(),'visit-1');
+    await p.locator('.booking-card').first().click();
+    await p.locator('#book-calendar').press('Enter');
+    await step(2);
+    await p.locator('button[data-date]:enabled').first().waitFor();
+    await p.locator('#book-next-month').press('Enter');
+    await p.locator('button[data-date]:enabled').first().click();
+    await p.locator('button[data-time]:enabled').first().click();
+    await p.locator('#book-hold').press('Enter');await step(3);
+    const held=Object.values(db.appointments).find(r=>r.status==='held');
+    assert.equal(held.end-held.start,75*60);
+    assert.match(await p.innerText('#book-countdown'),/\d+:\d\d/);
+    const second=await browser.newContext({serviceWorkers:'block'});
+    try{
+        await second.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+        const other=await second.newPage();
+        await go(other,'/book');
+        const c=await other.locator('[data-booking]').evaluate(b=>JSON.parse(b.dataset.booking));
+        const post=form=>second.request.post(base+'/book',{form:{_csrf:c.csrf,...form}});
+        const av=await (await post({action:'availability',service_id:'visit-2'})).json();
+        const times=av.slots[held.preferred_date]||[];
+        assert.ok(!times.includes(held.preferred_time));
+        assert.ok(!times.includes('09:30')&&!times.includes('10:00'));
+        assert.equal((await post({action:'release',id:held.id})).status(),409);
+        assert.equal((await post({action:'hold',service_id:'visit-2',revision:c.fees[2].revision,date:held.preferred_date,time:held.preferred_time})).status(),409);
+        assert.equal((await second.request.get(base+'/book/calendar')).status(),404);
+    }finally{await second.close();}
+    await p.locator('#book-change-time').press('Enter');await step(2);
+    assert.equal(db.appointments[held.id].status,'cancelled');
+    await p.locator('button[data-date]:enabled').first().click();
+    await p.locator('button[data-time]:enabled').first().click();
+    await p.locator('#book-hold').press('Enter');await step(3);
+    const mode=width===375?'clinic':'online';
+    await p.locator('[name=visit_mode][value='+mode+']').locator('..').click();
+    await p.fill('#book-details [name=name]','Sample Patient');
+    await p.fill('#book-details [name=email]','sample@example.test');
+    await p.fill('#book-details [name=phone]','9876543210');
+    await p.check('#book-details [name=consent]');
+    await p.locator('#book-review').press('Enter');await step(4);
+    await p.locator('#book-edit').press('Enter');await step(3);
+    await p.fill('#book-details [name=name]','Edited Patient');
+    await p.locator('#book-review').press('Enter');await step(4);
+    assert.match(await p.innerText('[data-book-step="4"]'),/Edited Patient/);
+    await p.locator('#book-confirm').press('Enter');await step(5);
+    const row=Object.values(db.appointments).find(r=>r.status==='confirmed');
+    assert.equal(row.visit_mode,mode);assert.equal(row.fee_minor,100000);
+    assert.equal(row.name,'Edited Patient');assert.ok((await p.innerText('#book-reference')).includes(row.id));
+    assert.ok(Object.values(db.mail_queue).some(m=>m.type==='appointment_confirmed' && m.status==='failed'),
+        'Missing SMTP must be recorded without losing the booking');
+    await p.reload();await step(5);
+    assert.match(await p.innerText('#book-notification'),/delivery has not been confirmed/);
+    const calendarLink=await p.locator('[data-visit-link][download]').getAttribute('href');
+    assert.ok(calendarLink.endsWith('?visit='+row.id));
+    const ics=await p.request.get(new URL(calendarLink,base).href);
+    assert.equal(ics.status(),200);assert.match(await ics.text(),/BEGIN:VEVENT[\s\S]+DTSTART:\d{8}T\d{6}Z/);
+    await p.context().addCookies([{name:'client_fixture',value:customer,url:base}]);
+    await go(p,'/account/intake?visit='+row.id);
+    const intake=p.locator('form[action="/account/intake"]');
+    await intake.locator('#intake-notes').fill('Synthetic private notes');
+    await intake.locator('[name=consent]').check();
+    await dim(p);
+    const [saved]=await Promise.all([
+        p.waitForResponse(r=>r.url().endsWith('/account/intake')&&r.request().method()==='POST'),
+        intake.locator('button').press('Enter')
+    ]);
+    assert.equal(saved.status(),302);
+    await p.waitForLoadState('load');
+    assert.equal(db.appointments[row.id].intake.notes,'Synthetic private notes');
+    await go(p,'/book');await p.locator('#book-restart').press('Enter');await step(1);
+    stage('paid booking');
+    const setup=await browser.newContext();
+    await setup.addCookies([{name:'owner_fixture',value:owner,url:base}]);
+    assert.equal(await (await setup.request.post(base+'/admin/integrations')).text(),'ready');
+    await setup.close();
+    settings.consultation_fees[0].payment_enabled=true;
+    await p.route('https://sdk.cashfree.com/js/v3/cashfree.js',r=>r.fulfill({contentType:'text/javascript',
+        body:'window.Cashfree=({mode})=>({checkout:async()=>mode==="sandbox"?{paymentDetails:{}}:{}})'}));
+    await go(p,'/book');
+    await p.locator('#book-calendar').press('Enter');
+    await p.locator('button[data-date]:enabled').last().click();
+    await p.locator('button[data-time]:enabled').last().click();
+    await p.locator('#book-hold').press('Enter');
+    await p.locator('[name=visit_mode][value=online]').check();
+    await p.fill('#book-details [name=name]','Sample Patient');
+    await p.fill('#book-details [name=email]','sample@example.test');
+    await p.fill('#book-details [name=phone]','9876543210');
+    await p.check('#book-details [name=consent]');
+    await p.locator('#book-review').press('Enter');
+    await p.locator('#book-confirm').press('Enter');
+    await p.locator('#book-checkout:visible').waitFor({timeout:7000});
+    const pending=Object.values(db.appointments).find(r=>r.status==='payment_pending');
+    assert.ok(pending);assert.equal((await p.request.get(base+'/book/calendar')).status(),404);
+    fs.writeFileSync(path.join(tmp,'fake-visit'),pending.id);
+    fs.writeFileSync(path.join(tmp,'fake-state'),'active');
+    await p.locator('#book-checkout').press('Enter');
+    await p.locator('[data-pay]:visible').waitFor();
+    await dim(p);
+    assert.equal(db.appointments[pending.id].status,'payment_pending');
+    fs.writeFileSync(path.join(tmp,'fake-state'),'paid');
+    await p.locator('[data-pay]').press('Enter');
+    await p.locator('[data-book-step="5"]:visible').waitFor();
+    assert.equal(db.appointments[pending.id].status,'confirmed');
+    assert.equal(db.appointments[pending.id].payment.status,'captured');
+    // Render the exception path after a simulated late provider callback.
+    db.appointments[pending.id].status='payment_review';
+    await go(p,'/book');
+    assert.equal(await p.locator('#book-confirmed').innerText(),'Payment needs review');
+    assert.ok(await p.locator('#book-contact').isVisible());
+    assert.ok(await p.locator('[data-visit-link][download]').isHidden());
+    await p.locator('#book-restart').press('Enter');await step(1);
+    if(width===375){
+        stage('verification without credentials');
+        settings.booking_schedule.verification='whatsapp';
+        await go(p,'/book');
+        await p.locator('#book-calendar').press('Enter');
+        await p.locator('button[data-time]:enabled').first().click();
+        await p.locator('#book-hold').press('Enter');
+        await p.fill('#book-details [name=email]','test@example.test');
+        await p.fill('#book-details [name=phone]','9876543210');
+        await p.locator('#book-send-code').press('Enter');
+        await p.locator('#book-error:visible').waitFor();
+        assert.match(await p.innerText('#book-error'),/verification is unavailable/);
+        await p.locator('#book-change-time').press('Enter');await step(2);
+    }
+    await p.context().clearCookies();
+    assert.equal((await p.request.get(base+'/book/calendar?visit='+row.id)).status(),404);
+    await p.context().addCookies([{name:'client_fixture',value:customer,url:base}]);
+    await go(p,'/account/intake?visit='+row.id);
+    assert.equal(await p.inputValue('#intake-notes'),'Synthetic private notes');
+    await p.context().clearCookies();
+    await p.context().addCookies([{name:'owner_fixture',value:owner,url:base}]);
+    await go(p,'/admin/appointments');await dim(p);assert.match(await p.innerText('body'),/Edited Patient/);
+    console.log(width,'PASS five steps, conflict, review, calendar, intake, simulated payment and admin');
+};

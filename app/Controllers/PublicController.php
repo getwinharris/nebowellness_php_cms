@@ -1,6 +1,7 @@
 <?php
 namespace App\Controllers;
-use App\Services\{AuthService,BlogService,CampaignPageService,ConsultantService,ProductService,CategoryService,SecretService,SeoService,ContactService,ReviewService,MarkdownRenderer,PublicDiscoveryService,SettingsService,SiteProfileService};
+use App\Integrations\Cashfree\CashfreeClient;
+use App\Services\{AppointmentService,BookingSchedule,BookingVerificationService,ConsultationFeeService,DatabaseService,AuthService,BlogService,CampaignPageService,ConsultantService,ProductService,CategoryService,SecretService,SeoService,ContactService,ReviewService,MarkdownRenderer,PublicDiscoveryService,SettingsService,SiteProfileService};
 final class PublicController extends BaseController {
     
     public function home(): void {
@@ -61,6 +62,290 @@ final class PublicController extends BaseController {
         $this->render('public/privacy', ['document' => $this->markdownDocument(SiteProfileService::contentPath('legal/privacy.md'))]);
     }
     
+    private function bookingOwner(): string {
+        return $_SESSION['booking_owner'] ??= bin2hex(random_bytes(24));
+    }
+
+    private function currentBooking(bool $includeExpiredPayment = false): ?array {
+        if (empty($_SESSION['booking_id'])) return null;
+        $row = (new DatabaseService())->find('appointments', $_SESSION['booking_id']);
+        if (!$row || !hash_equals((string)($row['booking_owner'] ?? ''), $this->bookingOwner())) return null;
+        if (($row['status'] === 'held' || (!$includeExpiredPayment && $row['status'] === 'payment_pending')) && $row['expires'] <= time()) return null;
+        return $row['status'] === 'cancelled' ? null : $row;
+    }
+
+    private function publicBooking(array $row): array {
+        if ($row['status']==='confirmed') {
+            try {
+                $key=\App\Services\MailQueueService::messageId('appointment_confirmed',$row['id']);
+                $row['email_status']=(new DatabaseService())->find('mail_queue',$key)['status']??'unknown';
+            } catch (\Throwable) { $row['email_status']='unknown'; }
+        }
+        return array_intersect_key($row, array_flip(['email_status','id','status','expires','preferred_date','preferred_time','service_id',
+            'service_title','timezone','visit_mode','fee_minor','currency','start','end','payment_enabled']));
+    }
+
+    public function book(): void {
+        header('Cache-Control: private, no-store');
+        $this->seoOverrides = ['title'=>'Book a consultation', 'description'=>'Choose your consultation and an available appointment time.'];
+        $booking = ['fees'=>[], 'current'=>null, 'error'=>'', 'verification'=>'none'];
+        try {
+            $settings = (new ConsultationFeeService())->settings();
+            $schedule = BookingSchedule::fromSettings($settings);
+            $catalogue = AppointmentService::catalogue($settings);
+            $current = $this->currentBooking(true);
+            $booking['notice'] = $_SESSION['booking_notice'] ?? '';
+            $booking['verify'] = $current && ($_SESSION['booking_verify'] ?? '') === $current['id'];
+            unset($_SESSION['booking_notice'], $_SESSION['booking_verify']);
+            $booking['current'] = $current ? $this->publicBooking($current) : null;
+            $booking['address'] = (new SiteProfileService())->published()['address'] ?? '';
+            $booking['timezone'] = $schedule['timezone'];
+            $booking['today'] = (new \DateTimeImmutable('now',new \DateTimeZone($schedule['timezone'])))->format('Y-m-d');
+            $booking['modes'] = $schedule['modes'];
+            $booking['verification'] = $schedule['verification'];
+            $booking['hold_minutes'] = $schedule['hold_minutes'];
+            $booking['inclusions'] = $catalogue['inclusions'];
+            if ($schedule['enabled']) foreach ($catalogue['fees'] as $fee) {
+                $booking['fees'][] = $fee + ['price'=>ConsultationFeeService::price($fee,true),
+                    'duration'=>ConsultationFeeService::duration($fee),'revision'=>AppointmentService::revision($fee,$schedule)];
+            }
+        } catch (\Throwable) {
+            $booking['error'] = 'We could not load appointments. Please try again or contact us.';
+        }
+        $booking['now'] = time();
+        $booking['csrf'] = $_SESSION['csrf_token'] ??= bin2hex(random_bytes(16));
+        $this->render('public/book',compact('booking'));
+    }
+
+    public function bookAction(): void {
+        header('Cache-Control: private, no-store');
+        $this->isApiRequest = true;
+        $this->validateCsrf();
+        $action = $_POST['action'] ?? '';
+        foreach ($_POST as $value) if (!is_string($value)) $this->jsonResponse(['error'=>'Invalid request.'],422);
+        $this->checkRateLimit('booking', 100, 300);
+        $appointments = new AppointmentService();
+        $owner = $this->bookingOwner();
+        try {
+            if ($action === 'restart') {
+                $current=$this->currentBooking();
+                if ($current && in_array($current['status'],['held','payment_pending'],true)) throw new \DomainException('Finish your current reservation first.');
+                unset($_SESSION['booking_id']);
+                $this->jsonResponse(['ok'=>true]);
+            }
+            $settings = (new ConsultationFeeService())->settings();
+            $schedule = BookingSchedule::fromSettings($settings);
+            if ($action === 'availability') {
+                $fee = AppointmentService::fee($settings,$_POST['service_id'] ?? '');
+                $now = time();
+                $busy = AppointmentService::busy((new DatabaseService())->read('appointments'),$now);
+                $this->jsonResponse(['slots'=>(object)BookingSchedule::slots($schedule,$fee,$busy,$now),'now'=>$now]);
+            }
+            if ($action === 'hold') {
+                $this->checkRateLimit('booking-hold', 12, 600);
+                $id = bin2hex(random_bytes(12));
+                $row = $appointments->change('hold',['id'=>$id,'owner'=>$owner,'service_id'=>$_POST['service_id']??'',
+                    'revision'=>$_POST['revision']??'', 'date'=>$_POST['date']??'', 'time'=>$_POST['time']??'']);
+                $_SESSION['booking_id'] = $id;
+                $this->jsonResponse(['booking'=>$this->publicBooking($row),'now'=>time()]);
+            }
+            $row = $this->currentBooking();
+            if (!$row || !hash_equals($row['id'], $_POST['id']??'')) throw new \DomainException('Reservation expired or changed. Please choose another time.');
+            $id = $row['id'];
+            if ($action === 'send_code') {
+                $this->checkRateLimit('booking-code', 6, 600);
+                $fee = AppointmentService::fee($settings,$row['service_id']);
+                if (!$schedule['enabled'] || !hash_equals($row['booking_revision'],AppointmentService::revision($fee,$schedule))) {
+                    throw new \DomainException('The consultation changed. Reload and select your appointment again.');
+                }
+                (new BookingVerificationService())->send($row,$schedule['verification'],$_POST);
+                $this->jsonResponse(['ok'=>true]);
+            }
+            if ($action === 'release') {
+                $appointments->change('release',compact('id','owner'));
+                unset($_SESSION['booking_id']);
+                $this->jsonResponse(['ok'=>true]);
+            }
+            if ($action === 'confirm') {
+                $details = array_intersect_key($_POST,array_flip(['name','phone','email','visit_mode','consent']));
+                $paymentMode = null;
+                if ($row['status'] === 'held' && $schedule['verification'] !== 'none') {
+                    $this->checkRateLimit('booking-verify', 12, 600);
+                    AppointmentService::details($details,$schedule);
+                    (new BookingVerificationService())->verify($row,$schedule['verification'],$_POST);
+                }
+                if ($row['status'] === 'held' && $row['payment_enabled']) {
+                    $secrets = (new SecretService())->all();
+                    $paymentMode = $secrets['cashfree_mode'] ?? 'test';
+                    $this->bookingGateway($secrets,$paymentMode);
+                }
+                $row = $appointments->change('confirm',compact('id','owner','details') + [
+                    'payment_mode'=>$paymentMode, 'verification_channel'=>$schedule['verification'],
+                ]);
+                unset($_SESSION['booking_challenge']);
+                $this->jsonResponse(['booking'=>$this->publicBooking($row),'now'=>time()]);
+            }
+            throw new \InvalidArgumentException('Unknown booking action.');
+        } catch (\InvalidArgumentException $e) {
+            $this->jsonResponse(['error'=>$e->getMessage()],422);
+        } catch (\DomainException $e) {
+            $this->jsonResponse(['error'=>$e->getMessage()],409);
+        } catch (\Throwable) {
+            $this->jsonResponse(['error'=>'Could not verify this reservation. Reload to check its status.'],503);
+        }
+    }
+
+    private function bookingGateway(array $secrets, string $mode): array {
+        $config = require app_path('config/database.php');
+        $site = CashfreeClient::siteOrigin($config['app_url'], $mode, $secrets['cashfree_test_origin'] ?? '');
+        return [new CashfreeClient($mode, $secrets['cashfree_'.$mode.'_app_id'] ?? '', $secrets['cashfree_'.$mode.'_secret_key'] ?? ''), $site];
+    }
+
+    /** Both callbacks re-read the order and captured payment with the original environment. */
+    private function reconcileBooking(array $row, CashfreeClient $client, ?string $expectedId = null): void {
+        if ($row['status'] !== 'payment_pending') {
+            if (in_array($row['status'], ['confirmed','payment_review'], true)
+                && ($expectedId === null || ($row['payment']['id'] ?? '') === $expectedId)) return;
+            throw new \DomainException('Unexpected payment state.');
+        }
+        $payment = $client->verifiedPayment(AppointmentService::cashfreeSession($row), $expectedId);
+        (new AppointmentService())->change('capture',['id'=>$row['id'],'payment'=>$payment]);
+    }
+
+    public function bookingPay(): void {
+        header('Cache-Control: private, no-store');
+        $this->validateCsrf();
+        $this->checkRateLimit('booking-payment', 20, 300);
+        try {
+            $row = $this->currentBooking(true);
+            if (!$row || $row['id'] !== ($_POST['id'] ?? null) || empty($row['payment_enabled'])) {
+                $this->renderNotFound();
+                return;
+            }
+            if ($row['status'] !== 'payment_pending') $this->redirect('/book',303);
+            $session = AppointmentService::cashfreeSession($row);
+            $mode = $session['payment_mode'];
+            $secrets = (new SecretService())->all();
+            [$client,$site] = $this->bookingGateway($secrets,$mode);
+            if (($_POST['intent'] ?? '') === 'verify') {
+                $this->reconcileBooking($row,$client);
+                $this->redirect('/book',303);
+            }
+            CashfreeClient::checkoutMode($session, $secrets['cashfree_mode'] ?? 'test');
+            if ($row['expires'] <= time()) throw new \DomainException('Your hold has expired. Please check payment status.');
+            // A retry uses the original order. A lost create response reuses its idempotency key.
+            if (empty($row['payment']['created'])) unset($session['order_id']);
+            $order = $client->checkout($session,$row['phone'],$site);
+            $row = (new AppointmentService())->change('attach_order',['id'=>$row['id'],'owner'=>$this->bookingOwner(),'order_id'=>$order['id']]);
+            if ($row['status'] !== 'payment_pending' || $row['expires'] <= time()) $this->redirect('/book',303);
+            $paymentSession = $order['session'];
+            $this->seoOverrides = ['title'=>'Consultation payment'];
+            $this->render('public/booking-checkout', compact('row','paymentSession','mode'));
+            return;
+        } catch (\DomainException $error) {
+            $_SESSION['booking_notice'] = $error->getMessage();
+        } catch (\Throwable) {
+            $_SESSION['booking_notice'] = 'Payment could not be verified yet. Check its status before trying again or contact the clinic.';
+        }
+        $this->redirect('/book',303);
+    }
+
+    public function bookingReturn(string $id): void {
+        header('Cache-Control: private, no-store');
+        $row = $this->currentBooking(true);
+        if (!$row || $row['id'] !== $id || empty($row['payment_enabled'])) {
+            $this->renderNotFound();
+            return;
+        }
+        // Never trust a redirect as payment proof. The booking form submits a CSRF-protected status check.
+        if ($row['status'] === 'payment_pending') $_SESSION['booking_verify'] = $id;
+        $this->redirect('/book',303);
+    }
+
+    public function bookingWebhook(string $mode, string $id): void {
+        if (!in_array($mode,['test','live'],true) || !preg_match('/^[a-f0-9]{24}$/D',$id)) $this->jsonResponse(['error'=>'Invalid callback'],404);
+        try {
+            [$client] = $this->bookingGateway((new SecretService())->all(),$mode);
+            $raw = (string)file_get_contents('php://input',false,null,0,262145);
+            if (!$client->authentic($raw,$_SERVER['HTTP_X_WEBHOOK_TIMESTAMP'] ?? '',$_SERVER['HTTP_X_WEBHOOK_SIGNATURE'] ?? '')) {
+                $this->jsonResponse(['error'=>'Invalid notification'],403);
+            }
+            $event = json_decode($raw,true,64,JSON_BIGINT_AS_STRING);
+            if (!is_string($event['type'] ?? null)) $this->jsonResponse(['error'=>'Invalid event'],400);
+            if ($event['type'] !== 'PAYMENT_SUCCESS_WEBHOOK') $this->jsonResponse(['received'=>true]);
+            $payment = $event['data']['payment'] ?? [];
+            $paymentId = $payment['cf_payment_id'] ?? '';
+            if (($payment['payment_status'] ?? '') !== 'SUCCESS' || (!is_int($paymentId) && !is_string($paymentId))
+                || !preg_match('/^[1-9][0-9]{0,31}$/D',(string)$paymentId)) $this->jsonResponse(['error'=>'Invalid payment'],422);
+            $row = (new DatabaseService())->find('appointments',$id);
+            if (!$row || ($row['payment']['mode'] ?? '') !== $mode ||
+                AppointmentService::cashfreeSession($row)['order_id'] !== ($event['data']['order']['order_id'] ?? '')) throw new \DomainException();
+            $this->reconcileBooking($row,$client,(string)$paymentId);
+        } catch (\DomainException) {
+            $this->jsonResponse(['error'=>'Payment does not match this reservation'],409);
+        } catch (\Throwable) {
+            $this->jsonResponse(['error'=>'Retry notification later'],503);
+        }
+        $this->jsonResponse(['received'=>true]);
+    }
+
+    /** Only the originating browser or the authenticated patient may export this event. */
+    private function confirmedVisit(string $id, bool $allowGuest): ?array {
+        if (!preg_match('/^[0-9a-f]{24}$/D',$id)) return null;
+        $row=(new DatabaseService())->find('appointments',$id);
+        if (!$row || !isset($row['booking_owner']) || $row['status']!=='confirmed') return null;
+        if ($allowGuest && hash_equals($row['booking_owner'],$this->bookingOwner())) return $row;
+        $user=(new AuthService())->user();
+        $email=strtolower(trim((string)($user['email']??'')));
+        return ($user['role']??'')==='customer' && $email!=='' && hash_equals($row['customer_email'],$email) ? $row : null;
+    }
+
+    public function intake(): void {
+        header('Cache-Control: private, no-store');
+        header('Referrer-Policy: no-referrer');
+        $id = $_POST['id'] ?? $_GET['visit'] ?? $_SESSION['booking_id'] ?? '';
+        if (!is_string($id) || !preg_match('/^[0-9a-f]{24}$/D',$id)) { $this->renderNotFound(); return; }
+        if (!(new AuthService())->user()) {
+            $_SESSION['intake_return'] = ['visit'=>$id,'expires'=>time()+1800];
+            $this->redirect('/login');
+        }
+        $row=$this->confirmedVisit($id,false);
+        if (!$row) { $this->renderNotFound(); return; }
+        $email=$row['customer_email'];
+        $this->seoKey='account';
+        $error='';
+        $notes=$row['intake']['notes']??'';
+        if ($_SERVER['REQUEST_METHOD']==='POST') {
+            $this->validateCsrf();
+            $this->checkRateLimit('intake', 6, 300);
+            $notes=is_string($_POST['notes']??null)?trim($_POST['notes']):'';
+            if ($notes==='' || mb_strlen($notes)>2000 || ($_POST['consent']??'')!=='1' || ($_POST['id']??'')!==$row['id']) {
+                $error='Check the reference, add up to 2,000 characters and agree to share this information.';
+            } else {
+                try {
+                    (new AppointmentService())->change('intake',['owner'=>$row['booking_owner'],'id'=>$row['id'],'email'=>$email,
+                        'intake'=>['notes'=>$notes,'consented_at'=>date('c')]]);
+                    $this->flash('Your intake has been saved.','success');
+                    $this->redirect('/account/intake?visit='.$id);
+                } catch (\Throwable) { $error='We could not save your intake. Please try again.'; }
+            }
+        }
+        $this->render('account/intake',compact('row','notes','error'));
+    }
+
+    public function bookingCalendar(): void {
+        header('Cache-Control: private, no-store');
+        $id=$_GET['visit'] ?? $_SESSION['booking_id'] ?? '';
+        $row=is_string($id)?$this->confirmedVisit($id,true):null;
+        if (!$row) { $this->renderNotFound(); return; }
+        header('Content-Type: text/calendar; charset=utf-8');
+        header('Content-Disposition: attachment; filename="consultation.ics"');
+        $stamp = static fn(int $time) => gmdate('Ymd\THis\Z',$time);
+        echo implode("\r\n",['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//bapXcms//Consultations//EN','BEGIN:VEVENT',
+            'UID:'.$row['id'].'@appointments','DTSTAMP:'.$stamp(time()),'DTSTART:'.$stamp($row['start']),'DTEND:'.$stamp($row['end']),
+            'SUMMARY:'.($row['visit_mode']==='online'?'Online consultation':'Clinic consultation'),'END:VEVENT','END:VCALENDAR','']);
+    }
+
     public function consult(): void {
         $this->redirect('/contact');
     }

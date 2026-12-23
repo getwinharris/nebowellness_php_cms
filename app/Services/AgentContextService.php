@@ -31,7 +31,7 @@ final class AgentContextService {
             $shopEnabled ? $this->store->read('orders') : [],
             $shopEnabled ? $this->store->read('products') : [],
             count($this->store->read('consultants')),
-            count($this->store->read('appointments')),
+            count((new AppointmentService($this->store))->all()),
             count((new SupportTicketService($this->store))->inbox())
         );
     }

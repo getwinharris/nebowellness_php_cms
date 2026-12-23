@@ -48,14 +48,14 @@ final class OwnerAbilityService
         $tickets=$this->supportEnquiries([]);
         $out=['registered_users'=>count($this->store->read('users')),
             'consultants'=>count($this->store->read('consultants')),
-            'historical_appointments'=>count($this->store->read('appointments')),
+            'historical_appointments'=>count(array_filter($this->store->read('appointments'),static fn($row)=>!isset($row['booking_owner']))),
             'support_tickets'=>$tickets['total'],'shop_enabled'=>false,
             'scope'=>'Current stored operational counts; not a time-filtered report.'];
         return $out;
     }
 
     public function appointments(): array {
-        return self::summariseAppointments($this->store->read('appointments'));
+        return self::summariseAppointments(array_filter($this->store->read('appointments'),static fn($row)=>!isset($row['booking_owner'])));
     }
 
     public static function summariseAppointments(array $rows): array {

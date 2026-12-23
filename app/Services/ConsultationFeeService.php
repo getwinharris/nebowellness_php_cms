@@ -2,7 +2,7 @@
 declare(strict_types=1);
 namespace App\Services;
 
-/** Published display fees, not payable session offers or appointment reservations. */
+/** The published price list omits the owner controls used by the booking flow. */
 final class ConsultationFeeService {
     public const CURRENCIES=['INR'=>'₹','USD'=>'USD ','EUR'=>'€','GBP'=>'£','SGD'=>'SGD ','AED'=>'AED ','AUD'=>'AUD ','CAD'=>'CAD '];
     public const LIMIT=20;
@@ -39,8 +39,18 @@ final class ConsultationFeeService {
         if (!in_array($status,['draft','published'],true)) throw new \InvalidArgumentException('Select draft or published.');
         $min=self::whole($input['min_minutes']??null,1,1440);$max=self::whole($input['max_minutes']??null,1,1440);
         if ($max<$min) throw new \InvalidArgumentException('Maximum duration cannot be below minimum duration.');
-        return ['id'=>$id,'title'=>self::text($input['title']??null,100,true),'description'=>self::text($input['description']??'',500),
-            'amount_minor'=>self::minorUnits($input['amount']??null),'currency'=>$currency,'min_minutes'=>$min,'max_minutes'=>$max,
+        $amount=self::minorUnits($input['amount']??null);
+        $bookable=array_key_exists('bookable',$input)?$input['bookable']:true;
+        $pay=array_key_exists('payment_enabled',$input)?$input['payment_enabled']:false;
+        foreach ([$bookable,$pay] as $flag) {
+            if (!in_array($flag,[true,false,'1','0'],true)) throw new \InvalidArgumentException('Check booking and payment options.');
+        }
+        if ($pay && ($currency!=='INR' || $amount<100 || $amount>99999999)) {
+            throw new \InvalidArgumentException('Online payment requires an INR fee between ₹1 and ₹999,999.99.');
+        }
+        return ['id'=>$id,'badge'=>self::text($input['badge']??'',60),'title'=>self::text($input['title']??null,100,true),'description'=>self::text($input['description']??'',500),
+            'amount_minor'=>$amount,'currency'=>$currency,'min_minutes'=>$min,'max_minutes'=>$max,
+            'bookable'=>(bool)$bookable,'payment_enabled'=>(bool)$pay,
             'display_order'=>self::whole($input['display_order']??0,0,9999),'status'=>$status,'inclusions'=>self::lines($input['inclusions']??'')];
     }
     public static function isFeeQuestion(string $question): bool {
@@ -192,7 +202,7 @@ final class ConsultationFeeService {
     }
     public function published(): array {
         $catalog=self::fromSettings($this->settings());
-        $catalog['fees']=array_map(static fn(array $row):array=>array_diff_key($row,['status'=>true,'display_order'=>true])+['display_price'=>self::price($row),'duration'=>self::duration($row)],$catalog['fees']);
+        $catalog['fees']=array_map(static fn(array $row):array=>array_diff_key($row,['status'=>true,'display_order'=>true,'badge'=>true,'bookable'=>true,'payment_enabled'=>true])+['display_price'=>self::price($row),'duration'=>self::duration($row)],$catalog['fees']);
         if (!$catalog['fees']) $catalog['inclusions']=[];
         return $catalog+['source'=>self::SOURCE,'scope'=>self::PUBLIC_SCOPE];
     }
@@ -200,7 +210,9 @@ final class ConsultationFeeService {
         $settings=$this->settings();
         $catalog=self::fromSettings($settings,false);
         $patch=['id'=>SettingsService::SETTINGS_ID];
-        if (($input['fee_action']??'')==='inclusions') {
+        if (($input['fee_action']??'')==='schedule') {
+            $patch['booking_schedule']=BookingSchedule::normalize($input);
+        } elseif (($input['fee_action']??'')==='inclusions') {
             $patch['consultation_inclusions']=self::lines($input['shared_inclusions']??null);
         } elseif (($input['fee_action']??'')==='save') {
             $id=$input['fee_id']??'';
@@ -209,6 +221,7 @@ final class ConsultationFeeService {
             foreach ($rows as $index=>$row) if ($row['id']===$id) {$existing=$index;break;}
             if ($id===''&&count($rows)>=self::LIMIT) throw new \DomainException('The catalogue is full. Edit an existing entry.');
             if ($id!==''&&$existing===null) throw new \DomainException('This fee record no longer exists.');
+            if ($existing!==null) $input+=array_intersect_key($rows[$existing],['badge'=>true,'bookable'=>true,'payment_enabled'=>true]);
             $record=self::normalize($input,$id===''?'fee-'.bin2hex(random_bytes(8)):$id);
             if ($existing===null) $rows[]=$record; else $rows[$existing]=$record;
             $patch['consultation_fees']=$rows;

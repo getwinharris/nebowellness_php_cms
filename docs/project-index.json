@@ -3,10 +3,10 @@
     "source": "App\\Services\\ProjectMapService::scan()",
     "note": "Authoritative inventory of what exists. If it is not here, it does not exist — do not assume, add it first.",
     "summary": {
-        "routes": 131,
+        "routes": 139,
         "controllers": 14,
-        "services": 78,
-        "views": 73,
+        "services": 80,
+        "views": 76,
         "collections": 27
     },
     "routes": [
@@ -94,6 +94,28 @@
                 "/account/therapy"
             ],
             "services": [
+                "AuthService"
+            ]
+        },
+        {
+            "method": "GET",
+            "path": "/account/intake",
+            "name": "booking.intake",
+            "controller": "PublicController@intake",
+            "view": "account/intake",
+            "services": [
+                "AppointmentService",
+                "AuthService"
+            ]
+        },
+        {
+            "method": "POST",
+            "path": "/account/intake",
+            "name": "booking.intake.save",
+            "controller": "PublicController@intake",
+            "view": "account/intake",
+            "services": [
+                "AppointmentService",
                 "AuthService"
             ]
         },
@@ -1142,6 +1164,74 @@
         },
         {
             "method": "GET",
+            "path": "/book",
+            "name": "booking",
+            "controller": "PublicController@book",
+            "view": "public/book",
+            "services": [
+                "AppointmentService",
+                "BookingSchedule",
+                "ConsultationFeeService",
+                "SiteProfileService"
+            ]
+        },
+        {
+            "method": "POST",
+            "path": "/book",
+            "name": "booking.action",
+            "controller": "PublicController@bookAction",
+            "view": "public/book",
+            "services": [
+                "AppointmentService",
+                "BookingSchedule",
+                "BookingVerificationService",
+                "EmailOtpService",
+                "SecretService",
+                "ConsultationFeeService",
+                "MailQueueService",
+                "DatabaseService"
+            ]
+        },
+        {
+            "method": "GET",
+            "path": "/book/calendar",
+            "name": "booking.calendar",
+            "controller": "PublicController@bookingCalendar",
+            "view": "public/book",
+            "services": [
+                "AppointmentService",
+                "DatabaseService"
+            ]
+        },
+        {
+            "method": "POST",
+            "path": "/book/pay",
+            "name": "booking.pay",
+            "controller": "PublicController@bookingPay",
+            "view": "public/booking-checkout",
+            "services": [
+                "AppointmentService",
+                "SecretService",
+                "MailQueueService",
+                "DatabaseService"
+            ]
+        },
+        {
+            "method": "GET",
+            "path": "/book/return/{id}",
+            "name": "booking.return",
+            "controller": "PublicController@bookingReturn",
+            "view": "",
+            "redirects": [
+                "/book"
+            ],
+            "services": [
+                "AppointmentService",
+                "DatabaseService"
+            ]
+        },
+        {
+            "method": "GET",
             "path": "/campaigns",
             "name": "campaigns",
             "controller": "PublicController@campaigns",
@@ -1495,6 +1585,19 @@
         },
         {
             "method": "POST",
+            "path": "/payment/booking/cashfree/webhook/{mode}/{id}",
+            "name": "booking.cashfree.webhook",
+            "controller": "PublicController@bookingWebhook",
+            "view": "public/book",
+            "services": [
+                "AppointmentService",
+                "SecretService",
+                "MailQueueService",
+                "DatabaseService"
+            ]
+        },
+        {
+            "method": "POST",
             "path": "/payment/therapy/cashfree/webhook/{mode}",
             "name": "therapy.cashfree.webhook",
             "controller": "TherapyController@cashfreeWebhook",
@@ -1727,6 +1830,7 @@
             "/account/therapy",
             "/admin",
             "/ai-assistants",
+            "/book",
             "/contact",
             "/login",
             "/logout",
@@ -1785,6 +1889,8 @@
         "BlogDraftService",
         "BlogRevisionStore",
         "BlogService",
+        "BookingSchedule",
+        "BookingVerificationService",
         "BrandAssetService",
         "CampaignPageService",
         "CartService",
@@ -1848,6 +1954,7 @@
     "views": [
         "account/_nav",
         "account/install",
+        "account/intake",
         "account/invoice",
         "account/order",
         "account/orders",
@@ -1898,6 +2005,8 @@
         "public/about",
         "public/blog",
         "public/blog-post",
+        "public/book",
+        "public/booking-checkout",
         "public/campaign",
         "public/campaigns",
         "public/cart",

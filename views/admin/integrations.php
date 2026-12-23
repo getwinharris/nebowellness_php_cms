@@ -64,6 +64,11 @@ $configuredCredentials = array_filter($credentialFields, static fn(string $key):
             Set <strong>From Email</strong> to an address your mail provider allows for this mailbox.
             <strong>Admin Notification Email</strong> is where your team receives alerts.
         </p>
+        <h3 id="booking-verification">Booking verification</h3>
+        <p>For SMS or WhatsApp, use a Twilio Verify service with six-digit codes and the selected channel enabled. Save the credentials here, then choose the method in <a href="/admin/settings#consultation-catalogue">Consultation fees</a>. Email codes use the SMTP settings above.</p>
+        <?php foreach (\App\Services\SecretService::VERIFY_CREDENTIALS as $key=>$label): ?>
+            <label><?= e($label) ?><input type="password" name="<?= e($key) ?>" autocomplete="new-password" placeholder="<?= isset($configuredCredentials[$key]) ? 'Saved · leave blank to keep' : 'Not configured' ?>"></label>
+        <?php endforeach; ?>
         </section>
         <section class="connection-fields" id="google-login" data-owner-area="Google sign-in" tabindex="-1">
         <h2>Google Login</h2>
