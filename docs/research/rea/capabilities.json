@@ -3944,6 +3944,18 @@
         "a2ui-06"
       ],
       "summary": "AiClient and SecretService normalize Chat Completions URLs and retry a Gemma capacity error on the alternate model. SupportBotService and AdminController keep provider text separate from local state. PublicDiscoveryService, browserTools and McpReadService project NativeAbilityRegistry reads with session or explicit grant checks. See tests/agent-failover.test.cjs, tests/ai-probe.test.cjs, tests/public-webmcp.test.cjs and tests/browser/session-webmcp.cjs. No completion credit for native browser or live provider acceptance. Team order remains hosted and tests/browser/team-showcase.cjs checks active colour."
+    },
+    {
+      "id": "267-team-forward-previews",
+      "date": "2026-12-23",
+      "issues": [
+        267
+      ],
+      "components": [
+        "cms-07",
+        "cms-08"
+      ],
+      "summary": "Reviewed assets/team-showcase.js against the published consultant order. Desktop previews now show the next two profiles with wraparound. tests/browser/team-showcase.cjs measures visible portrait positions after selection and breakpoint changes. No storage, media or CMS coverage change."
     }
   ]
 }

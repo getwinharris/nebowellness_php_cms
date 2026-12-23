@@ -288,8 +288,10 @@ the same individual. Never invent a practitioner, likeness or registration detai
 Retain initials for empty and default photos. Keep portraits in site media and out
 of the reusable source distribution.
 
-On desktop, align the two smaller previews to the bottom of the featured 4:5
-portrait. Show the selected name, speciality, credentials, optional registration,
+On desktop, show the next two practitioners to the left of the featured 4:5
+portrait, with the next practitioner closest to it. The first view reads 3, 2, 1
+from left to right. Wrap in published order and align the portrait bottoms.
+Show the selected name, speciality, credentials, optional registration,
 biography and consultation link alongside it. Reserve space for the longest bio.
 Below 1129px put the details beneath the images. Below 744px show the current
 portrait on the left and the next one on the right. Give every photo button a

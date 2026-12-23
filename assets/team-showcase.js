@@ -22,9 +22,9 @@
         cards.forEach((card, position) => {
             const active = selected === position;
             card.classList.toggle('is-rail-current', active);
-            // Keep the next practitioner beside the active one, plus the previous on desktop.
+            // Preview the next two practitioners in published order, or just the next on phones.
             const offset = (position - selected + cards.length) % cards.length;
-            card.hidden = offset > 1 && (phone.matches || offset !== cards.length - 1);
+            card.hidden = offset > (phone.matches ? 1 : 2);
             card.style.order = String(offset);
             portraits[position].setAttribute('aria-pressed', String(active));
             portraits[position].tabIndex = active ? 0 : -1;
