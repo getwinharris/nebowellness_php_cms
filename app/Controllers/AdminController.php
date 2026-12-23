@@ -24,10 +24,8 @@ final class AdminController extends BaseController {
         $shopEnabled = module_on('shop');
         $productCount = $shopEnabled ? count((new ResourceService('products'))->all()) : 0;
         $orderCount = $shopEnabled ? count((new ResourceService('orders'))->all()) : 0;
-        // Public consultation booking has been retired, but historical requests remain
-        // an owner responsibility. Keep them visible from the admin dashboard rather
-        // than making their recovery depend on a public-site module flag.
-        $appointments = (new ResourceService('appointments'))->all();
+        // Preserve historical records alongside scheduled visits. Never count temporary holds.
+        $appointments = (new \App\Services\AppointmentService())->all();
         $dashboardDays = ($_GET['days'] ?? null) === '30' ? 30 : 7;
         $agentMonitoring = null;
         try { $agentMonitoring = (new AuditLogService())->dashboardForPeriod($dashboardDays); }
@@ -151,7 +149,11 @@ final class AdminController extends BaseController {
         $id=(string)($_POST['id']??'');
         (new ResourceService('consultants'))->delete($id); (new AuditLogService())->record('delete','consultants',$id); $this->flash('Deleted.','info'); $this->redirect('/admin/consultants');
     }
-    public function appointments(): void{$this->list('Sessions','appointments');}
+    public function appointments(): void {
+        $items=(new \App\Services\AppointmentService())->all();
+        usort($items,static fn($a,$b)=>strcmp($b['created_at']??'', $a['created_at']??''));
+        $this->render('admin/list',['pageTitle'=>'Sessions','title'=>'Sessions','collection'=>'appointments','items'=>$items]);
+    }
     public function consultationAnalytics(): void{$this->render('admin/consultation-analytics',['pageTitle'=>'Consultation Analytics','metrics'=>(new ConsultationService())->analytics()]);}
     public function campaigns(): void{$this->requireModule('campaigns');$this->resource('Campaign Pages','campaign_pages',$this->schemaFields('campaign_pages',['title','slug','summary','body','payment_enabled','payment_fee_paise','image_url','cta_label','cta_url','form_title','form_intro','form_button','form_success','form_phone','form_message','form_fields','form_require_otp','seo_title','seo_description','status']));}
     public function saveCampaign(): void{

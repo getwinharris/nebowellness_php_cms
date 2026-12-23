@@ -63,14 +63,11 @@ final class MailStorageService {
     }
 
     public function updateOutboxForQueue(string $queueId, string $status, array $extra = []): void {
-        $records = $this->store->read('mail_outbox');
-        foreach ($records as &$record) {
-            if (($record['queue_id'] ?? '') !== $queueId) continue;
-            $record = array_merge($record, $extra, ['status' => $status]);
-            break;
+        $id = 'out_' . $queueId;
+        $record = $this->store->find('mail_outbox',$id);
+        if (($record['queue_id'] ?? '') === $queueId) {
+            $this->store->upsert('mail_outbox',['id'=>$id,'status'=>$status]+$extra);
         }
-        unset($record);
-        $this->store->write('mail_outbox', $records);
     }
 
     private function sorted(string $collection): array {

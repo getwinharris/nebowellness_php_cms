@@ -2,6 +2,17 @@
 $__settings=(new \App\Services\SettingsService())->public();
 $__profile=(new \App\Services\SiteProfileService())->published();
 $__referenceSite = \App\Services\SiteProfileService::referenceEnabled();
+$__bookable = [];
+$__focus = [];
+if (!empty($__settings['booking_schedule']['enabled'])) {
+    try {
+        $__schedule = \App\Services\BookingSchedule::fromSettings($__settings);
+        if ($__schedule['enabled']) {
+            $__bookable = array_column(\App\Services\AppointmentService::catalogue($__settings)['fees'],'id');
+            $__focus = $__schedule['focus'];
+        }
+    } catch (\Throwable) { error_log('Appointment links unavailable.'); }
+}
 $__logo=$__profile['logo_url'];
 $__favicon=$__profile['favicon_url'];
 $__faviconMime=\App\Services\SiteProfileService::faviconMime($__favicon);
@@ -163,7 +174,7 @@ if (in_array('blog', array_column($__navItems, 'key'), true)) {
                 </div>
             </div>
             <div class="navigation-drawer__footer">
-                <a class="btn btn-primary" href="/contact#contact-form">Request a consultation
+                <a class="btn btn-primary" href="<?= $__bookable ? '/book' : '/contact#contact-form' ?>"><?= $__bookable ? 'Book a consultation' : 'Request a consultation' ?>
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg>
                 </a>
             </div>
@@ -199,7 +210,8 @@ if (in_array('blog', array_column($__navItems, 'key'), true)) {
         </details>
         <?php endif; ?>
         <a href="/contact" class="header-contact">Contact</a>
-        <a href="/contact#contact-form" class="header-book">Enquire now</a>
+        <?php if ($__bookable): ?><a href="/book" class="header-book">Book a consultation</a>
+        <?php else: ?><a href="/contact#contact-form" class="header-book">Enquire now</a><?php endif; ?>
     </div>
 </header>
 <main id="main-content" tabindex="-1" class="<?= $currentPath === '/' ? 'home-main' : '' ?>">

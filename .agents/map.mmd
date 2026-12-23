@@ -7,11 +7,11 @@ flowchart LR
   classDef arch fill:#f1f5f9,stroke:#475569,color:#1e293b
   classDef nav fill:#fff7ed,stroke:#c2410c,color:#7c2d12
 
-  subgraph ARCH["Architecture Overview — 131 routes, 14 controllers, 78 services, 73 views, 0 data files, 22 tools"]
-    arch_routes["> Routes: 131 (Public + Auth + Payment + Admin + Support)"]:::arch
+  subgraph ARCH["Architecture Overview — 139 routes, 14 controllers, 80 services, 76 views, 0 data files, 22 tools"]
+    arch_routes["> Routes: 139 (Public + Auth + Payment + Admin + Support)"]:::arch
     arch_ctrl["> Controllers: 14"]:::arch
-    arch_svc["> Services: 78"]:::arch
-    arch_views["> Views: 73"]:::arch
+    arch_svc["> Services: 80"]:::arch
+    arch_views["> Views: 76"]:::arch
     arch_data["> Collections: 27 schema | 0 files"]:::arch
     arch_tools["> Tools: 22"]:::arch
     arch_gaps["> Gaps: 17"]:::arch
@@ -27,6 +27,13 @@ flowchart LR
     route_get_spiritual["GET /spiritual — Legacy URL — redirects to About Nebo"]:::route
     route_get_terms["GET /terms — Terms of Service — 15 sections, legal"]:::route
     route_get_privacy["GET /privacy — Privacy Policy — 14 sections, data handling"]:::route
+    route_get_account_intake["GET /account/intake"]:::route
+    route_post_account_intake["POST /account/intake"]:::route
+    route_get_book["GET /book"]:::route
+    route_post_book["POST /book"]:::route
+    route_post_book_pay["POST /book/pay"]:::route
+    route_get_book_return_id["GET /book/return/{id}"]:::route
+    route_get_book_calendar["GET /book/calendar"]:::route
     route_get_consult["GET /consult — Retired consultation URL — redirects to Contact"]:::route
     route_get_consult_slug["GET /consult/{slug} — Retired consultant URL — redirects to Contact"]:::route
     route_get_temples["GET /temples — Legacy URL — redirects to About Nebo"]:::route
@@ -100,6 +107,7 @@ flowchart LR
   end
 
   subgraph ROUTES_PAYMENT["PAYMENT Routes"]
+    route_post_payment_booking_cashfree_webhook_mode_id["POST /payment/booking/cashfree/webhook/{mode}/{id}"]:::route
     route_post_payment_therapy_webhook_mode["POST /payment/therapy/webhook/{mode}"]:::route
     route_post_payment_therapy_cashfree_webhook_mode["POST /payment/therapy/cashfree/webhook/{mode}"]:::route
   end
@@ -192,6 +200,7 @@ flowchart LR
     nav_logout["/logout"]:::nav
     nav_account_therapy["/account/therapy"]:::nav
     nav_ai_assistants["/ai-assistants"]:::nav
+    nav_book["/book"]:::nav
     nav_contact["/contact"]:::nav
     nav_login["/login"]:::nav
     nav_privacy["/privacy"]:::nav
@@ -243,6 +252,8 @@ flowchart LR
     service_blogdraftservice["BlogDraftService"]:::code
     service_blogrevisionstore["BlogRevisionStore"]:::code
     service_blogservice["BlogService"]:::code
+    service_bookingschedule["BookingSchedule"]:::code
+    service_bookingverificationservice["BookingVerificationService"]:::code
     service_brandassetservice["BrandAssetService"]:::code
     service_campaignpageservice["CampaignPageService"]:::code
     service_cartservice["CartService"]:::code
@@ -307,6 +318,7 @@ flowchart LR
   subgraph VIEWS["Views"]
     view_account_nav["account/_nav"]:::code
     view_account_install["account/install"]:::code
+    view_account_intake["account/intake"]:::code
     view_account_invoice["account/invoice"]:::code
     view_account_order["account/order"]:::code
     view_account_orders["account/orders"]:::code
@@ -357,6 +369,8 @@ flowchart LR
     view_public_about["public/about"]:::code
     view_public_blog["public/blog"]:::code
     view_public_blog_post["public/blog-post"]:::code
+    view_public_book["public/book"]:::code
+    view_public_booking_checkout["public/booking-checkout"]:::code
     view_public_campaign["public/campaign"]:::code
     view_public_campaigns["public/campaigns"]:::code
     view_public_cart["public/cart"]:::code
@@ -493,6 +507,26 @@ flowchart LR
   controller_publiccontroller -. renders .-> view_public_terms
   route_get_privacy --> controller_publiccontroller
   controller_publiccontroller -. renders .-> view_public_privacy
+  route_get_account_intake --> controller_publiccontroller
+  controller_publiccontroller --> service_appointmentservice
+  controller_publiccontroller --> service_authservice
+  controller_publiccontroller -. renders .-> view_account_intake
+  route_post_account_intake --> controller_publiccontroller
+  route_get_book --> controller_publiccontroller
+  controller_publiccontroller --> service_bookingschedule
+  controller_publiccontroller -. renders .-> view_public_book
+  route_post_book --> controller_publiccontroller
+  controller_publiccontroller --> service_bookingverificationservice
+  controller_publiccontroller --> service_emailotpservice
+  controller_publiccontroller --> service_secretservice
+  controller_publiccontroller --> service_mailqueueservice
+  controller_publiccontroller --> service_databaseservice
+  route_post_book_pay --> controller_publiccontroller
+  controller_publiccontroller -. renders .-> view_public_booking_checkout
+  route_get_book_return_id --> controller_publiccontroller
+  route_get_book_return_id -. redirects .-> route_get_book
+  route_post_payment_booking_cashfree_webhook_mode_id --> controller_publiccontroller
+  route_get_book_calendar --> controller_publiccontroller
   route_get_consult --> controller_publiccontroller
   route_get_consult -. redirects .-> route_get_contact
   route_get_consult_slug --> controller_publiccontroller
@@ -507,7 +541,6 @@ flowchart LR
   controller_publiccontroller -. renders .-> view_public_campaign
   route_post_campaigns_slug_enquire --> controller_publiccontroller
   controller_publiccontroller --> service_contactservice
-  controller_publiccontroller --> service_mailqueueservice
   route_post_mcp --> controller_mcpcontroller
   controller_mcpcontroller --> service_mcpreadservice
   controller_mcpcontroller --> service_mcpgrantservice
@@ -550,11 +583,8 @@ flowchart LR
   controller_publiccontroller -. renders .-> view_public_contact
   route_post_contact --> controller_publiccontroller
   route_post_forms_email_otp --> controller_publiccontroller
-  controller_publiccontroller --> service_emailotpservice
   controller_publiccontroller --> service_smtpmailer
-  controller_publiccontroller --> service_secretservice
   route_get_login --> controller_publiccontroller
-  controller_publiccontroller --> service_authservice
   controller_publiccontroller -. renders .-> view_public_login
   route_get_forgot_password --> controller_authcontroller
   controller_authcontroller --> service_passwordresetservice
@@ -866,6 +896,7 @@ flowchart LR
   view_layouts_app -. links .-> nav_account_therapy
   view_layouts_app -. links .-> nav_admin
   view_layouts_app -. links .-> nav_ai_assistants
+  view_layouts_app -. links .-> nav_book
   view_layouts_app -. links .-> nav_contact
   view_layouts_app -. links .-> nav_login
   view_layouts_app -. links .-> nav_logout
@@ -908,6 +939,7 @@ flowchart LR
   nav_logout --> route_get_logout
   nav_account_therapy --> route_get_account_therapy
   nav_ai_assistants --> route_get_ai_assistants
+  nav_book --> route_get_book
   nav_contact --> route_get_contact
   nav_login --> route_get_login
   nav_privacy --> route_get_privacy
@@ -966,12 +998,12 @@ flowchart LR
   service_databaseservice --> collection_users
   service_databaseservice --> collection_settings
   service_databaseservice --> collection_cms_pages
+  service_databaseservice --> collection_appointments
   service_databaseservice --> collection_therapy_sessions
   service_databaseservice --> collection_contact_submissions
   service_databaseservice --> collection_addresses
   service_databaseservice --> collection_products
   service_databaseservice --> collection_orders
-  service_databaseservice --> collection_appointments
   service_databaseservice --> collection_consultation_messages
   service_databaseservice --> collection_consultation_signals
   service_databaseservice --> collection_secrets
@@ -1004,7 +1036,6 @@ flowchart LR
   service_therapysessionservice --> collection_contact_submissions
   service_resourceservice --> collection_products
   service_resourceservice --> collection_orders
-  service_resourceservice --> collection_appointments
   service_resourceservice --> collection_categories
   service_resourceservice --> collection_consultants
   service_resourceservice --> collection_campaign_pages

@@ -66,7 +66,7 @@ if ($feeId!==''&&!array_key_exists('message',$contactValues)) {
         </header>
         <?php if (!empty($consultationCatalogue['fees'])): ?>
         <section class="consultation-fees" id="consultation-fees" tabindex="-1" aria-labelledby="consultation-fees-title">
-            <header><span class="eyebrow">Consultations</span><h2 id="consultation-fees-title">Online consultation fees</h2><p>Explore our published consultation options. Send an enquiry to arrange a time; an enquiry is not a confirmed appointment.</p></header>
+            <header><span class="eyebrow">Consultations</span><h2 id="consultation-fees-title"><?= !empty($__bookable) ? 'Consultation fees' : 'Online consultation fees' ?></h2><p>Explore our published consultation options. Send an enquiry to arrange a time; an enquiry is not a confirmed appointment.</p></header>
             <div class="consultation-fees__grid">
                 <?php foreach ($consultationCatalogue['fees'] as $fee): ?>
                 <article class="consultation-fee">
@@ -74,6 +74,9 @@ if ($feeId!==''&&!array_key_exists('message',$contactValues)) {
                     <p class="consultation-fee__duration"><?= e($fee['duration']) ?></p>
                     <?php if ($fee['description']!==''): ?><p><?= e($fee['description']) ?></p><?php endif; ?>
                     <?php if ($fee['inclusions']): ?><ul><?php foreach ($fee['inclusions'] as $line): ?><li><?= e($line) ?></li><?php endforeach; ?></ul><?php endif; ?>
+                    <?php if (in_array($fee['id'], $__bookable ?? [], true)): ?>
+                    <a class="btn btn-primary" href="/book?service=<?= e(rawurlencode($fee['id'])) ?>">Book this consultation</a>
+                    <?php endif; ?>
                     <a class="btn btn-outline" href="/contact?fee=<?= e(rawurlencode($fee['id'])) ?>#contact-form">Enquire about this consultation <span class="action-arrow" aria-hidden="true"></span></a>
                 </article>
                 <?php endforeach; ?>

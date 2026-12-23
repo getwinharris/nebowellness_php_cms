@@ -4,7 +4,13 @@ $programs = $programs ?? [];
 $programAreas = ['all' => 'All programs'] + \App\Services\CampaignPageService::programAreas($programs);
 $programsEnabled = $programsEnabled ?? module_on('campaigns');
 $programAreaHref = static fn(string $area): string => isset($programAreas[$area]) && $programsEnabled ? '#programs-'.$area : '/contact#contact-form';
-$consultationSteps = [
+$consultationSteps = !empty($__bookable) ? [
+    ['Choose a consultation', 'Compare the fees, duration and what each visit includes.'],
+    ['Choose a time', 'Check available dates and select a time in the clinic calendar.'],
+    ['Add your details', 'Select an available visit mode and enter your contact details.'],
+    ['Review the visit', 'Check the details and pay online if required.'],
+    ['Get your confirmation', 'Save the appointment and complete your private intake.'],
+] : [
     ['Tell us what matters', 'Let us know your goals and the support you are looking for.'],
     ['Connect with our team', 'Discuss the relevant program and what a consultation involves.'],
     ['Take your next step', 'Plan care around your needs with guidance from a Nebo practitioner.'],
@@ -18,6 +24,7 @@ $consultationSteps = [
         <h1><?= e($__profile['tagline'] ?: $__profile['name']) ?></h1>
         <?php if ($__profile['description'] !== ''): ?><p class="lede"><?= e($__profile['description']) ?></p><?php endif; ?>
         <div class="hero-actions">
+            <?php if (!empty($__bookable)): ?><a class="btn btn-primary" href="/book">Book a consultation</a><?php endif; ?>
             <a class="btn btn-primary" href="/contact#contact-form">Send an enquiry</a>
             <?php if ($programsEnabled && !empty($therapyProducts)): ?><a class="btn btn-outline" href="/campaigns">Explore services</a><?php endif; ?>
         </div>
@@ -32,11 +39,14 @@ $consultationSteps = [
     </div>
     <div class="container home-hero-inner">
         <div class="hero-copy">
-            <span class="eyebrow">Integrative care in Kanyakumari</span>
+            <?php if (!empty($__bookable) && !empty($__focus)): ?>
+            <span class="eyebrow" data-booking-focus="<?= e(json_encode($__focus,JSON_THROW_ON_ERROR)) ?>"><?= e($__focus[0]) ?></span>
+            <script defer src="/assets/booking-focus.js?v=<?= filemtime(app_path('assets/booking-focus.js')) ?>"></script>
+            <?php else: ?><span class="eyebrow">Integrative care in Kanyakumari</span><?php endif; ?>
             <h1>Where Science Meets Nature for <em>Lifelong Wellness</em></h1>
             <p class="lede">At Nebo Lifestyle Clinic, we specialise in <strong>naturopathy</strong>, <strong>functional medicine</strong>, and <strong>maternal &amp; fertility wellness</strong>, offering personalised care for gut health, metabolic diseases, and sustainable lifestyle transformation.</p>
             <div class="hero-actions">
-                <a href="/contact#contact-form" class="btn btn-primary">Request a consultation <span aria-hidden="true" class="action-arrow"></span></a>
+                <a href="<?= !empty($__bookable) ? '/book' : '/contact#contact-form' ?>" class="btn btn-primary"><?= !empty($__bookable) ? 'Book your first consultation' : 'Request a consultation' ?> <span aria-hidden="true" class="action-arrow"></span></a>
                 <a href="#programs" class="nebo-hero-section-link">Explore Our Programs <span aria-hidden="true">↓</span></a>
             </div>
         </div>
@@ -361,8 +371,13 @@ $consultationSteps = [
         <div class="consultation-invitation">
             <div class="consultation-invitation__copy">
                 <h2>Plan your consultation</h2>
+                <?php if (!empty($__bookable)): ?>
+                <p>Choose the visit that fits your needs and reserve a time with our team.</p>
+                <a class="btn btn-primary" href="/book">Book a consultation <span class="action-arrow" aria-hidden="true"></span></a>
+                <?php else: ?>
                 <p>Request a 30-minute discovery call to share your goals, discuss the support you need, and plan your next step with the clinic.</p>
                 <a class="btn btn-primary" href="/contact#contact-form">Request a consultation <span class="action-arrow" aria-hidden="true"></span></a>
+                <?php endif; ?>
                 <?php try { $hasConsultationFees=!empty((new \App\Services\ConsultationFeeService())->published()['fees']); } catch (\Throwable) { $hasConsultationFees=false; } ?>
                 <?php if ($hasConsultationFees): ?><a class="nebo-editorial-action" href="/contact#consultation-fees">View consultation fees <span class="action-arrow" aria-hidden="true"></span></a><?php endif; ?>
                 <address class="consultation-invitation__contact">

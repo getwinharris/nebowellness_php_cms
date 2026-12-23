@@ -50,6 +50,12 @@
                                         </div>
                                     </form>
                                 </div>
+                            <?php elseif (($collection ?? '') === 'appointments' && isset($item['booking_owner'])): ?>
+                                <strong><?= e($item['service_title']) ?> · <?= e($item['visit_mode']) ?></strong>
+                                <p><?= e($item['preferred_date'].' '.$item['preferred_time'].' '.$item['timezone']) ?> · <?= e(\App\Services\ConsultationFeeService::price(['amount_minor'=>$item['fee_minor'],'currency'=>$item['currency']],true)) ?></p>
+                                <p><?= e($item['name'].' · '.$item['customer_email'].' · '.$item['phone']) ?></p>
+                                <small><?= e($item['id']) ?> · <?= !$item['payment_enabled'] ? 'No online payment' : match ($item['status']) { 'confirmed'=>'Payment verified', 'payment_review'=>'Payment captured after expiry. Resolve with the patient before scheduling.', 'payment_expired'=>'Hold expired. No verified payment.', default=>'Awaiting payment verification' } ?></small>
+                                <?php if (!empty($item['intake'])): ?><details><summary>Private intake</summary><p><?= nl2br(e($item['intake']['notes'])) ?></p></details><?php endif; ?>
                             <?php elseif(($collection ?? '') === 'appointments'): ?>
                                 <strong><?= e($item['customer_email'] ?? 'Customer') ?></strong>
                                 <span style="display:block;color:var(--color-text-muted);"><?= e(trim(($item['preferred_date'] ?? '') . ' ' . ($item['preferred_time'] ?? ''))) ?></span>

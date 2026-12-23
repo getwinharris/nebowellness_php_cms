@@ -1273,7 +1273,7 @@ $tests['retired consultation records do not depend on calendar integrations'] = 
     assertTrue(!in_array('GoogleCalendarClient', $map['integrations'], true), 'Google Calendar should not be a configured integration');
 };
 
-$tests['public consultation booking is retired while owner records remain available'] = function (): void {
+$tests['legacy consultation initiation stays retired while scheduled and historical sessions are available'] = function (): void {
     $initiate = file_get_contents(app_path('app/Controllers/ConsultationController.php'));
     $public = file_get_contents(app_path('app/Controllers/PublicController.php'));
     $account = file_get_contents(app_path('app/Controllers/AccountController.php'));
@@ -1281,7 +1281,7 @@ $tests['public consultation booking is retired while owner records remain availa
     assertTrue(str_contains($public, "redirect('/contact')"), 'Retired public consultation URLs should redirect visitors to contact');
     assertTrue(str_contains($initiate, "redirect('/contact#contact-form')") && !str_contains($initiate, "'mode'=>'booking'"), 'The legacy initiation endpoint should not create a new booking');
     assertTrue(str_contains($account, "redirect('/account/dashboard/orders')"), 'Customer session history should no longer be surfaced in the account area');
-    assertTrue(str_contains($admin, "public function appointments(): void{\$this->list('Sessions','appointments');}"), 'The owner should retain access to historical session records');
+    assertTrue(str_contains($admin, "'collection'=>'appointments','items'=>\$items"), 'The owner should retain access to historical session records');
 };
 
 $tests['retired public consultant templates are removed'] = function (): void {
@@ -1425,7 +1425,7 @@ $tests['home hero leads with wellness and working consultation and program links
     $view = file_get_contents(app_path('views/public/home.php'));
     assertTrue(!str_contains($view, 'Spiritual Products Online in Chennai'), 'Home hero headline should not say products online in Chennai');
     assertTrue(!str_contains($view, 'Remote Astrology Consultation</a>'), 'Home hero retired consultation button should remain absent');
-    assertTrue(str_contains(strip_tags($view), 'Where Science Meets Nature for Lifelong Wellness'), 'Home hero should retain the complete headline');
+    assertTrue(str_contains($view, 'Where Science Meets Nature for <em>Lifelong Wellness</em>'), 'Home hero should retain the complete headline');
     foreach (['href="/contact#contact-form"', 'href="#programs"', 'Request a consultation', 'Explore Our Programs'] as $needle) {
         assertTrue(str_contains($view, $needle), "Home hero should include {$needle}");
     }
@@ -2606,11 +2606,12 @@ $tests['generated developer navigation stays private and retired root artifacts 
     }
 };
 
-$tests['public pages contain no consultation booking copy'] = function (): void {
+$tests['public booking uses only the enabled schedule and keeps legacy consultation routes retired'] = function (): void {
     $home = file_get_contents(app_path('views/public/home.php'));
     $layout = file_get_contents(app_path('views/layouts/app.php'));
     $support = file_get_contents(app_path('app/Services/SupportBotService.php'));
-    foreach (['Book a Consultation', 'Start a Consultation Request', 'href="/consult"'] as $needle) {
+    assertTrue(str_contains($layout,'if ($__bookable): ?><a href="/book"') && str_contains($layout,"BookingSchedule::fromSettings"), 'Public booking link follows the saved schedule');
+    foreach (['Start a Consultation Request', 'href="/consult"'] as $needle) {
         assertTrue(!str_contains($home . $layout, $needle), "Public pages should not expose {$needle}");
     }
     assertTrue(!str_contains($support, 'consultant bookings at /consult'), 'Support assistant should not provide a booking path');
@@ -3563,6 +3564,35 @@ $tests['markdown render reconstructs safe content without executable attributes'
     }
     $html=$renderer->render("```php\n**example** [a](javascript:qa) <b>literal</b>\n```");
     assertTrue(str_contains($html,'class="language-php"')&&str_contains($html,'**example**')&&!str_contains($html,'<a ')&&!str_contains($html,'<strong>'),'Fenced code remains literal');
+};
+
+$tests['consultation availability respects windows, holds, closures and payment caps'] = function (): void {
+    $calendar=\App\Services\BookingSchedule::class;
+    $schedule=$calendar::fromSettings([]);
+    $fee=\App\Services\ConsultationFeeService::normalize(['title'=>'Initial','amount'=>'1000','currency'=>'INR','min_minutes'=>60,'max_minutes'=>75,'status'=>'published'],'initial');
+    assertSame(false,$fee['payment_enabled'],'Prepayment defaults off');
+    $now=strtotime('2027-01-04 08:00 Asia/Kolkata');
+    assertSame([],$calendar::slots($schedule,$fee,[],$now),'No slots before publication');
+    $schedule['enabled']=true;
+    $schedule['horizon_days']=7;
+    $schedule['closures']="2027-01-05\n";
+    $schedule=$calendar::normalize($schedule);
+    $busy=[['start'=>$now+7200,'end'=>$now+9000]];
+    $days=$calendar::slots($schedule,$fee,$busy,$now);
+    assertSame(['10:30','11:00','13:30','14:00','14:30','15:00','15:30','16:00','16:30'],$days['2027-01-04'],'Reserve the full duration and allow back-to-back sessions');
+    assertTrue(!isset($days['2027-01-05'])&&!isset($days['2027-01-10']),'Date overrides and closed weekdays');
+    assertSame([],$calendar::slots($schedule,['bookable'=>false]+$fee,[],$now),'A display-only service cannot be booked');
+    foreach ([['modes'=>[]],['interval_minutes'=>0],['timezone'=>'EST-only'],['closures'=>'2027-02-30'],['windows'=>array_fill(1,7,[])]] as $bad) {
+        $rejected=false;
+        try { $calendar::normalize($bad+$schedule); } catch (\InvalidArgumentException) { $rejected=true; }
+        assertTrue($rejected,'Invalid booking settings rejected');
+    }
+    foreach ([['currency'=>'EUR'],['amount'=>'0'],['amount'=>'1000000']] as $bad) {
+        $rejected=false;
+        try { \App\Services\ConsultationFeeService::normalize($bad+['payment_enabled'=>'1','amount'=>'1000','inclusions'=>'']+$fee,'initial'); }
+        catch (\InvalidArgumentException) { $rejected=true; }
+        assertTrue($rejected,'Payable fees require supported INR amounts');
+    }
 };
 
 $tests['consultation fees are exact, scoped, and independently owner editable'] = function (): void {

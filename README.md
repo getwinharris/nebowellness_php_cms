@@ -112,7 +112,7 @@ done
 | `public` | Public pages, footer icons and keyboard navigation, legal documents, enquiries, Support directory, handoff and sources, and read-only result cards on both chat surfaces. |
 | `owner` | Owner tables, submit and Back behavior, section navigation and shared-form validation, owner report permissions and counts, appearance, profile, AI diagnostics and PageSpeed reports. |
 | `content` | Native page editing, form embeds, image selection, programme details and article suggestions and revisions. |
-| `accounts` | Customer menu and logout, sign-in and programme return, write-only payment settings and programme pricing. |
+| `accounts` | Customer menu and logout, sign-in and programme return, write-only payment settings programme pricing and the five-step consultation flow. |
 | `settings` | Guest and owner links, Programs and Blog branches, owner navigation editing, publication and restoration, contact settings and the Support handoff. |
 
 The tests use intercepted responses or temporary PHP and remoteDB fixtures
@@ -420,3 +420,10 @@ status alone is not deployment proof. See `docs/README.md`, `docs/deployment-hos
 `AGENTS.md`, and `docs/systematic-map.mmd` for the verified navigation and operating contracts.
 
 For native browser execution, run `BAPX_NATIVE_WEBMCP=1 node tests/browser/session-webmcp.cjs` with a compatible Chrome build. This enables experimental browser features in an isolated profile and exercises real registration, discovery and invocation against the synthetic router. The ordinary smoke run uses a registration shim.
+
+
+### Consultation scheduling
+
+In Admin → Settings → Consultation fees, publish service cards and set booking hours. Configure visit modes, start intervals, time zone, breaks, closures, notice, booking horizon and temporary holds. Save each section before editing the next. Online payment is optional per service and requires configured Cashfree credentials. Enable a code only after configuring email or Twilio Verify under Admin → Integrations and testing delivery. Check new visits under Admin → Sessions. Programme enquiries retain their separate approval process.
+
+Run `node tests/browser/cashfree-settings.cjs booking` with the browser dependencies above for the isolated booking journey. The local fixture cannot prove live record locking or payment settlement.

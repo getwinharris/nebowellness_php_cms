@@ -142,7 +142,7 @@
     <div class="dashboard-heading">
         <div>
             <h2 id="recent-sessions" tabindex="-1">Recent Sessions</h2>
-            <p>Historical appointment requests are retained here for follow-up.</p>
+            <p>Scheduled consultations and earlier appointment requests.</p>
         </div>
         <a href="/admin/appointments" class="btn btn-sm btn-ghost">View all sessions</a>
     </div>

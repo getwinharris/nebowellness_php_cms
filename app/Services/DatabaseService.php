@@ -61,7 +61,7 @@ final class DatabaseService {
         $body = @curl_exec($ch);
         $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $result = json_decode((string)$body, true) ?: [];
-        if ($code === 409) throw new \DomainException($action === 'therapy_update' ? (string)($result['error'] ?? 'The request changed.') : 'This record changed. Reload the latest version.');
+        if ($code === 409) throw new \DomainException(in_array($action,['therapy_update','booking_change'],true) ? (string)($result['error'] ?? 'The request changed.') : 'This record changed. Reload the latest version.');
         if ($body === false || $code < 200 || $code >= 300 || empty($result['success'])) {
             throw new \RuntimeException((string)($result['error'] ?? 'Remote mutation failed.'));
         }
@@ -499,6 +499,31 @@ final class DatabaseService {
         $stmt->execute($params);
         return $stmt->fetchAll(\PDO::FETCH_ASSOC);
     }
+    /** Lock the canonical settings row before reading availability. All schedulers
+     * take this lock first, including the authenticated remoteDB bridge. */
+    public function changeBooking(string $action, array $data): array {
+        if ($this->isTestMode()) throw new \RuntimeException('Booking requires persistent storage.');
+        if ($this->isRemote()) return $this->remoteMutation('booking_change','appointments',['operation'=>$action,'payload'=>$data]);
+        $pdo=$this->db();
+        $pdo->beginTransaction();
+        try {
+            $query=$pdo->prepare('SELECT _data FROM settings WHERE id = ? FOR UPDATE');
+            $query->execute([SettingsService::SETTINGS_ID]);
+            $settings=json_decode((string)$query->fetchColumn(),true,flags:JSON_THROW_ON_ERROR);
+            if (!is_array($settings)) throw new \RuntimeException('Scheduling settings are unavailable.');
+            $rows=$this->read('appointments');
+            $row=AppointmentService::transition($settings,$rows,$action,$data,time());
+            $previous=array_column($rows,null,'id')[$row['id']] ?? null;
+            if ($previous !== $row) $this->upsert('appointments',$row);
+            $pdo->commit();
+            self::$remoteQueryCache=[];
+            return ['record'=>$row,'new_confirmation'=>$row['status']==='confirmed' && ($previous['status']??'')!=='confirmed'];
+        } catch (\Throwable $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            throw $e;
+        }
+    }
+
     /** Serialize clinic scheduling decisions. Only this short database transaction holds the lock. */
     public function updateTherapySession(string $id, string $action, array $values): array {
         if ($this->isTestMode()) throw new \RuntimeException('Scheduling writes require an isolated database.');

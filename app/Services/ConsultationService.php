@@ -5,7 +5,7 @@ final class ConsultationService {
     public function __construct(private DatabaseService $store = new DatabaseService()) {}
 
     public function sessionsFor(array $user): array {
-        $items = $this->store->read('appointments');
+        $items = array_values(array_filter($this->store->read('appointments'), static fn($row) => !isset($row['booking_owner'])));
         if (($user['role'] ?? '') === 'admin') return $items;
         if (($user['role'] ?? '') === 'consultant') {
             return array_values(array_filter($items, fn($row) => ($row['consultant_slug'] ?? '') === ($user['consultant_slug'] ?? '')));
