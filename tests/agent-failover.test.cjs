@@ -68,6 +68,11 @@ test('chat failover counts verified answers and isolates each model exchange', a
         const result = payload.contents.at(-1).parts[0].functionResponse;
         calls.push([model, result?.name ?? 'initial']);
         if (action === 'dated') return res.writeHead(429,{'Retry-After':new Date(Date.now()+150000).toUTCString()}).end('{}');
+        if (action === 'stall') {
+            // Let the real cURL deadline terminate this request without a response.
+            res.on('close',()=>res.destroy());
+            return;
+        }
         if (action === 'limited') return res.writeHead(429,{'Retry-After':'125'}).end('{}');
         if (action === 'outage' || (action === 'transient' && calls.length === 2)) {
             res.writeHead(503).end(JSON.stringify({error:{message:'Confidential fixture diagnostic'}}));
@@ -110,7 +115,7 @@ test('chat failover counts verified answers and isolates each model exchange', a
             env:{...process.env,OPENROUTER_API_KEY:third?'synthetic-openrouter-only':'',FIXTURE_LIMIT:String(limit),
                 FIXTURE_ROTATION:rotation,FIXTURE_PAUSED:paused,BAPX_TEST_MODE:'1',BAPX_FIXTURE_CUSTOMER:customer===true?'customer':customer||'',BAPX_AGENT_JOURNAL_TEST_DIR: archive ? journals : '',AI_API_KEY:'synthetic-only',AGENT_MODEL:primary,
                 BAPX_AI_ENDPOINT:'http://127.0.0.1:'+server.address().port+'/'+protocol},
-            timeout:second === 'slowReply' ? 16000 : 10000,
+            timeout:first === 'stall' || second === 'slowReply' ? 16000 : 10000,
         });
         const result = JSON.parse(stdout);
         assert.equal(result.audit.surface,scope);
@@ -182,6 +187,8 @@ test('chat failover counts verified answers and isolates each model exchange', a
         for (const failure of ['limited','outage']) {
             const routed=await exercise(scope,failure,failure,{third:'lookup',failures:0,archive:true});
             assert.equal(routed.status,200);
+            const [firstMs,secondMs,thirdMs]=routed.timeouts;
+            assert.ok(firstMs>0 && firstMs<=9000 && secondMs>firstMs && thirdMs>secondMs);
             assert.equal(routed.body.answer_model,'openrouter/free');
             assert.equal(routed.restored.answer_model,'openrouter/free');
             assert.deepEqual(routed.body.sources,['/campaigns/coaching']);
@@ -217,6 +224,11 @@ test('chat failover counts verified answers and isolates each model exchange', a
         assert.match(down.body.error,/503/);
         assert.ok(!down.body.reply&&!down.body.answer&&!down.body.answer_model&&!down.restored);
         if (scope==='admin') {
+            const stalled=await exercise(scope,'stall','outage',{third:'lookup',failures:0});
+            assert.equal(stalled.body.answer_model,'openrouter/free');
+            assert.equal(stalled.audit.steps[0].outcome,'timeout');
+            assert.ok(stalled.timeouts[2]>=14000,'Slow first attempt must leave time for the third model');
+            assert.deepEqual(calls,[[primary,'initial'],[fallback,'initial'],'openrouter/free','openrouter/free']);
             const delayed=await exercise(scope,'outage','slowReply',{message:'What model are you?',failures:0});
             assert.equal(delayed.status,200);
             assert.equal(delayed.body.answer_model,fallback);

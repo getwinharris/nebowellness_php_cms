@@ -139,6 +139,12 @@ knowledge search cannot satisfy a required published-record lookup.
 Follow [Google provider troubleshooting](https://ai.google.dev/gemini-api/docs/troubleshooting)
 for capacity failures. The native Google chat path allows a second exchange
 after HTTP 503 within the 29-second budget, up to 20 seconds per exchange.
+If three models start eligible, divide the remaining whole seconds across
+the untried models before each exchange. A fast 429 or 503 leaves unused
+time for the remaining providers. Keep the existing limits when one or two
+models start eligible. The stalled-connection test in tests/agent-failover.test.cjs
+checks that a real first timeout and a fast second 503 leave time for tools on
+the third model.
 When no alternate remains, a 503 permits one transport retry of the same
 HTTP request inside that exchange deadline. It never repeats PHP tools or
 counts the transport retry as another failed turn. Each new model exchange
