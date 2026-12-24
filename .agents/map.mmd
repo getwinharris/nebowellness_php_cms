@@ -7,11 +7,11 @@ flowchart LR
   classDef arch fill:#f1f5f9,stroke:#475569,color:#1e293b
   classDef nav fill:#fff7ed,stroke:#c2410c,color:#7c2d12
 
-  subgraph ARCH["Architecture Overview — 140 routes, 14 controllers, 81 services, 77 views, 0 data files, 22 tools"]
+  subgraph ARCH["Architecture Overview — 140 routes, 14 controllers, 83 services, 79 views, 0 data files, 22 tools"]
     arch_routes["> Routes: 140 (Public + Auth + Payment + Admin + Support)"]:::arch
     arch_ctrl["> Controllers: 14"]:::arch
-    arch_svc["> Services: 81"]:::arch
-    arch_views["> Views: 77"]:::arch
+    arch_svc["> Services: 83"]:::arch
+    arch_views["> Views: 79"]:::arch
     arch_data["> Collections: 27 schema | 0 files"]:::arch
     arch_tools["> Tools: 22"]:::arch
     arch_gaps["> Gaps: 17"]:::arch
@@ -260,6 +260,7 @@ flowchart LR
     service_businessdashboardservice["BusinessDashboardService"]:::code
     service_campaignpageservice["CampaignPageService"]:::code
     service_cartservice["CartService"]:::code
+    service_cashfreeconnection["CashfreeConnection"]:::code
     service_cashfreesettings["CashfreeSettings"]:::code
     service_categoryservice["CategoryService"]:::code
     service_cliniccontactservice["ClinicContactService"]:::code
@@ -293,6 +294,7 @@ flowchart LR
     service_nativeabilityregistry["NativeAbilityRegistry"]:::code
     service_orderservice["OrderService"]:::code
     service_ownerabilityservice["OwnerAbilityService"]:::code
+    service_ownerintegrationsetup["OwnerIntegrationSetup"]:::code
     service_passwordresetservice["PasswordResetService"]:::code
     service_paymentservice["PaymentService"]:::code
     service_privateagentjournalstore["PrivateAgentJournalStore"]:::code
@@ -328,9 +330,11 @@ flowchart LR
     view_account_therapy["account/therapy"]:::code
     view_account_therapy_checkout["account/therapy-checkout"]:::code
     view_account_therapy_receipt["account/therapy-receipt"]:::code
+    view_admin_agent_setup["admin/_agent-setup"]:::code
     view_admin_campaign_details["admin/_campaign-details"]:::code
     view_admin_campaign_fields["admin/_campaign-fields"]:::code
     view_admin_cashfree["admin/_cashfree"]:::code
+    view_admin_credential_input["admin/_credential-input"]:::code
     view_admin_site_navigation["admin/_site-navigation"]:::code
     view_admin_agent["admin/agent"]:::code
     view_admin_agent_activity["admin/agent-activity"]:::code
@@ -691,11 +695,13 @@ flowchart LR
   route_get_admin_search_performance --> controller_admincontroller
   controller_admincontroller -. renders .-> view_admin_search_performance
   route_get_admin_integrations --> controller_admincontroller
+  controller_admincontroller --> service_cashfreeconnection
   controller_admincontroller --> service_cashfreesettings
   controller_admincontroller --> service_paymentservice
   controller_admincontroller --> service_googlecustomerauthservice
   controller_admincontroller -. renders .-> view_admin_integrations
   route_get_admin_agent --> controller_admincontroller
+  controller_admincontroller --> service_ownerintegrationsetup
   controller_admincontroller --> service_agentconversation
   controller_admincontroller --> service_agentattachmentservice
   controller_admincontroller --> service_databaseservice
@@ -796,6 +802,8 @@ flowchart LR
   route_get_help_slug --> controller_publiccontroller
   controller_publiccontroller -. renders .-> view_public_blog_post
   route_post_remotedb --> controller_remotedbcontroller
+  controller_remotedbcontroller --> service_cashfreeconnection
+  controller_remotedbcontroller --> service_auditlogservice
   controller_remotedbcontroller --> service_databaseservice
   controller_remotedbcontroller --> service_secretservice
   controller_remotedbcontroller --> service_cmspageservice

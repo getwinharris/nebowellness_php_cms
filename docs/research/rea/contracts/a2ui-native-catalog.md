@@ -173,3 +173,25 @@ never renders provider-generated components or registers these private reads
 as browser or external MCP tools. Existing chat and journal state is unchanged.
 Verify the PHP router with `node tests/browser/cashfree-settings.cjs reports`
 and the dialog lifecycle with `node tests/browser/agent-workspace.cjs`.
+
+## Private setup in owner chat (#290 and #291)
+
+The native interactivity and plugin development adaptations
+(`rea-wp-interactivity-api` and `rea-wp-plugin-development`) keep local
+selection in JavaScript and permission checks, field definitions and writes
+on the server. Unlike a model-rendered catalog entry, Secure setup is an
+owner-initiated PHP template. The read-only A2UI protocol and model tools
+gain no actions. No model output can define a form, credential or URL.
+
+`OwnerIntegrationSetup::cards` maps known providers to presence flags,
+instructions and fixed links. `assets/admin-agent.js` handles setup before
+sending chat. The owner explicitly posts to the existing CSRF-protected
+Integrations handler. Reject stale or cross-provider fields and preserve
+the independent Cashfree envelope. Failed reads disable editing.
+`CashfreeConnection` probes on explicit request and ties each result to
+the saved revision and environment. A connection check creates no order.
+
+Run `node tests/browser/cashfree-settings.cjs cash` for owner boundaries,
+credential privacy, stale saves and check results. Run
+`node --test tests/remote-collection-contract.cjs` for the authenticated
+transport. Live provider and booking acceptance remain separate.

@@ -1,9 +1,13 @@
 <?php
+if (!empty($storageUnavailable)): ?>
+    <p class="admin-card" role="alert">Integration settings are unavailable. Reload before editing any credentials.</p>
+<?php return; endif;
 $credentialFields = \App\Services\SecretService::FORM_CREDENTIALS;
 $configuredCredentials = array_filter($credentialFields, static fn(string $key): bool =>
     !empty($secrets[$key]) || ($key === 'ai_api_key' && (!empty($secrets['agent_api_key']) || !empty($secrets['support_bot_google_api_key']))),
     ARRAY_FILTER_USE_KEY
 );
+$credentialInput = require __DIR__ . '/_credential-input.php';
 ?>
 <div class="owner-focus" data-owner-focus="Connections">
 <div class="owner-focus__content">
@@ -20,7 +24,7 @@ $configuredCredentials = array_filter($credentialFields, static fn(string $key):
         <div class="admin-form__row">
             <label>Agent Name<input name="agent_name" value="<?= e($secrets['agent_name']??'Agent') ?>" placeholder="Agent"></label>
             <label>API endpoint (base or Chat Completions URL)<input name="api_endpoint" value="<?= e($secrets['api_endpoint']??'') ?>" placeholder="https://api.openai.com/v1"></label>
-            <label>API Key<input type="password" name="ai_api_key" placeholder="<?= isset($configuredCredentials['ai_api_key']) ? 'Saved · leave blank to keep' : 'sk-... or AIza...' ?>" autocomplete="new-password"></label>
+            <label>API Key<?php $credentialInput('ai_api_key', isset($configuredCredentials['ai_api_key'])); ?></label>
         </div>
         <div class="admin-form__row">
             <label>Model<input name="agent_model" value="<?= e($secrets['agent_model']??$secrets['support_bot_model']??'gemma-4-31b-it') ?>" placeholder="gemma-4-31b-it"></label>
@@ -52,7 +56,7 @@ $configuredCredentials = array_filter($credentialFields, static fn(string $key):
             <label>SMTP Username<input name="smtp_username" value="<?= e($secrets['smtp_username']??'') ?>" placeholder="support@example.com"></label>
         </div>
         <div class="admin-form__row">
-            <label>SMTP Password<input type="password" name="smtp_password" placeholder="<?= isset($configuredCredentials['smtp_password']) ? 'Saved · leave blank to keep' : 'SMTP password' ?>" autocomplete="new-password"></label>
+            <label>SMTP Password<?php $credentialInput('smtp_password', isset($configuredCredentials['smtp_password'])); ?></label>
             <label>From Email<input name="mail_from_email" value="<?= e($secrets['mail_from_email']??'') ?>" placeholder="support@example.com"></label>
         </div>
         <div class="admin-form__row">
@@ -67,7 +71,7 @@ $configuredCredentials = array_filter($credentialFields, static fn(string $key):
         <h3 id="booking-verification">Booking verification</h3>
         <p>For SMS or WhatsApp, use a Twilio Verify service with six-digit codes and the selected channel enabled. Save the credentials here, then choose the method in <a href="/admin/settings#consultation-catalogue">Consultation fees</a>. Email codes use the SMTP settings above.</p>
         <?php foreach (\App\Services\SecretService::VERIFY_CREDENTIALS as $key=>$label): ?>
-            <label><?= e($label) ?><input type="password" name="<?= e($key) ?>" autocomplete="new-password" placeholder="<?= isset($configuredCredentials[$key]) ? 'Saved · leave blank to keep' : 'Not configured' ?>"></label>
+            <label><?= e($label) ?><?php $credentialInput($key, isset($configuredCredentials[$key])); ?></label>
         <?php endforeach; ?>
         </section>
         <section class="connection-fields" id="google-login" data-owner-area="Google sign-in" tabindex="-1">
@@ -78,8 +82,8 @@ $configuredCredentials = array_filter($credentialFields, static fn(string $key):
             <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Google Credentials</a>
         </p>
         <div class="admin-form__row">
-            <label>Google Client ID<input name="google_client_id" value="<?= e($secrets['google_client_id']??'') ?>" placeholder="xxxx.apps.googleusercontent.com"></label>
-            <label>Google Client Secret<input type="password" name="google_client_secret" placeholder="<?= isset($configuredCredentials['google_client_secret']) ? 'Saved · leave blank to keep' : 'GOCSPX-xxxx' ?>" autocomplete="new-password"></label>
+            <label>Google Client ID<?php $credentialInput('google_client_id', isset($configuredCredentials['google_client_id'])); ?></label>
+            <label>Google Client Secret<?php $credentialInput('google_client_secret', isset($configuredCredentials['google_client_secret'])); ?></label>
         </div>
         <p>Only sign-in permissions are used. Calendar and Google Meet are not used for this platform.</p>
         </section>
@@ -92,7 +96,7 @@ $configuredCredentials = array_filter($credentialFields, static fn(string $key):
             <label>Search Console property<input name="google_search_property" value="<?= e($secrets['google_search_property'] ?? '') ?>" placeholder="sc-domain:example.com"></label>
         </div>
         <label>Service account JSON key <span><?= empty($secrets['google_reporting_key']) ? 'No key saved' : 'Key saved. Leave blank to keep it.' ?></span>
-            <textarea name="google_reporting_key" rows="3" autocomplete="off" spellcheck="false" placeholder="Paste a new service account JSON key"></textarea>
+            <textarea name="google_reporting_key" rows="3" autocomplete="off" spellcheck="false" placeholder="<?= empty($secrets['google_reporting_key']) ? 'Not configured · Paste service account JSON' : '••••••••' ?>"></textarea>
         </label>
         <?php if (!empty($secrets['google_reporting_key'])): ?>
             <label><input type="checkbox" autocomplete="off" name="disconnect_google_reports" value="1"> Disconnect reports and remove the stored key</label>
@@ -104,7 +108,7 @@ $configuredCredentials = array_filter($credentialFields, static fn(string $key):
         <h2>PageSpeed Insights</h2>
         <?= $__feedback['pagespeed-settings'] ?? '' ?>
         <p>Optional Google API key for owner-requested Lighthouse and available real-user metrics. <a href="/admin/pagespeed">Run PageSpeed report</a>. No automatic collection or analysis of private routes.</p>
-        <label>PageSpeed API key<input type="password" name="google_pagespeed_key" autocomplete="new-password" placeholder="<?= empty($secrets['google_pagespeed_key'])?'Optional API key':'Saved · leave blank to keep' ?>"></label>
+        <label>PageSpeed API key<?php $credentialInput('google_pagespeed_key', isset($configuredCredentials['google_pagespeed_key'])); ?></label>
         </section>
         <section class="connection-fields" id="audience-settings" data-owner-area="Audience measurement" tabindex="-1">
         <h2>Optional audience measurement</h2>
@@ -152,16 +156,17 @@ $configuredCredentials = array_filter($credentialFields, static fn(string $key):
                 </select>
             </label>
             <label>Active Key ID
-                <input value="<?= e($secrets['razorpay_key_id']??'') ?>" readonly placeholder="Selected mode key id">
+                <input type="password" readonly placeholder="<?= empty($secrets['razorpay_key_id']) ? 'Not configured' : '••••••••' ?>">
+                <small><?= empty($secrets['razorpay_key_id']) ? 'Not configured' : 'Saved for the selected mode' ?></small>
             </label>
         </div>
         <div class="admin-form__row">
-            <label>Test Key ID<input name="razorpay_test_key_id" value="<?= e($secrets['razorpay_test_key_id']??'') ?>" placeholder="rzp_test_xxxx"></label>
-            <label>Test Key Secret<input type="password" name="razorpay_test_key_secret" placeholder="<?= isset($configuredCredentials['razorpay_test_key_secret']) ? 'Saved · leave blank to keep' : 'Paste test key secret' ?>" autocomplete="new-password"></label>
+            <label>Test Key ID<?php $credentialInput('razorpay_test_key_id', isset($configuredCredentials['razorpay_test_key_id'])); ?></label>
+            <label>Test Key Secret<?php $credentialInput('razorpay_test_key_secret', isset($configuredCredentials['razorpay_test_key_secret'])); ?></label>
         </div>
         <div class="admin-form__row">
-            <label>Live Key ID<input name="razorpay_live_key_id" value="<?= e($secrets['razorpay_live_key_id']??'') ?>" placeholder="rzp_live_xxxx"></label>
-            <label>Live Key Secret<input type="password" name="razorpay_live_key_secret" placeholder="<?= isset($configuredCredentials['razorpay_live_key_secret']) ? 'Saved · leave blank to keep' : 'Paste live key secret' ?>" autocomplete="new-password"></label>
+            <label>Live Key ID<?php $credentialInput('razorpay_live_key_id', isset($configuredCredentials['razorpay_live_key_id'])); ?></label>
+            <label>Live Key Secret<?php $credentialInput('razorpay_live_key_secret', isset($configuredCredentials['razorpay_live_key_secret'])); ?></label>
         </div>
         <p>Test mode uses test keys for trial payments. Switch to live mode only when production keys are saved and real customer payments are ready.</p>
 
@@ -169,7 +174,7 @@ $configuredCredentials = array_filter($credentialFields, static fn(string $key):
             <p>In the Razorpay Dashboard, subscribe to <code>payment.captured</code>. Use the matching endpoint and webhook signing secret for each mode. Leave the secret blank to keep the saved value.</p>
             <?php foreach (['test','live'] as $mode): ?>
                 <label><?= e(ucfirst($mode)) ?> webhook · <code>/payment/therapy/webhook/<?= e($mode) ?></code>
-                    <input type="password" name="therapy_webhook_<?= e($mode) ?>" autocomplete="new-password" placeholder="<?= empty($secrets['therapy_webhook_' . $mode]) ? 'Enter signing secret' : 'Configured' ?>">
+                    <?php $credentialInput('therapy_webhook_'.$mode, isset($configuredCredentials['therapy_webhook_'.$mode])); ?>
                 </label>
             <?php endforeach; ?>
         </details>
@@ -182,7 +187,7 @@ $configuredCredentials = array_filter($credentialFields, static fn(string $key):
             <a href="https://dashboard.stripe.com/apikeys" target="_blank" rel="noopener">Stripe Dashboard</a>
         </p>
         <div class="admin-form__row">
-            <label>Stripe Secret Key<input type="password" name="stripe_secret_key" placeholder="<?= isset($configuredCredentials['stripe_secret_key']) ? 'Saved · leave blank to keep' : 'sk_live_xxxx or sk_test_xxxx' ?>" autocomplete="new-password"></label>
+            <label>Stripe Secret Key<?php $credentialInput('stripe_secret_key', isset($configuredCredentials['stripe_secret_key'])); ?></label>
         </div>
         <p>The secret key is stored encrypted and never kept in <code>.env</code>.</p>
         </section>
@@ -197,7 +202,7 @@ $configuredCredentials = array_filter($credentialFields, static fn(string $key):
             <label>TURN Username<input name="turn_username" value="<?= e($secrets['turn_username']??'') ?>" placeholder="turnuser"></label>
         </div>
         <div class="admin-form__row">
-            <label>TURN Credential<input type="password" name="turn_credential" placeholder="<?= isset($configuredCredentials['turn_credential']) ? 'Saved · leave blank to keep' : 'TURN shared secret' ?>" autocomplete="new-password"></label>
+            <label>TURN Credential<?php $credentialInput('turn_credential', isset($configuredCredentials['turn_credential'])); ?></label>
         </div>
         </section>
         <div class="connection-save">

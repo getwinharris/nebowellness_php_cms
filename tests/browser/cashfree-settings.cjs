@@ -91,6 +91,11 @@ function store(req,res) {
  const ok=extra=>respond(res,200,{success:true,...extra});
  if(!body.action){
   let sql=body.query;
+  if(sql.startsWith("SELECT JSON_UNQUOTE(JSON_EXTRACT(_data,'$.meta.result')) AS result,") && sql.includes("= 'integrations.test'") && sql.includes("= 'cashfree'")){
+   const [revision,environment]=body.params;
+   const event=Object.values(db.audit_events||{}).reverse().find(r=>r.event==='integrations.test' && r.resource_id==='cashfree' && r.meta.revision===revision && r.meta.mode===environment);
+   return ok({data:event?[{result:event.meta.result,checked_at:event.meta.checked_at}]:[]});
+  }
   if(mode==='owner-routes'){
    if(/^SELECT id,_data FROM (users|therapy_sessions|contact_submissions|support_tickets) ORDER BY _updated_at DESC LIMIT 300$/.test(sql))return ok({data:[]});
    if(sql.replace(/\s+/g,' ')==="SELECT id, _updated_at AS updated_at, JSON_UNQUOTE(JSON_EXTRACT(_data,'$.surface')) AS surface, JSON_LENGTH(JSON_EXTRACT(_data,'$.events')) AS turns, JSON_UNQUOTE(JSON_EXTRACT(_data,'$.actor_type')) AS actor_type FROM agent_sessions WHERE _updated_at >= ? ORDER BY _updated_at DESC LIMIT 100")return ok({data:[]});
@@ -274,7 +279,13 @@ async function viewport(width){
   ]);
   assert.equal(await box.getByText('Live Cashfree payments are off.').count(),real?0:1);
   assert.equal(await box.locator('form').count(),Number(live)+Number(sandbox));
-  assert.equal(await p.locator('#cashfree input[placeholder^="Saved"]').count(),2*(Number(live)+Number(sandbox)));
+  assert.equal(await p.locator('#cashfree input[placeholder="••••••••"]').count(),2*(Number(live)+Number(sandbox)));
+  assert.equal(await p.locator('#cashfree input[placeholder="Not configured"]').count(),4-2*(Number(live)+Number(sandbox)));
+  for(const input of await p.locator('.owner-focus input[type=password]').all()){
+   assert.equal(await input.inputValue(),'');
+   assert.ok(['Not configured','••••••••'].includes(await input.getAttribute('placeholder')));
+   assert.equal(await input.getAttribute('value'),null);
+  }
   await dim(p);
  };
  stage=width+' return to the active connection on server validation';
@@ -337,10 +348,19 @@ async function viewport(width){
  await savedStatus(true,true,false);
  stage=width+' stale existing update';await pair('test',other);assert.match(await cashSave(other),/changed|reload/i);assert.equal(await revision(other),latest);
  stage=width+' verify no gateway traffic and safe failure';await Promise.all([p.waitForEvent('load'),p.getByRole('button',{name:'Check saved sandbox connection'}).click()]);assert.match(await toast(p),/could not confirm|unavailable/i);assert.equal(await revision(p),latest);await cashInputs(p);
+ await p.reload();
+ assert.match(await p.locator('#cashfree .connection-result').innerText(), /Connection not confirmed/);
+ assert.match(await p.locator('#cashfree .cashfree-state').first().innerText(), /Not checked/);
+ assert.equal(await p.locator('#cashfree time').count(),1);
+ assert.match(await cashSave(p),/settings saved/i);
+ assert.equal(await p.locator('#cashfree .connection-result').count(),0);
+ const refreshed=await revision(p);
+ assert.notEqual(refreshed,latest);
  const privateDir=fs.readdirSync(tmp).find(name=>name.startsWith('.bapxcms-payments-'));assert.ok(privateDir);const keyfile=path.join(tmp,privateDir,'settings.key');
  assert.equal(fs.statSync(keyfile).mode&0o077,0);
  stage=width+' missing key fails closed';fs.renameSync(keyfile,keyfile+'.hold');try{await p.reload();assert.equal(await p.locator('#cashfree form, #cashfree .cashfree-status').count(),0);assert.match(await p.locator('#cashfree [role=alert]').innerText(),/unavailable/i);safe(await p.content());}finally{fs.renameSync(keyfile+'.hold',keyfile);}
- await p.reload();assert.equal(await revision(p),latest);
+ await p.reload();assert.equal(await revision(p),refreshed);
+ await require('./owner-integration-setup.cjs')({p,other,go,dim,width,base,db,token:material.test[1],safe,stage:label=>{stage=width+' '+label;},browser});
  console.log(width,'PASS write-only credentials, invalid pair/origin, explicit activation, sandbox restore, stale saves, blocked probe, missing key');
  }
  if(!['cash','navigation','owner-routes','handoff'].includes(mode)){

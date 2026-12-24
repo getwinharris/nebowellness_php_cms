@@ -983,10 +983,6 @@ $tests['admin integrations explain api setup and support bot keys'] = function (
     foreach ([
         'https://razorpay.com/docs/payments/dashboard/account-settings/api-keys/',
         'name="razorpay_mode"',
-        'name="razorpay_test_key_id"',
-        'name="razorpay_test_key_secret"',
-        'name="razorpay_live_key_id"',
-        'name="razorpay_live_key_secret"',
         'Active Key ID',
         'https://console.cloud.google.com/apis/credentials',
         'agent_api_key',
@@ -997,6 +993,16 @@ $tests['admin integrations explain api setup and support bot keys'] = function (
         'always_purge',
     ] as $needle) {
         assertTrue(str_contains($view, $needle), "Integrations page should include {$needle}");
+    }
+    $render = require app_path('views/admin/_credential-input.php');
+    foreach (['razorpay_test_key_id','razorpay_test_key_secret','razorpay_live_key_id','razorpay_live_key_secret','google_client_id'] as $field) {
+        assertTrue(str_contains($view, "\$credentialInput('$field',"), "Integrations should mask $field");
+        ob_start();
+        $render($field, true);
+        $html = ob_get_clean();
+        assertTrue(str_contains($html, 'name="'.$field.'"') && str_contains($html, 'placeholder="••••••••"')
+            && !str_contains($html, 'value='), "Saved $field must render as an empty masked field");
+        assertTrue(!isset(\App\Services\SecretService::integrationChanges([$field=>''])[$field]), "Keep saved $field when blank");
     }
     assertTrue(!str_contains($view, 'name="support_bot_google_api_endpoint"'), 'Admin should not need to enter the Google API endpoint manually');
     assertTrue(str_contains($view, 'blank to use the published site name') && str_contains($view, 'aria-describedby="mail-sender-help"'), 'Sender guidance must explain the published name at the override field');

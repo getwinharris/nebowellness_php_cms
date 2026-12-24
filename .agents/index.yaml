@@ -42,8 +42,8 @@ query_examples:
   - "rg -n -B4 -A12 'type: \"skill\"' .agents/index.yaml"
   - "rg -n '<term>' docs/project-index.json .agents/map.mmd .agents/index.yaml"
 summary:
-  concepts: 402
-  relationships: 397
+  concepts: 404
+  relationships: 401
   by_type:
     blog: 6
     controller: 14
@@ -51,7 +51,7 @@ summary:
     image: 40
     route: 140
     schema: 27
-    service: 81
+    service: 83
     skill: 32
 concepts:
   - id: "blog:gut-friendly-meals"
@@ -1543,6 +1543,7 @@ concepts:
     path: "/admin/agent"
     controller: "AdminController@agent"
     services:
+      - "OwnerIntegrationSetup"
       - "AgentConversation"
       - "SecretService"
       - "AgentAttachmentService"
@@ -1771,6 +1772,7 @@ concepts:
     path: "/admin/integrations"
     controller: "AdminController@integrations"
     services:
+      - "CashfreeConnection"
       - "CashfreeSettings"
       - "SettingsService"
       - "PaymentService"
@@ -3125,6 +3127,8 @@ concepts:
     path: "/admin/integrations/save"
     controller: "AdminController@saveIntegrations"
     services:
+      - "OwnerIntegrationSetup"
+      - "CashfreeConnection"
       - "CashfreeSettings"
       - "SecretService"
       - "AuditLogService"
@@ -3561,6 +3565,8 @@ concepts:
     path: "/remotedb"
     controller: "RemoteDbController@__invoke"
     services:
+      - "CashfreeConnection"
+      - "AuditLogService"
       - "DatabaseService"
       - "SecretService"
       - "CmsPageService"
@@ -4104,6 +4110,14 @@ concepts:
     tags:
       - "code"
       - "service"
+  - id: "service:CashfreeConnection"
+    type: "service"
+    title: "CashfreeConnection"
+    description: "Service: CashfreeConnection"
+    resource: "app/Services/CashfreeConnection.php"
+    tags:
+      - "code"
+      - "service"
   - id: "service:CashfreeSettings"
     type: "service"
     title: "CashfreeSettings"
@@ -4365,6 +4379,14 @@ concepts:
     title: "OwnerAbilityService"
     description: "Service: OwnerAbilityService"
     resource: "app/Services/OwnerAbilityService.php"
+    tags:
+      - "code"
+      - "service"
+  - id: "service:OwnerIntegrationSetup"
+    type: "service"
+    title: "OwnerIntegrationSetup"
+    description: "Service: OwnerIntegrationSetup"
+    resource: "app/Services/OwnerIntegrationSetup.php"
     tags:
       - "code"
       - "service"
@@ -4856,6 +4878,9 @@ relationships:
     to: "service:CampaignPageService"
     relation: "uses"
   - from: "controller:AdminController"
+    to: "service:CashfreeConnection"
+    relation: "uses"
+  - from: "controller:AdminController"
     to: "service:CashfreeSettings"
     relation: "uses"
   - from: "controller:AdminController"
@@ -4914,6 +4939,9 @@ relationships:
     relation: "uses"
   - from: "controller:AdminController"
     to: "service:OwnerAbilityService"
+    relation: "uses"
+  - from: "controller:AdminController"
+    to: "service:OwnerIntegrationSetup"
     relation: "uses"
   - from: "controller:AdminController"
     to: "service:PaymentService"
@@ -5112,6 +5140,12 @@ relationships:
     relation: "uses"
   - from: "controller:PublicController"
     to: "service:SmtpMailer"
+    relation: "uses"
+  - from: "controller:RemoteDbController"
+    to: "service:AuditLogService"
+    relation: "uses"
+  - from: "controller:RemoteDbController"
+    to: "service:CashfreeConnection"
     relation: "uses"
   - from: "controller:RemoteDbController"
     to: "service:CmsPageService"

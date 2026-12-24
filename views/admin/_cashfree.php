@@ -1,4 +1,5 @@
 <?php
+$credentialInput ??= require __DIR__ . '/_credential-input.php';
 $cashfreeMode = ($secrets['cashfree_mode'] ?? '') === 'live' ? 'live' : 'test';
 $cashfreeUnavailable = !empty($secrets['cashfree_unavailable']);
 $cashfreePairs = ['test'=>'Sandbox', 'live'=>'Live'];
@@ -16,7 +17,7 @@ foreach ($cashfreePairs as $env=>$label) {
     <div class="cashfree-status">
         <div class="cashfree-mode">
             <strong><?= $cashfreeMode === 'live' ? 'Live checkout selected' : 'Sandbox selected' ?></strong>
-            <span><?= $cashfreeMode === 'live' ? 'Check the live connection and site setup before accepting payments.' : 'Live Cashfree payments are off.' ?></span>
+            <span><?= $cashfreeMode === 'live' ? 'Paid consultations use the live gateway. A connection check does not take payment.' : 'Live Cashfree payments are off.' ?></span>
         </div>
         <?php foreach (['live','test'] as $env): ?>
             <div class="cashfree-state">
@@ -27,6 +28,15 @@ foreach ($cashfreePairs as $env=>$label) {
                     <?= $cashfreePairs[$env] ?> credentials <?= $cashfreeSaved[$env] ? 'saved' : 'not configured' ?>
                 </strong>
                 <?php if ($cashfreeSaved[$env]): ?>
+                    <?php $check = $cashfreeChecks[$env] ?? null; ?>
+                    <?php if (is_array($check)): ?>
+                        <span class="connection-result" data-result="<?= e($check['result']) ?>">
+                            <?= e(\App\Services\CashfreeConnection::LABELS[$check['result']]) ?>
+                        </span>
+                        <span>Last checked <time datetime="<?= e($check['checked_at']) ?>"><?= e(date('d M Y, H:i T', strtotime($check['checked_at']))) ?></time></span>
+                    <?php else: ?>
+                        <span><?= $check === false ? 'Check history unavailable' : 'Not checked since the last Cashfree save' ?></span>
+                    <?php endif; ?>
                     <form method="post" action="/admin/integrations/save" class="cashfree-check">
                         <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
                         <input type="hidden" name="cashfree_action" value="check_<?= $env ?>">
@@ -47,8 +57,8 @@ foreach ($cashfreePairs as $env=>$label) {
         <fieldset class="cashfree-pair">
             <legend><?= $label ?> · <?= $configured ? 'Saved' : 'Not configured' ?></legend>
             <div class="admin-form__row">
-                <label><?= $label ?> App ID<input type="password" <?= $configured ? 'placeholder="Saved · leave blank to keep"' : '' ?> autocomplete="new-password" maxlength="160" name="<?= $prefix ?>app_id"></label>
-                <label><?= $label ?> secret key<input type="password" <?= $configured ? 'placeholder="Saved · leave blank to keep"' : '' ?> autocomplete="new-password" maxlength="256" name="<?= $prefix ?>secret_key"></label>
+                <label><?= $label ?> App ID<?php $credentialInput($prefix.'app_id', $configured, 160); ?></label>
+                <label><?= $label ?> secret key<?php $credentialInput($prefix.'secret_key', $configured, 256); ?></label>
             </div>
             <p>Webhook <code><?= e(\App\Services\SeoService::publicUrl('/payment/therapy/cashfree/webhook/'.$env)) ?></code></p>
 

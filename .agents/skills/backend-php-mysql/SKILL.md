@@ -124,3 +124,13 @@ or a paid label alone cannot authorize a receipt. Protect against duplicate
 capture, a changed amount, and exposure of clinical answers and provider IDs.
 Record merchant connectivity, live settlement and inbox delivery separately.
 - For managed image uploads verify both remoteDB inventory and file durability. Run `node --test tests/managed-media.test.cjs` and check the same public URL and authorized picker across a clean release. Never assume a media row proves the file still exists.
+
+## Owner credential forms
+
+Keep provider field names, destinations and help links in
+`OwnerIntegrationSetup`. Use the authorized, CSRF-protected Integrations
+route and a revision from the same read as the displayed state. Exercise
+unknown fields, stale revisions and blank preservation. Keep Cashfree on
+its separate encrypted pair path. Never pass field values through model
+tools, agent messages, logs, HTML or audit metadata. Exercise the setup
+scenarios through `node tests/browser/cashfree-settings.cjs cash`.

@@ -7,6 +7,8 @@ final class SecretService {
     ];
     public const FORM_CREDENTIALS = [
         ...self::VERIFY_CREDENTIALS,
+        'google_client_id'=>'Google client ID', 'razorpay_test_key_id'=>'Razorpay test key ID',
+        'razorpay_live_key_id'=>'Razorpay live key ID',
         'razorpay_test_key_secret'=>'Razorpay test key secret', 'razorpay_live_key_secret'=>'Razorpay live key secret',
         'therapy_webhook_test'=>'Razorpay test webhook', 'therapy_webhook_live'=>'Razorpay live webhook',
         'stripe_secret_key'=>'Stripe secret key', 'google_client_secret'=>'Google sign-in secret',
@@ -51,14 +53,16 @@ final class SecretService {
     public function razorpayReadyForCurrentHost(array $secrets): bool {
         return !empty($secrets['razorpay_key_id']) && !empty($secrets['razorpay_key_secret']);
     }
-    public function all(bool $requireStorage = false): array {
+    public function all(bool $requireStorage = false, ?string &$storageRevision = null): array {
         $env = $this->envSecrets();
         try {
             $db = $this->store ?? new DatabaseService();
             $rows = $db->read('secrets');
+            $storageRevision = 'absent';
             usort($rows, fn(array $a, array $b): int => (($a['id'] ?? '') === 'app_secrets' ? 1 : 0) <=> (($b['id'] ?? '') === 'app_secrets' ? 1 : 0));
             $stored = [];
             foreach ($rows as $r) {
+                if (($r['id'] ?? '') === 'app_secrets') $storageRevision = ResourceService::revision($r);
                 $stored = array_merge($stored, $this->decodeRecord($r));
             }
             $envelope = $stored[CashfreeSettings::FIELD] ?? '';
@@ -81,8 +85,8 @@ final class SecretService {
      * Saving one form must preserve other credentials, including older records that
      * still use payment-key aliases. A failed read cannot become a partial overwrite.
      */
-    public function save(array $values): void {
-        $this->mergeAndSave(self::withoutCashfree($values), null);
+    public function save(array $values, ?string $expectedRevision = null): void {
+        $this->mergeAndSave(self::withoutCashfree($values), null, $expectedRevision);
     }
 
     private static function withoutCashfree(array $values): array {
@@ -97,7 +101,7 @@ final class SecretService {
         }
     }
 
-    private function mergeAndSave(array $values, ?array $payment): ?string {
+    private function mergeAndSave(array $values, ?array $payment, ?string $expectedRevision = null): ?string {
         $current = null;
         $db = $this->store ?? new DatabaseService();
         unset($values['_csrf']);
@@ -116,6 +120,10 @@ final class SecretService {
             // A read failure must not turn into a wipe: without the current values a
             // merge is impossible, so refuse rather than overwrite with a subset.
             throw new \RuntimeException('Could not read existing settings, so nothing was saved. Try again.');
+        }
+        $revision = $current === null ? 'absent' : ResourceService::revision($current);
+        if ($expectedRevision !== null && !hash_equals($revision, $expectedRevision)) {
+            throw new \InvalidArgumentException('Integration settings changed. Reload before saving.');
         }
         if ($payment !== null) {
             $envelope = $existing[CashfreeSettings::FIELD] ?? '';

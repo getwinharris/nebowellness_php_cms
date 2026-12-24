@@ -69,6 +69,17 @@ final class DatabaseService {
         return $result;
     }
 
+    /** Run on the installation that owns the protected pair. Return only validated status. */
+    public function checkHostedCashfree(): array {
+        $check = $this->remoteMutation('cashfree_check','secrets',[])['check'] ?? [];
+        if (!in_array($check['mode'] ?? null, ['test','live'], true)
+            || !isset(CashfreeConnection::LABELS[$check['result'] ?? ''])
+            || !is_string($check['checked_at'] ?? null) || strtotime($check['checked_at']) === false) {
+            throw new \RuntimeException('Invalid connection check result.');
+        }
+        return ['mode'=>$check['mode'],'result'=>$check['result'],'checked_at'=>date('c',strtotime($check['checked_at']))];
+    }
+
     /** Distinguish a not-yet-installed canonical collection from a failed database read. */
     public function collectionExists(string $name): bool {
         $schema=require app_path('storage/schema/collections.php');

@@ -698,6 +698,19 @@ replacement fields. Text conveys the state without relying on colour or icons.
 Keep connection checks beside the saved pair. On small screens the three
 states stack in reading order. Private values never appear in the markup.
 
+Show the last Cashfree result and local check time beside the matching
+environment. Replacing the saved settings invalidates the old result.
+Distinguish unavailable storage, an unchecked pair and a rejected pair.
+Keep credential inputs empty. Use eight dots as a fixed placeholder for a
+saved value with a readable saved label, and “Not configured” for a missing
+value. Preserve saved credentials on blank submission.
+
+In Enterprise Agent, open Secure setup inside the conversation. Keep the
+composer accessible while the card scrolls. Show each integration's missing
+fields, instructions, official provider links where known and a settings
+link. Credential entry belongs in the private form, outside the message
+composer. The owner can open it even before connecting an AI provider.
+
 ## Brand appearance and initial setup
 
 On a new installation, Site Profile links the owner to Site Modules only

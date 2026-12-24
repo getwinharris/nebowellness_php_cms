@@ -52,6 +52,10 @@ test('existing remoteDB client reads and patches canonical collections without a
             if(mode==='bad-row'){respond(200,{success:true,data:[{id:'fixture',_data:'not JSON'}]});return;}
             if(mode==='bad-object'){respond(200,{success:true,data:[{id:'fixture',_data:'[]'}]});return;}
             if(mode==='wrong-record'){respond(200,{success:true,data:[{id:'other',_data:'{}'}]});return;}
+            if(body.action==='cashfree_check'){
+                if(body.collection!=='secrets'||Object.keys(body).sort().join(',')!=='action,collection,password')return respond(422,{error:'invalid diagnostic'});
+                return respond(200,{success:true,check:{mode:'live',result:'reachable',checked_at:'2026-12-24T12:00:00+00:00',extra:'never forward'}});
+            }
             const operation=async()=>{
                 const state=JSON.parse(await readFile(file,'utf8'));
                 const save=async()=>{const temp=file+'.tmp';await writeFile(temp,JSON.stringify(state),{mode:0o600});await rename(temp,file);};
@@ -102,6 +106,15 @@ test('existing remoteDB client reads and patches canonical collections without a
         await new Promise(r=>server.listen(0,'127.0.0.1',r));
         const env={BAPX_REMOTE_DB_URL:'http://127.0.0.1:'+server.address().port+'/remotedb'};
         const run=(code,args=[])=>php(code,args,env);
+        const checkCashfree=()=>run(String.raw`
+            try {
+                $status=(new App\Services\DatabaseService())->checkHostedCashfree();
+                echo json_encode([$status['mode'],$status['result'],array_keys($status)]);
+            } catch (RuntimeException) { echo 'false'; }
+        `);
+        assert.deepEqual(await checkCashfree(),['live','reachable',['mode','result','checked_at']]);
+        for(mode of ['malformed','unavailable']) assert.equal(await checkCashfree(),false);
+        mode='normal';
         // Exercise the owner view before any record exists. Reading the page must never provision it.
         const profileSetup=()=>run(String.raw`
             $_SERVER['REQUEST_METHOD']='GET';$_SERVER['REQUEST_URI']='/admin/site-profile';
