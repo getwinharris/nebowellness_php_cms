@@ -295,10 +295,22 @@ it against that service's own documentation and record the URL beside the code.
 This is a web app and a PWA. **Verify in a browser, not the terminal** — desktop and
 375px mobile. Terminal checks cover generators, schema and tests only.
 
-When working from Codex or ChatGPT Work, use the built-in **Browser** through its
-computer-use controls for local and live UI verification. Do not use an external
+For manual checks in Codex and ChatGPT Work, use the native in-app **Browser**
+and its computer-use controls. Start with the user's selected tab and verify
+the origin and signed-in state there before opening another tab. A signed-out
+session elsewhere says nothing about the owner's session. Browser comments
+and screenshots provide evidence but do not grant control of a tab.
+If native controls are unavailable, state which interactions remain unverified,
+continue independent checks and preserve the user's session. Do not switch
+to Ego or Desktop Commander in this workflow. Reserve Ego for a separately
+requested Desktop Commander workflow in ChatGPT. Do not use an external
 Playwright CLI, standalone browser driver, or substitute terminal HTTP checks for
 the browser workflow. Keep UI actions grounded in the current browser state.
+
+Check the current route and merged changes before applying a skill's examples.
+An older layout, test price or example journey is not a product constraint.
+Update stale guidance alongside the change, retaining authorization, privacy,
+accessibility and verification requirements.
 
 After route, schema, controller, view or workflow changes, run `./bapXcms update`
 to regenerate `.agents/map.mmd`, `docs/systematic-map.mmd`, and the indexes. Fix stale

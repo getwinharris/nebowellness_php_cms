@@ -67,6 +67,8 @@ foreach ($cashfreePairs as $env=>$label) {
         <input type="hidden" name="cashfree_action" value="save">
         <button type="submit" class="btn btn-primary">Save Cashfree settings</button>
     </form>
+    <p>For scheduled appointments, open <a href="/admin/settings#consultation-catalogue">Consultation fees</a>.
+        Set the price and select <strong>Require online payment</strong> for each consultation you want paid at booking.</p>
     <?php if (!empty($__modules['campaigns'])): ?>
         <p>Set a price and enable payment for each programme in <a href="/admin/campaigns">Campaign Pages</a> → Edit. Customers can pay after approval.</p>
     <?php else: ?>

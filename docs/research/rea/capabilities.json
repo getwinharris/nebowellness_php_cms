@@ -4045,6 +4045,13 @@
       "issues": [285],
       "components": [],
       "summary": "Reviewed the Our Programs rail in views/public/home.php, assets/css/band.css and assets/site-motion.js. Inset programme captions and reserve the outline for keyboard focus. Check hover, focus, touch and wrapping against the rendered rail. Presentation only with no changes to records or capability coverage."
+    },
+    {
+      "id": "272-scheduled-payment-controls",
+      "date": "2026-12-24",
+      "issues": [272],
+      "components": ["service-04", "service-05", "service-06", "service-07"],
+      "summary": "Link views/admin/_cashfree.php to the scheduled fee controls in views/admin/settings.php. tests/browser/cashfree-settings.cjs checks the link with campaigns on and off. tests/browser/consultation-booking.cjs checks assets/booking.js terms when switching services and reviewing paid and unpaid holds. No change to capture logic or live settlement credit."
     }
   ]
 }

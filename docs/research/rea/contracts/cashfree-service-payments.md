@@ -15,6 +15,18 @@ The native skill `rea-abilities-api-implement` points to the [pinned source grap
 
 ## Operations and verification
 
+### Scheduled consultations
+
+The Cashfree panel links to the consultation catalogue independently of
+programme approval. Each saved fee controls collection at booking. The
+selection screen reads the published service, and review uses the server's
+held fee and payment flag. A changed revision invalidates a stale confirmation.
+Only a verified capture within the hold confirms a paid appointment. A late
+capture requires review. Check both toggle directions and pending checkout
+with the booking fixture, and the settings link with the cash fixture.
+Record saved read-back, the most recent connection probe, a real provider
+capture and inbox delivery separately.
+
 Use Admin → Integrations and the [Cashfree PG API](https://www.cashfree.com/docs/api-reference/payments/latest/overview) for the selected environment. Use HTTPS, configure the allowed checkout domain and point success notifications at `/payment/therapy/cashfree/webhook/test` or `/payment/therapy/cashfree/webhook/live`. The per-order notification URL matches this path. Keep the configured APP_URL origin stable. Use isolated staging data and test credentials with the explicit sandbox origin. Localhost and .test HTTPS origins are sandbox only. The reference production host rejects sandbox mode. The application and serving remoteDB each enforce the environment. Do not share a staging database with production.
 
 The read-only probe requests a random absent order. A documented [order_not_found response](https://www.cashfree.com/docs/api-reference/payments/latest/payments/get-payment-by-id) proves endpoint reachability only. Never treat a positive probe as proof of settlement or webhook delivery.

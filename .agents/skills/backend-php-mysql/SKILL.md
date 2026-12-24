@@ -18,7 +18,7 @@ description: Use when editing PHP controllers, services, hosted MySQL persistenc
 - Editorial generation must require an explicit successful provider finish reason, reject truncated/refused output, validate reviewable Markdown and ignore model-proposed owner-only fields. Return bounded truthful errors without raw upstream diagnostics. Never persist an AI suggestion before an authorized ordinary save.
 - Scheduled visits at `/book` use AppointmentService. Serialize calendar writes with the settings lock in DatabaseService::changeBooking. Test competing sessions, expiry, price changes, payment checks and intake ownership. `ConsultationService`, `consultation_messages`, and `consultation_signals` are retained legacy code; historical appointments remain owner-accessible. Do not restore legacy initiation, messaging, calls, or WebRTC without an explicit product change.
 - When direct MySQL is unavailable, use the collection-allowlisted `DatabaseService` protocol at lowercase `/remotedb`. Configure its credential through Admin -> Integrations/MySQL secrets. Never expose arbitrary SQL, credentials, or secret records. An empty remote password fails closed; preserve the 503 rejection.
-- Keep payment clients as small `integrations/` wrappers, source secrets through `SecretService` or system environment variables, and verify signatures before mutating orders or wallet balances.
+- Use the existing gateway client and SecretService. Keep Cashfree pairs in the protected integration record and the encryption key on the serving host. Verify signed callbacks and fetch provider state before crediting an appointment.
 - Use `bapXcms read blog <slug>` and `bapXcms write blog [slug]` for blog operations. Business records must be read and written through the existing authorized collection flows.
 
 - Public discovery uses the published site profile and the shared page projection for both the sitemap and assistant directory. When changing a public route or publication rule, check GET and HEAD, canonical links under a second origin, disabled modules, drafts and storage failure. Keep the assistant guide synchronized with actual OpenAPI operations and MCP grant requirements. Never advertise an enquiry as a confirmed booking.
@@ -97,6 +97,19 @@ a separate programme price in the test. Distinguish a retrieved fact mismatch
 from provider timeouts and failed attempts using the owner diagnostics.
 
 ### Service payments and receipts
+
+For scheduled visits, trace ConsultationFeeService → AppointmentService →
+PublicController and the booking-specific Cashfree return and webhook.
+Compare the selected fee, currency and payment flag with the held snapshot.
+Test a price or flag change during a hold and require a fresh selection.
+Use revision-checked settings writes with an audit event, then compare a fresh
+read of the catalogue and the public projection. Keep installation prices out
+of code. Do not rewrite past bookings or independent programme fees.
+
+Cashfree settings saves already perform a protected read-back. Check the
+save result, timestamp and encrypted record presence without printing key
+material. Use the saved connection check for the selected environment after
+the last save. A previous probe cannot validate a replacement pair.
 
 Run `node tests/browser/cashfree-settings.cjs checkout` for the loopback
 order, SDK and signed webhook rehearsal. Also run the `customer`, `cash` and

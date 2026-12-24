@@ -225,6 +225,8 @@ module.exports=async ({tmp,browser,p,base,width,customer,owner,go,dim,db,stage})
     await p.fill('#book-details [name=name]','Edited Patient');
     await p.locator('#book-review').press('Enter');await step(4);
     assert.match(await p.innerText('[data-book-step="4"]'),/Edited Patient/);
+    assert.match(await p.innerText('#book-payment-info'),/No online payment is required/);
+    assert.equal(await p.innerText('#book-confirm'),'Confirm appointment');
     await p.locator('#book-confirm').press('Enter');await step(5);
     const row=Object.values(db.appointments).find(r=>r.status==='confirmed');
     assert.equal(row.visit_mode,mode);assert.equal(row.fee_minor,100000);
@@ -260,6 +262,25 @@ module.exports=async ({tmp,browser,p,base,width,customer,owner,go,dim,db,stage})
     await p.route('https://sdk.cashfree.com/js/v3/cashfree.js',r=>r.fulfill({contentType:'text/javascript',
         body:'window.Cashfree=({mode})=>({checkout:async()=>mode==="sandbox"?{paymentDetails:{}}:{}})'}));
     await go(p,'/book');
+    const terms=p.locator('#book-terms');
+    assert.match(await terms.innerText(),/INR 1,000 · Pay online to confirm/);
+    await p.locator('.booking-card').nth(1).click();
+    assert.match(await terms.innerText(),/INR 700 · No online payment required/);
+    await first.click();
+    assert.match(await terms.innerText(),/INR 1,000 · Pay online to confirm/);
+    assert.doesNotMatch(await p.innerText('.booking'),/no online payment/i);
+    // Reprice existing services and require payment for every new visit.
+    const prices=[500,300,250];
+    settings.consultation_fees.forEach((fee,index)=>{
+        fee.amount_minor=prices[index]*100;
+        fee.payment_enabled=true;
+    });
+    await go(p,'/book');
+    for(const [index,price] of prices.entries()){
+        await p.locator('.booking-card').nth(index).click();
+        assert.equal(await terms.innerText(),'INR '+price+' · Pay online to confirm');
+        assert.doesNotMatch(await p.innerText('.booking'),/no online payment/i);
+    }
     await p.locator('#book-calendar').press('Enter');
     await p.locator('button[data-date]:enabled').last().click();
     await p.locator('button[data-time]:enabled').last().click();
@@ -270,10 +291,19 @@ module.exports=async ({tmp,browser,p,base,width,customer,owner,go,dim,db,stage})
     await p.fill('#book-details [name=phone]','9876543210');
     await p.check('#book-details [name=consent]');
     await p.locator('#book-review').press('Enter');
+    await step(4);
+    assert.match(await p.innerText('#book-payment-info'),/Payment is required/);
+    assert.match(await p.innerText('#book-confirm'),/Continue to payment/);
+    assert.doesNotMatch(await p.innerText('.booking'),/no online payment/i);
     await p.locator('#book-confirm').press('Enter');
     await p.locator('#book-checkout:visible').waitFor({timeout:7000});
+    assert.match(await p.innerText('#book-payment-info'),/Complete payment/);
+    assert.doesNotMatch(await p.innerText('.booking'),/no online payment/i);
     const pending=Object.values(db.appointments).find(r=>r.status==='payment_pending');
     assert.ok(pending);assert.equal((await p.request.get(base+'/book/calendar')).status(),404);
+    assert.equal(pending.service_id,'visit-2');
+    assert.equal(pending.fee_minor,25000);
+    assert.equal(db.appointments[row.id].fee_minor,100000,'prior confirmations keep their original fee');
     fs.writeFileSync(path.join(tmp,'fake-visit'),pending.id);
     fs.writeFileSync(path.join(tmp,'fake-state'),'active');
     await p.locator('#book-checkout').press('Enter');

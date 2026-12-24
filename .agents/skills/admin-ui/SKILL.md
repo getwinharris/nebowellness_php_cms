@@ -64,6 +64,9 @@ Configured in Admin → Integrations with these fields stored in the private rem
 
 Open each sidebar group and follow its links on desktop and phone. Compare visible links with the page finder for each Blog and Campaigns setting. Check Recent runs on the current page and on arrival from another page. Report shell navigation separately from actions on populated pages.
 
+For a live owner check, use the signed-in native tab described in AGENTS.md.
+If tab control is missing, distinguish the owner's visible state from what you
+can interact with. Never copy session data into a test browser.
 Use authorized admin credentials for a development environment to log into `/admin`.
 `bapXcms dev:user` creates a customer account. Record the blocked checks if no
 development admin account is available. Exercise the affected flow in
@@ -96,6 +99,12 @@ Update when an admin route, sidebar group, or CRUD form contract changes. The si
   request's original programme ID and integer paise. Only an approved customer
   request with payment enabled at submission and checkout can start a new order.
 - Consultation fee cards use revision-guarded canonical settings, integer minor units and explicit draft/published visibility. Keep published display fees separate from therapy payment offers. Test draft visibility, save/reload, stale edit and the shared tool.
+- From Integrations → Cashfree, follow Consultation fees to
+  `/admin/settings#consultation-catalogue`. Check the amount, currency,
+  published status, Allow booking and Require online payment for each service.
+  Save and reload before comparing the selected service on /book. Changing
+  the gateway environment alone leaves these switches untouched. Verify the
+  link also works with Campaign Pages disabled.
 
 - Blog AI proposals must come from actual completed provider inference. Show a separate review state, apply only to the unchanged editor snapshot, and never save automatically. Preserve links, images and alt text during enhancement; retain original text on errors, cancellation, stale edits or invalid suggestions. Use the route fixture and local browser acceptance in tests/browser/blog-editorial.cjs. Do not report isolated fixtures as production owner verification.
 

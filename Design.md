@@ -511,6 +511,12 @@ follow the page title. Highlight the current destination in the menu.
 
 When booking is enabled and a service is published and bookable, link to /book from the header, service directory, programme pages, team, About and article invitations. Contact fee cards link to the matching service on /book. Keep unrelated contact and support actions available. Keep general enquiries and programme approval independent. Use five stages with one current heading, completed check marks and an explicit Back action. Give each option a fee, duration and list of inclusions. Keep the calendar alongside available starts on wide screens and stack them on phones. Show the clinic time zone and a server-backed countdown throughout details and review. Show a booking reference, calendar download, arrival guidance and private intake link only after confirmation. Never present a pending or late payment as confirmed.
 
+The consultation catalogue controls payment separately for each service. Link
+to it from Cashfree settings even when Campaign Pages is disabled. Show the
+selected fee and payment requirement together. Paid visits proceed to payment
+at review. Only visits with payment switched off may show the no-payment
+message and direct confirmation action.
+
 ### Mobile homepage reading order
 
 At widths below 744px, use a shorter hero hold and allow the statement to wrap
