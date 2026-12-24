@@ -703,7 +703,10 @@ environment. Replacing the saved settings invalidates the old result.
 Distinguish unavailable storage, an unchecked pair and a rejected pair.
 Keep credential inputs empty. Use eight dots as a fixed placeholder for a
 saved value with a readable saved label, and “Not configured” for a missing
-value. Preserve saved credentials on blank submission.
+value. Blank credentials and measurement or reporting identifiers keep
+their saved values. A stale form must prompt the operator to reload.
+Show a separate confirmation when removals are selected and reset it
+whenever the selection changes or the browser restores the page.
 
 In Enterprise Agent, open Secure setup inside the conversation. Keep the
 composer accessible while the card scrolls. Show each integration's missing

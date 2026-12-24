@@ -26,6 +26,10 @@ namespace {
     $saved = $service->all();
     $ok = $ok && $saved['ai_api_key'] === 'new-agent' && $saved['agent_api_key'] === '' && $saved['razorpay_key_secret'] === ''
         && $saved['razorpay_test_key_secret'] === '' && $saved['therapy_webhook_test'] === '' && $saved['smtp_password'] === 'previous-mail';
+    $ok = $ok && SecretService::integrationChanges(array_fill_keys(array_keys(SecretService::CONNECTION_IDS), '')) === []
+        && SecretService::integrationChanges(['smtp_password'=>'   ']) === []
+        && SecretService::integrationChanges(['remove_credentials'=>['google_reporting_property']]) === ['google_reporting_property'=>''];
+    try { SecretService::integrationChanges(['remove_credentials'=>['unexpected']]); $ok = false; } catch (InvalidArgumentException) {}
     putenv('AI_API_KEY=stale-environment-fallback');
     $service->save(SecretService::integrationChanges(['remove_credentials'=>['ai_api_key']]));
     $ok = $ok && !$service->getModelConfig()['configured'];

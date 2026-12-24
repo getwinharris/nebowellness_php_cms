@@ -73,5 +73,41 @@ module.exports = async ({p,other,go,dim,width,base,db,token,safe,stage,browser})
     await input.fill('Check analytics for this month');
     await Promise.all([p.waitForRequest(base+chat+'/ask'),input.press('Enter')]);
     assert.equal(await card.count(),0,'ordinary reporting requests stay in chat');
+    stage('shared integrations snapshot and removal');
+    const shared = p.locator('[data-owner-shared] form');
+    const snapshot = async () => {
+        await go(p,'/admin/integrations');
+        return shared.evaluate(f=>({
+            _csrf:f.elements._csrf.value,
+            integration_revision:f.elements.integration_revision.value
+        }));
+    };
+    const post = async form => {
+        const response=await p.request.post(base+'/admin/integrations/save',{form,maxRedirects:0});
+        assert.equal(response.status(),302);
+    };
+    const first=await snapshot();
+    const measurement=shared.locator('[name=google_analytics_id]');
+    const stale=JSON.stringify(db.secrets);
+    await post({_csrf:first._csrf,google_analytics_id:'G-AAAAAAA1'});
+    assert.equal(JSON.stringify(db.secrets),stale);
+    await post({...first,google_analytics_id:'G-AAAAAAA1'});
+    const latest=await snapshot();
+    assert.equal(await measurement.inputValue(),'G-AAAAAAA1');
+    assert.notEqual(latest.integration_revision,first.integration_revision);
+    const savedState=JSON.stringify(db.secrets);
+    await post({...first,google_analytics_id:'G-AAAAAAA2'});
+    assert.equal(JSON.stringify(db.secrets),savedState);
+    const remove={'remove_credentials[]':'google_analytics_id',google_analytics_id:''};
+    await post({...latest,...remove});
+    assert.equal(JSON.stringify(db.secrets),savedState);
+    await post({...latest,google_analytics_id:'',ai_api_key:'',smtp_password:'',agent_name:'Updated test'});
+    const updated=await snapshot();
+    assert.equal(await measurement.inputValue(),'G-AAAAAAA1');
+    assert.equal(await shared.locator('[name=agent_name]').inputValue(),'Updated test');
+    await post({...updated,...remove,confirm_removal:'1'});
+    await snapshot();
+    assert.equal(await measurement.inputValue(),'');
+    safe(await p.content());
     console.log(width,'PASS private integration cards, provider links, no chat turns, role, CSRF, allowlist and revision guards');
 };

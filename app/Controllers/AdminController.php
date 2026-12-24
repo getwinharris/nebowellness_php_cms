@@ -375,7 +375,7 @@ final class AdminController extends BaseController {
         $config=$secrets->getModelConfig();
         header('Cache-Control: private, no-store');
         try {
-            $values = $secrets->all(true);
+            $values = $secrets->all(true, $storageRevision);
         } catch (\Throwable) {
             $this->render('admin/integrations',['pageTitle'=>'Integrations','storageUnavailable'=>true]);
             return;
@@ -389,7 +389,7 @@ final class AdminController extends BaseController {
                 $checks[$mode] = false;
             }
         }
-        $this->render('admin/integrations',['pageTitle'=>'Integrations','secrets'=>$values,'cashfreeChecks'=>$checks,
+        $this->render('admin/integrations',['pageTitle'=>'Integrations','secrets'=>$values,'cashfreeChecks'=>$checks,'integrationRevision'=>$storageRevision,
             'probeTargets'=>\App\Services\AiClient::probeTargets($config),
             'googleCallbackUri'=>\App\Services\GoogleCustomerAuthService::callbackUri()]);
     }
@@ -462,9 +462,26 @@ final class AdminController extends BaseController {
             return;
         }
         try {
-            $values = \App\Integrations\GoogleSiteKit\GoogleSiteKitClient::settings($_POST);
-            (new SecretService())->save(SecretService::integrationChanges($values));
-            (new AuditLogService())->record('save','integrations','secrets');
+            $input = $_POST;
+            $revision = $input['integration_revision'] ?? null;
+            if (!is_string($revision) || $revision === '') {
+                throw new \InvalidArgumentException('Reload Integrations before saving.');
+            }
+            if ((!empty($input['remove_credentials']) || !empty($input['disconnect_google_reports']))
+                && ($input['confirm_removal'] ?? '') !== '1') {
+                throw new \InvalidArgumentException('Confirm removal of the selected connection fields before saving.');
+            }
+            unset($input['integration_revision'], $input['confirm_removal'], $input['_csrf']);
+            $values = \App\Integrations\GoogleSiteKit\GoogleSiteKitClient::settings($input);
+            $changes = SecretService::integrationChanges($values);
+            (new SecretService())->save($changes, $revision);
+            $tracked = SecretService::FORM_CREDENTIALS + SecretService::CONNECTION_IDS + ['google_reporting_key'=>'Reporting'];
+            $submitted = array_intersect_key($changes, $tracked);
+            (new AuditLogService())->record('save','integrations','secrets',[
+                'source'=>'integrations',
+                'supplied'=>array_keys(array_filter($submitted, static fn($value)=>$value!=='')),
+                'removed'=>array_keys(array_filter($submitted, static fn($value)=>$value==='')),
+            ]);
             $this->flash('Integration settings saved.', 'success');
         } catch (\InvalidArgumentException $error) {
             $this->flash($error->getMessage(), 'error');

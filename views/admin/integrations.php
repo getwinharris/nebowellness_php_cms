@@ -2,7 +2,7 @@
 if (!empty($storageUnavailable)): ?>
     <p class="admin-card" role="alert">Integration settings are unavailable. Reload before editing any credentials.</p>
 <?php return; endif;
-$credentialFields = \App\Services\SecretService::FORM_CREDENTIALS;
+$credentialFields = \App\Services\SecretService::FORM_CREDENTIALS + \App\Services\SecretService::CONNECTION_IDS;
 $configuredCredentials = array_filter($credentialFields, static fn(string $key): bool =>
     !empty($secrets[$key]) || ($key === 'ai_api_key' && (!empty($secrets['agent_api_key']) || !empty($secrets['support_bot_google_api_key']))),
     ARRAY_FILTER_USE_KEY
@@ -15,6 +15,7 @@ $credentialInput = require __DIR__ . '/_credential-input.php';
 <div class="admin-card" data-owner-shared>
     <form method="post" action="/admin/integrations/save" class="admin-form">
         <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
+        <input type="hidden" name="integration_revision" value="<?= e($integrationRevision ?? '') ?>">
         <section class="connection-fields" id="model-settings" data-owner-area="AI model" tabindex="-1">
         <h2>AI model</h2>
         <?= $__feedback['model-settings'] ?? '' ?>
@@ -206,16 +207,19 @@ $credentialInput = require __DIR__ . '/_credential-input.php';
         </div>
         </section>
         <div class="connection-save">
-            <p>Save all edited connections together. Cashfree saves separately. Leave secret fields blank to keep saved credentials.</p>
+            <p>Save all edited connections together. Cashfree saves separately. Leave credentials and tracking or reporting IDs blank to keep their saved values.</p>
             <p data-owner-changes role="status" hidden></p>
         <?php if ($configuredCredentials): ?>
         <details class="credential-removal">
             <summary>Remove saved credentials</summary>
-            <p>Select individual credentials and save to disconnect them. Revoke the original keys at the provider when rotating credentials.</p>
+            <p>Clear any visible value in its section, then select the field here and confirm removal. Revoke the original keys at the provider when rotating credentials.</p>
             <?php foreach ($configuredCredentials as $field=>$label): ?>
                 <label><input type="checkbox" autocomplete="off" name="remove_credentials[]" value="<?= e($field) ?>"> <?= e($label) ?></label>
             <?php endforeach; ?>
         </details>
+        <?php endif; ?>
+        <?php if ($configuredCredentials || !empty($secrets['google_reporting_key'])): ?>
+            <label data-confirm-removal><input type="checkbox" autocomplete="off" name="confirm_removal" value="1"> I confirm the selected removals and disconnections.</label>
         <?php endif; ?>
         <button class="btn btn-primary">Save Integrations</button>
         </div>
