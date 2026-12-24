@@ -12,10 +12,16 @@ namespace App\Services {
         return \curl_init($url);
     }
 
+    function curl_setopt_array($handle,array $options): bool {
+        DatabaseService::$timeouts[]=$options[CURLOPT_TIMEOUT_MS];
+        return \curl_setopt_array($handle,$options);
+    }
+
     /** A request-local collection fixture for the real router, controllers and provider transport. */
     final class DatabaseService {
         public static array $states = [];
         public static array $events = [];
+        public static array $timeouts = [];
 
         public function read(string $table): array {
             return match ($table) {

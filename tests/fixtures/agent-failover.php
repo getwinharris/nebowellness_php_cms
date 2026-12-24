@@ -44,6 +44,7 @@ ob_start(static function(string $body) use ($id,$scope,$history,$peerId,$peer): 
         $saved['archived'] = (new App\Services\PrivateAgentJournalStore())->readRecord($history->id())['events'][0] ?? null;
     }
     return json_encode($saved + ['status'=>http_response_code(), 'body'=>json_decode($body,true,flags:JSON_THROW_ON_ERROR),
+        'timeouts'=>DatabaseService::$timeouts,
         'pauses'=>array_map(fn($f)=>max(0,($state[$f.'_cooldown_until']??0)-time()),['primary','fallback','openrouter']),
         'active'=>$state['active_model'], 'failures'=>[$state['primary_failures'],$state['fallback_failures']],
         'audit'=>DatabaseService::$events[0]['meta'], 'providers'=>$report['provider_details']], JSON_THROW_ON_ERROR);

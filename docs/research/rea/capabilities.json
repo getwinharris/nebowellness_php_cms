@@ -4088,6 +4088,13 @@
       "issues": [82],
       "components": ["completion-03", "completion-06", "harness-01", "harness-02", "harness-04", "harness-07", "harness-09"],
       "summary": "AiModelRouter and AiClient apply per-chat thresholds, shared 429 pauses and a pinned OpenRouter fallback. SecretService and views/admin/integrations.php keep the key write-only. tests/agent-failover.test.cjs, tests/remote-collection-contract.cjs, tests/fixtures/integration-secrets.php and tests/browser/owner-focus.cjs verify tool isolation, conflicts, persistence and controls. Live provider recovery and signed-in acceptance remain separate."
+    },
+    {
+      "id": "82-share-three-route-deadline",
+      "date": "2026-12-24",
+      "issues": [82],
+      "components": ["completion-06", "harness-09"],
+      "summary": "AiClient::rotate shares the remaining deadline when three models are eligible. tests/agent-failover.test.cjs and tests/fixtures/agent-routing-store.php check actual cURL timeouts, a stalled primary, a second 503 and verified third-provider tools. No hosted reliability credit."
     }
   ]
 }

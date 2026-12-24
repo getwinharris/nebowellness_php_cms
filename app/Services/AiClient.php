@@ -502,12 +502,16 @@ final class AiClient
             return 'AI request failed: model routing state is unavailable.';
         }
         if (!$available) $this->trace?->cooldown();
+        $threeRoutes=count($available)===3;
         while ($available) {
             $target=array_shift($available);
             $tried[]=$target;
             $route=$target===AiModelRouter::OPENROUTER ? $this->secrets->openRouterConfig() : $config;
             $remaining=(int)floor($deadline-microtime(true));
             if ($remaining<1) break;
+            // Split a three-route deadline across the remaining candidates. A fast
+            // failure releases its unused seconds to the next exchange immediately.
+            if ($threeRoutes && $available) $remaining=max(1,intdiv($remaining,1+count($available)));
             $this->lastModel=$target;
             $this->httpStatus=$this->retryAfter=$this->transportError=0;
             $answer=$attempt($route,$target,min(20, $remaining),$available!==[]);
