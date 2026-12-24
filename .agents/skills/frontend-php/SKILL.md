@@ -8,7 +8,7 @@ description: Use when editing public, account, programme, service payment, conta
 - Read and follow root `Design.md` before changing any customer-facing UI. Treat it as the canonical token, typography, component, and responsive contract.
 - Capture the current desktop and mobile page before editing. Validate the complete customer path from first viewport through primary action and authenticated result, not only isolated markup.
 - Before using a browser capture as blog/help media, wait until every represented image reports `complete` with a non-zero `naturalWidth`, reveal content is visible, and no loading skeleton or empty data state remains. Inspect the saved bitmap before attaching it with `bapXcms blog:image`.
-- Use `bapXcms dev:user` for repeatable authenticated browser checks. Keep `BAPX_TEST_USER_PASSWORD` only in ignored operator configuration.
+- Start manual checks in the native in-app tab as described in AGENTS.md. Reserve `bapXcms dev:user` for isolated customer development checks. Keep `BAPX_TEST_USER_PASSWORD` only in ignored operator configuration.
 - Render landmarks, links, initial values, and native forms in PHP. Use JavaScript for fragment navigation, client-side filtering, and interactive controls when they need browser state. Reuse existing scripts or add a focused deferred script under `assets/`. Keep essential content and ordinary navigation and form submissions usable without enhancement.
 - Templates consume controller-provided data and existing services; they never read databases, local YAML catalogues, or generated indexes directly.
 - For the shared chat directory, use `node tests/browser/chat-tools.cjs` and `node tests/browser/support-directory.cjs` with the approved browser fixture. Verify anonymous GETs only, no automatic fetch on open, keyboard access to the exact form link, an unchanged draft after failed inference and a distinct empty state. Repeat with guest and customer sessions, disabled programmes and no script.
@@ -31,7 +31,7 @@ description: Use when editing public, account, programme, service payment, conta
 - Use Nebo's own media and copy for the hero, program cards, and care-area imagery. Mark illustrative scenes clearly when a visitor could mistake them for the clinic. Never present generated people as named staff or claim unverified outcomes. Check clinic-approved copy and official campaign channels as well as the site catalogue before describing services. Treat screenshots and campaign previews as evidence unless the user identifies them as publication assets. When generating art for an existing offering, match the intended audience and setting. Keep verified service copy distinct from illustrative media. Label past events and direct future enquiries to an existing route.
 - Keep public help guides in `content/blog/posts/*.md` with `category: help`. Render them through existing blog cards and article pages; `/docs` and `/help/{slug}` are compatibility redirects only. Public blog categories must match clinic topics in `content/blog/categories.yaml`.
 - On Contact, verify that call and email are available in the first mobile view and the form anchor lands below the sticky header. Check the corporate subject guidance when the visitor changes subject, retained values after a verification error, the one-line verification controls on phones, and confirmation at the anchored form.
-- Public consultation actions create scheduled appointment requests only. Do not expose live calls, messaging, signaling, or wallet pricing. `ConsultationService` and the consultation message/signal collections are retained legacy code, not permission to surface those features; restore them only under an explicit product change with matching routes, authorization, UI, schema, and tests.
+- Follow consultation links to the current five-step booking flow. A programme enquiry, a temporary hold, an appointment awaiting payment and a confirmed visit have different actions and copy. Keep legacy calls, messaging and wallet pricing out of scheduled visits.
 - Validate with `php -l` for changed templates, `php tests/run.php`, and the active coding client's browser workflow for changed pages. Do not add a browser runtime or browser dependency to the application repository.
 
 ## Reference comparison and visual review
@@ -166,4 +166,11 @@ claiming delivery or skipping verification.
 - Verify the public footer with three, one and zero configured networks. Check the visible icon size, accessible link name, keyboard focus, legal and contact access, and Back to top without scripts. Run `node tests/browser/public-reading.cjs`. For scroll-linked effects compare computed styles at the start, intermediate positions and after reversing. Recheck with reduced motion.
 - Run `node tests/browser/team-showcase.cjs` for the Team selector and missing-image fallback. This suite also runs in the PR smoke group. Verify small team sizes as well as the six-profile navigation cycle.
 
-For /book run the booking browser fixture through tests/browser/cashfree-settings.cjs. Check the configured fee, keyboard calendar, slot release and hold, review edits, payment state, calendar file, restart and signed-in intake. Use synthetic sessions for submissions. Check mobile step labels and elapsed time when switching tabs.
+For /book run the booking browser fixture through tests/browser/cashfree-settings.cjs. Check the configured fee, keyboard calendar, slot release and hold, review edits, payment state, calendar file, restart and signed-in intake. Check mobile step labels and elapsed time when switching tabs.
+Switch between paid and unpaid services in one session, including Contact
+deep links. Check the amount and terms immediately after each change, then
+the review button and pending instructions. Paid visits must never display
+the no-payment message. Use synthetic submissions for regression tests.
+For an explicitly requested live checkout, use the approved test contact
+and keep payment authorization with the payer. Verify the resulting status
+and any requested inbox delivery separately.

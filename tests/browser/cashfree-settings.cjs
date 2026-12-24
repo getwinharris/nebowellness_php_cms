@@ -183,7 +183,7 @@ function curl_exec($ch) {
     $visit=dirname(__DIR__).'/fake-visit';
     $ref=is_file($visit)?trim(file_get_contents($visit)):'';
     $id='cf_'.substr(hash('sha256',$ref?$ref.':'.$ref:'example:sample'),0,32);
-    $amount=$ref?1000:1234.05;
+    $amount=$ref?250:1234.05;
     $url=\curl_getinfo($ch,CURLINFO_EFFECTIVE_URL);
     $match='https://sandbox.cashfree.com/pg/orders';
     if (!in_array($url,[$match,$match.'/'.$id,$match.'/'.$id.'/payments'],true)) {
@@ -291,10 +291,13 @@ async function viewport(width){
  stage=width+' Cashfree default';await go(p,ints);await cashInputs(p);await dim(p);assert.equal(await revision(p),'new');assert.equal(await modeSelect.inputValue(),'test');
  assert.equal(await p.locator('#cashfree .cashfree-check button').count(),0);
  await savedStatus(false,false,false);
+ const bookingSettings=p.locator('#cashfree a[href="/admin/settings#consultation-catalogue"]');
+ assert.equal(await bookingSettings.innerText(),'Consultation fees');
  assert.equal(await p.locator('#cashfree a[href="/admin/campaigns"]').count(),1);
  db.settings.app_settings.module_campaigns='0';
  await p.reload();
  assert.equal(await p.locator('#cashfree a[href="/admin/campaigns"]').count(),0);
+ assert.ok(await bookingSettings.isVisible());
  assert.equal(await p.locator('#cashfree a[href="/admin/settings#site-modules"]').count(),1);
  db.settings.app_settings.module_campaigns='1';
  await p.reload();
