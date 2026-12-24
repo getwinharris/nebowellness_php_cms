@@ -74,3 +74,39 @@ test('frame accepts only its embedding origin and sends safe, fixed page labels'
     assert.doesNotMatch(sent, /PRIVATE/);
     assert.equal(listeners.message, undefined);
 });
+
+test('campaign consent counts once without sharing the path or loading vendor frames', () => {
+    const events = [], handlers = {};
+    const prompt = {dataset: {ticket:'one-use',csrf:'token'}, hidden:true,
+        querySelector: key => ({addEventListener: (_,fn) => { handlers[key]=fn; }})};
+    const document = {
+        getElementById: id => ({'clinic-measurement':{dataset:{page:''}},'audience-choice':prompt})[id],
+        addEventListener: (type,fn) => {handlers[type]=fn;}
+    };
+    const window = {addEventListener:(type,fn)=>{handlers[type]=fn;}};
+    let stored;
+    const localStorage={getItem:()=>stored,setItem:(_,value)=>{stored=value;}};
+    const fetch = (url,opts) => {
+        assert.equal(url,'/audience/count');
+        assert.equal(opts.referrerPolicy,'no-referrer');
+        events.push(Object.fromEntries(opts.body));
+        return Promise.resolve();
+    };
+    const exec=()=>vm.runInNewContext(consent, {document,window,location:{search:'?utm_source=private',hash:''},
+        navigator:{},localStorage,URLSearchParams,fetch});
+    exec();
+    assert.equal(prompt.hidden,false);
+    handlers['[data-decline]']();
+    assert.deepEqual(events,[]);
+    stored=null;
+    exec();
+    handlers['[data-allow]']();
+    handlers.pageshow({persisted:true});
+    const click={isTrusted:true,target:{closest:selector=>selector==='a[href="/book"]'}};
+    handlers.click(click);handlers.click(click);
+    assert.deepEqual(events,['views','clicks'].map(event=>({ticket:'one-use',event,_csrf:'token',consent:'1'})));
+    stored=null;
+    exec();
+    handlers.click(click);
+    assert.equal(events.length,2);
+});

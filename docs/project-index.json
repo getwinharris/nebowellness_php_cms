@@ -3,11 +3,11 @@
     "source": "App\\Services\\ProjectMapService::scan()",
     "note": "Authoritative inventory of what exists. If it is not here, it does not exist — do not assume, add it first.",
     "summary": {
-        "routes": 140,
+        "routes": 141,
         "controllers": 14,
-        "services": 83,
+        "services": 84,
         "views": 79,
-        "collections": 27
+        "collections": 28
     },
     "routes": [
         {
@@ -222,6 +222,8 @@
             "view": "admin/dashboard",
             "services": [
                 "BusinessDashboardService",
+                "PageMetricsService",
+                "CampaignPageService",
                 "AppointmentService",
                 "ContactService",
                 "SupportTicketService",
@@ -1129,6 +1131,17 @@
             ]
         },
         {
+            "method": "POST",
+            "path": "/audience/count",
+            "name": "audience.count",
+            "controller": "PublicController@countPage",
+            "view": "public/privacy",
+            "services": [
+                "PageMetricsService",
+                "DatabaseService"
+            ]
+        },
+        {
             "method": "GET",
             "path": "/auth/google",
             "name": "auth.google",
@@ -1148,7 +1161,9 @@
             "services": [
                 "SecretService",
                 "DatabaseService",
-                "GoogleCustomerAuthService"
+                "GoogleCustomerAuthService",
+                "AuthService",
+                "AuditLogService"
             ]
         },
         {
@@ -1856,6 +1871,7 @@
             "/admin",
             "/ai-assistants",
             "/book",
+            "/campaigns",
             "/contact",
             "/login",
             "/logout",
@@ -1955,6 +1971,7 @@
         "OrderService",
         "OwnerAbilityService",
         "OwnerIntegrationSetup",
+        "PageMetricsService",
         "PasswordResetService",
         "PaymentService",
         "PrivateAgentJournalStore",
@@ -2080,6 +2097,7 @@
         "mcp_grants",
         "media_files",
         "orders",
+        "page_metrics",
         "products",
         "reviews",
         "secrets",

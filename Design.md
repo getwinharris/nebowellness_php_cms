@@ -589,6 +589,18 @@ Link counts to the corresponding records. Reserve agent attribution for recorded
 outcomes such as support handoffs and generated blog drafts. Keep provider
 diagnostics on Agent activity. Distinguish unavailable data from a count of zero.
 
+The 7 and 30 day dashboard separates daily opt-in site views from the
+selected GA4 web property. Show the source, time zone and report status.
+Pair charts with accessible daily values. On small screens keep the campaign
+name above its labelled counts. Only a linked enquiry counts as an enquiry.
+Keep the Google consent action separate from customer sign-in.
+
+Offer visitors equal choices to allow or decline first-party totals. Keep
+external analytics optional and separate from advertising. Service FAQs
+are visible HTML, with questions as headings and links to available actions.
+Keep published summaries, durations and programme fees consistent with the
+visible page. Consultation fees belong on the booking page.
+
 The navy sidebar uses labelled line icons, a teal current marker and native
 disclosures. Open the current section on entry, with one current destination
 based on the exact path. A query string or a shortcut to a section must never

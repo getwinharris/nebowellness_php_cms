@@ -9,13 +9,50 @@ final class BusinessDashboardService
     {
         $days = $days === 30 ? 30 : 7;
         $start = $now - $now % 86400 - ($days - 1) * 86400;
-        $blog = self::read(static fn() => (new SettingsService())->strictModules()['blog']) ?? false;
+        $modules = self::read(static fn() => (new SettingsService())->strictModules());
+        $blog = $modules['blog'] ?? false;
         $bookings = self::read(static fn() => (new AppointmentService())->all());
         $enquiries = self::read(static fn() => (new ContactService())->all());
         $tickets = self::read(static fn() => (new SupportTicketService())->inbox());
         $drafts = $blog ? self::read(static fn() => (new AuditLogService())->blogDraftCount($start, $now)) : null;
+        $pages = !empty($modules['campaigns']) ? self::read(static fn() => (new CampaignPageService())->published()) : [];
+        $counts = self::read(static fn() => PageMetricsService::read(new DatabaseService(),$start,$now));
+        $traffic = self::traffic($pages,$counts,$enquiries,$start,$now);
         return self::summarise($bookings, $enquiries, $tickets, $start, $now, $days)
-            + compact('blog', 'drafts', 'days', 'start', 'now');
+            + compact('traffic', 'blog', 'drafts', 'days', 'start', 'now');
+    }
+
+    /** Never infer a campaign from a message or from a later appointment. */
+    public static function traffic(?array $pages, ?array $rows, ?array $enquiries, int $start, int $now): array
+    {
+        $daily = [];
+        for ($day=$start; $day<=$now; $day+=86400) $daily[gmdate('Ymd',$day)] = 0;
+        $counts = $leads = [];
+        foreach ($rows ?? [] as $row) {
+            [$date,$key] = explode('-', $row['id'], 2);
+            if (!isset($daily[$date])) continue;
+            $daily[$date] += $row['views'];
+            foreach (["views","clicks"] as $field) $counts[$key][$field] = ($counts[$key][$field] ?? 0) + $row[$field];
+        }
+        foreach ($enquiries ?? [] as $record) {
+            $time = self::timestamp($record['created_at'] ?? null);
+            if ($time === null || $time < $start || $time > $now) continue;
+            $ref = !empty($record['campaign_id']) ? 'id:'.$record['campaign_id'] : 'slug:'.($record['campaign_slug'] ?? '');
+            $leads[$ref] = ($leads[$ref] ?? 0) + 1;
+        }
+        $campaigns = $pages === null ? null : [];
+        foreach ($pages ?? [] as $page) {
+            if (($page['status'] ?? '') !== 'published') continue;
+            $key = PageMetricsService::key('campaign:'.$page['id']);
+            $campaigns[] = [
+                'title'=>$page['title'], 'slug'=>$page['slug'],
+                'views'=>$rows === null ? null : ($counts[$key]['views'] ?? 0),
+                'clicks'=>$rows === null ? null : ($counts[$key]['clicks'] ?? 0),
+                'enquiries'=>$enquiries === null ? null : ($leads['id:'.$page['id']] ?? 0) + ($leads['slug:'.$page['slug']] ?? 0),
+            ];
+        }
+        if ($campaigns) usort($campaigns, static fn($a,$b)=>$b['views'] <=> $a['views'] ?: $b['enquiries'] <=> $a['enquiries'] ?: strcasecmp($a['title'],$b['title']));
+        return ['daily'=>$rows === null ? null : $daily, 'campaigns'=>$campaigns];
     }
 
     private static function read(callable $read): mixed

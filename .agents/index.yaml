@@ -42,16 +42,16 @@ query_examples:
   - "rg -n -B4 -A12 'type: \"skill\"' .agents/index.yaml"
   - "rg -n '<term>' docs/project-index.json .agents/map.mmd .agents/index.yaml"
 summary:
-  concepts: 402
-  relationships: 401
+  concepts: 405
+  relationships: 406
   by_type:
     blog: 6
     controller: 14
     doc: 62
     image: 38
-    route: 140
-    schema: 27
-    service: 83
+    route: 141
+    schema: 28
+    service: 84
     skill: 32
 concepts:
   - id: "blog:gut-friendly-meals"
@@ -258,7 +258,7 @@ concepts:
   - id: "doc:admin-dashboard"
     type: "doc"
     title: "Admin Dashboard"
-    description: "Route /admin - owner dashboard for clinic campaigns, practitioner profiles, products, orders, and historical service records."
+    description: "Review bookings, enquiries, support, campaign performance and Analytics."
     resource: "docs/pages/admin-dashboard.md"
     tags:
       - "page"
@@ -1499,6 +1499,8 @@ concepts:
     controller: "AdminController@dashboard"
     services:
       - "BusinessDashboardService"
+      - "PageMetricsService"
+      - "CampaignPageService"
       - "AppointmentService"
       - "ContactService"
       - "SupportTicketService"
@@ -2164,6 +2166,8 @@ concepts:
       - "SecretService"
       - "DatabaseService"
       - "GoogleCustomerAuthService"
+      - "AuthService"
+      - "AuditLogService"
     view: "public/login"
   - id: "route:get__blog"
     type: "route"
@@ -3318,6 +3322,21 @@ concepts:
       - "AuthService"
       - "ConsultationService"
     view: "admin/list"
+  - id: "route:post__audience_count"
+    type: "route"
+    title: "POST /audience/count"
+    description: "audience.count"
+    resource: "app/routes.php"
+    tags:
+      - "code"
+      - "route"
+    method: "POST"
+    path: "/audience/count"
+    controller: "PublicController@countPage"
+    services:
+      - "PageMetricsService"
+      - "DatabaseService"
+    view: "public/privacy"
   - id: "route:post__book"
     type: "route"
     title: "POST /book"
@@ -3805,6 +3824,16 @@ concepts:
       - "schema"
     data_source: "remotedb"
     collection: "orders"
+    schema_file: "storage/schema/collections.php"
+  - id: "schema:page_metrics"
+    type: "schema"
+    title: "page_metrics"
+    description: "Schema collection: page_metrics"
+    resource: "storage/schema/collections.php"
+    tags:
+      - "schema"
+    data_source: "remotedb"
+    collection: "page_metrics"
     schema_file: "storage/schema/collections.php"
   - id: "schema:products"
     type: "schema"
@@ -4366,6 +4395,14 @@ concepts:
     tags:
       - "code"
       - "service"
+  - id: "service:PageMetricsService"
+    type: "service"
+    title: "PageMetricsService"
+    description: "Service: PageMetricsService"
+    resource: "app/Services/PageMetricsService.php"
+    tags:
+      - "code"
+      - "service"
   - id: "service:PasswordResetService"
     type: "service"
     title: "PasswordResetService"
@@ -4920,6 +4957,9 @@ relationships:
     to: "service:OwnerIntegrationSetup"
     relation: "uses"
   - from: "controller:AdminController"
+    to: "service:PageMetricsService"
+    relation: "uses"
+  - from: "controller:AdminController"
     to: "service:PaymentService"
     relation: "uses"
   - from: "controller:AdminController"
@@ -4990,6 +5030,9 @@ relationships:
     relation: "uses"
   - from: "controller:ApiController"
     to: "service:SiteProfileService"
+    relation: "uses"
+  - from: "controller:AuthController"
+    to: "service:AuditLogService"
     relation: "uses"
   - from: "controller:AuthController"
     to: "service:AuthService"
@@ -5098,6 +5141,9 @@ relationships:
     relation: "uses"
   - from: "controller:PublicController"
     to: "service:NativeAbilityRegistry"
+    relation: "uses"
+  - from: "controller:PublicController"
+    to: "service:PageMetricsService"
     relation: "uses"
   - from: "controller:PublicController"
     to: "service:PublicDiscoveryService"
@@ -5645,6 +5691,9 @@ relationships:
   - from: "route:post__api_consultations__id__status"
     to: "controller:ConsultationController"
     relation: "handled_by"
+  - from: "route:post__audience_count"
+    to: "controller:PublicController"
+    relation: "handled_by"
   - from: "route:post__book"
     to: "controller:PublicController"
     relation: "handled_by"
@@ -5908,6 +5957,9 @@ relationships:
     relation: "stores"
   - from: "service:OwnerAbilityService"
     to: "schema:users"
+    relation: "stores"
+  - from: "service:PageMetricsService"
+    to: "schema:page_metrics"
     relation: "stores"
   - from: "service:PasswordResetService"
     to: "schema:users"

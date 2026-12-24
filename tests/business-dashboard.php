@@ -87,3 +87,34 @@ $tests['Dashboard and deferred view totals require an owner session'] = function
     $result = json_decode($request('admin','application/json'),true,flags:JSON_THROW_ON_ERROR);
     assertSame(['value'=>'—','note'=>'Set up GA4 reporting','state'=>'setup'],$result,'Only display fields are returned');
 };
+
+$tests['Opt-in counters require rendered guest pages and separate daily totals from enquiries'] = function (): void {
+    $metrics=\App\Services\PageMetricsService::class;
+    $session=[];
+    $now=strtotime('2026-11-12 12:00 UTC');
+    $start=strtotime('2026-11-06 00:00 UTC');
+    $campaign=['id'=>'public-id','slug'=>'coaching','title'=>'Coaching','status'=>'published'];
+    foreach (['public/book','public/contact','admin/dashboard','public/login','public/privacy'] as $view) {
+        assertSame('',$metrics::issue($session,$view,null,$now),'No measurement for private or form pages');
+    }
+    $ticket=$metrics::issue($session,'public/campaign',$campaign,$now);
+    $input=['ticket'=>$ticket,'event'=>'views'];
+    assertSame(null,$metrics::consume($session,$input,$now),'Requires consent');
+    $input['consent']='1';
+    assertSame(null,$metrics::consume($session,$input,$now+1800),'Expired ticket');
+    [$key,$event]=$metrics::consume($session,$input,$now);
+    assertSame(null,$metrics::consume($session,$input,$now),'Block duplicate');
+    assertSame('clicks',$metrics::consume($session,['event'=>'clicks']+$input,$now)[1],'Separate click');
+    assertTrue(!str_contains($key,'coaching') && !str_contains($key,'public-id'),'Opaque daily key');
+    $session['user']=['role'=>'admin'];
+    assertSame('',$metrics::issue($session,'public/home',null,$now),'Signed in');
+    $counts=[['id'=>$key,'views'=>10,'clicks'=>3], ['id'=>str_replace('20261112','20261106',$key),'views'=>5,'clicks'=>1],
+        ['id'=>str_replace('20261112','20261105',$key),'views'=>50,'clicks'=>5]];
+    $leads=[['campaign_slug'=>'coaching','created_at'=>$start],['campaign_id'=>'public-id','created_at'=>$now],
+        ['campaign_id'=>'different','campaign_slug'=>'coaching','created_at'=>$now],['campaign_slug'=>'coaching','created_at'=>$start-1]];
+    $traffic=BusinessDashboardService::traffic([$campaign,['status'=>'draft']],$counts,$leads,$start,$now);
+    assertSame(7,count($traffic['daily']),'Seven dates');
+    assertSame(15,array_sum($traffic['daily']),'Only selected range');
+    assertSame([['title'=>'Coaching','slug'=>'coaching','views'=>15,'clicks'=>4,'enquiries'=>2]],$traffic['campaigns'],'Published totals');
+    assertSame(null,BusinessDashboardService::traffic([$campaign],null,[],$start,$now)['campaigns'][0]['views'],'Outage is not zero');
+};

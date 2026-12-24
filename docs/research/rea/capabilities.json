@@ -1147,7 +1147,7 @@
       "title": "Owner connection and property discovery",
       "status": "partial",
       "acceptance": "Owner connects/selects/revokes correct authorized properties independently.",
-      "finding": "Service-account reporting exists; discovery/owner OAuth incomplete.",
+      "finding": "Service account and owner Analytics consent paths exist. Live consent and property discovery remain open.",
       "issues": [
         65,
         64
@@ -1224,7 +1224,7 @@
       "title": "Consent and attribution",
       "status": "partial",
       "acceptance": "Consent before tags, exclude private visits, deduplicate attributed funnel.",
-      "finding": "Measurement restrictions exist; full attribution pending.",
+      "finding": "Separate first-party page and click counts require consent. No cross-page booking or ad attribution.",
       "issues": [
         58,
         65
@@ -4095,6 +4095,13 @@
       "issues": [82],
       "components": ["completion-06", "harness-09"],
       "summary": "AiClient::rotate shares the remaining deadline when three models are eligible. tests/agent-failover.test.cjs and tests/fixtures/agent-routing-store.php check actual cURL timeouts, a stalled primary, a second 503 and verified third-provider tools. No hosted reliability credit."
+    },
+    {
+      "id": "282-campaign-traffic-and-analytics-consent",
+      "date": "2026-12-24",
+      "issues": [58, 65, 125, 282],
+      "components": ["sitekit-01", "sitekit-02", "sitekit-04", "sitekit-06", "service-08"],
+      "summary": "GoogleSiteKitClient, PageMetricsService and BusinessDashboardService separate web reports, first-party counts and campaign enquiries. PublicDiscoveryService links the visible service FAQ. tests/google-reports.php, tests/business-dashboard.php, tests/measurement.test.cjs, tests/remote-collection-contract.cjs and tests/browser/public-reading.cjs cover permissions, counter conflicts, privacy and rendering. No live Google or attribution credit."
     }
   ]
 }

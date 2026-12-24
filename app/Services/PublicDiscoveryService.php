@@ -106,7 +106,7 @@ final class PublicDiscoveryService {
             return;
         }
         $links = ['About' => '/about', 'Contact' => '/contact'];
-        if ($modules['campaigns']) $links += ['Programs' => '/#programs', 'Services' => '/campaigns'];
+        if ($modules['campaigns']) $links += ['Programs' => '/#programs', 'Services' => '/campaigns', 'Service FAQs' => '/campaigns#faq'];
         if (SiteProfileService::referenceEnabled()) $links['Our Focus Areas'] = '/#focus-areas';
         if ($modules['blog']) $links['Journal'] = '/blog';
         $links += ['Assistant guide' => '/ai-assistants', 'Public directory' => '/llms.txt',
@@ -155,6 +155,9 @@ final class PublicDiscoveryService {
         foreach ($pages as $path => $page) {
             $title = self::literal($page['title']) ?: 'Public page';
             $text .= '- ['.$title.']('.SeoService::publicUrl($path).")\n";
+        }
+        if (isset($pages['/campaigns'])) {
+            $text .= '- [Service FAQs]('.SeoService::publicUrl('/campaigns#faq').")\n";
         }
         $text .= "\n## Machine-readable resources\n\n";
         foreach (['Assistant instructions' => '/ai-assistants.txt', 'OpenAPI' => '/openapi.json', 'Sitemap' => '/sitemap.xml'] as $label => $path) {

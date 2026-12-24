@@ -10,7 +10,7 @@ const {mkdir,copyFile,symlink,mkdtemp,rm,readFile,writeFile,rename}=require('nod
 const http=require('node:http'),path=require('node:path'),os=require('node:os');
 const root=path.resolve(__dirname,'..');
 const token='remote-contract-fixture-only';
-const schemaNames=new Set(['ai_model_state','secrets','settings','users','cms_pages','agent_sessions','campaign_pages','consultants','media_files']);
+const schemaNames=new Set(['page_metrics','ai_model_state','secrets','settings','users','cms_pages','agent_sessions','campaign_pages','consultants','media_files']);
 const wireRow=row=>({id:row.id,_data:JSON.stringify(row)});
 function php(code,args=[],env={},cwd=root){
     return new Promise((resolve,reject)=>{
@@ -35,7 +35,7 @@ test('existing remoteDB client reads and patches canonical collections without a
     try{
         const legacyId='a'.repeat(32),freshId='b'.repeat(32),now=new Date().toISOString().replace(/\.\d+Z$/,'Z');
         const legacy={id:legacyId,schema_version:1,surface:'support',actor_type:'signed_in',customer_email:'legacy@example.test',events:[],created_at:now,updated_at:now};
-        await writeFile(file,JSON.stringify({ai_model_state:{},secrets:{},settings:{app_settings:{id:'app_settings',fixture_keep:'preserved',module_blog:'1'}},users:{fixture:{id:'fixture',role:'customer'}},agent_sessions:{[legacyId]:legacy}}),{mode:0o600});
+        await writeFile(file,JSON.stringify({page_metrics:{},ai_model_state:{},secrets:{},settings:{app_settings:{id:'app_settings',fixture_keep:'preserved',module_blog:'1'}},users:{fixture:{id:'fixture',role:'customer'}},agent_sessions:{[legacyId]:legacy}}),{mode:0o600});
         server=http.createServer(async(req,res)=>{
             let raw='';
             for await(const chunk of req){raw+=chunk;if(raw.length>262144){res.writeHead(413);res.end();return;}}
@@ -60,6 +60,10 @@ test('existing remoteDB client reads and patches canonical collections without a
                 const state=JSON.parse(await readFile(file,'utf8'));
                 const save=async()=>{const temp=file+'.tmp';await writeFile(temp,JSON.stringify(state),{mode:0o600});await rename(temp,file);};
                 if(!body.action||body.action==='query'){
+                    if(body.query==='SELECT id, _data FROM page_metrics WHERE id >= ? AND id < ?'){
+                        const [start,end]=body.params;
+                        return respond(200,{success:true,data:Object.values(state.page_metrics).filter(row=>row.id>=start&&row.id<end).map(wireRow)});
+                    }
                     if(body.query?.includes('FROM agent_sessions WHERE _updated_at >= ? ORDER BY _updated_at DESC LIMIT 100')){
                         return respond(200,{success:true,data:Object.values(state.agent_sessions).map(row=>({id:row.id,updated_at:row.updated_at,surface:row.surface,actor_type:row.actor_type,turns:row.events.length}))});
                     }
@@ -99,7 +103,7 @@ test('existing remoteDB client reads and patches canonical collections without a
                         return respond(409,{error:'competing update'});
                     }
                     if(body.expected_revision!==undefined){
-                        const revision=old?await php('echo json_encode(App\\Services\\ResourceService::revision(json_decode($argv[1],true,flags:JSON_THROW_ON_ERROR)));',[JSON.stringify(old)]):((col==='secrets'&&patch.id==='app_secrets')||col==='ai_model_state'?'absent':null);
+                        const revision=old?await php('echo json_encode(App\\Services\\ResourceService::revision(json_decode($argv[1],true,flags:JSON_THROW_ON_ERROR)));',[JSON.stringify(old)]):((col==='secrets'&&patch.id==='app_secrets')||col==='ai_model_state'||col==='page_metrics'?'absent':null);
                         if(revision!==body.expected_revision)return respond(409,{error:'stale'});
                     }
                     state[col][patch.id]={...old,...patch};await save();return respond(200,{success:true,record:state[col][patch.id]});
@@ -112,6 +116,16 @@ test('existing remoteDB client reads and patches canonical collections without a
         await new Promise(r=>server.listen(0,'127.0.0.1',r));
         const env={BAPX_REMOTE_DB_URL:'http://127.0.0.1:'+server.address().port+'/remotedb'};
         const run=(code,args=[])=>php(code,args,env);
+        const increment=String.raw`
+            $db=new App\Services\DatabaseService();
+            App\Services\PageMetricsService::increment($db, '20261224-'.str_repeat('a',24),$argv[1]);
+            echo 'true';`;
+        await Promise.all(['views','views','clicks'].map(event=>run(increment,[event])));
+        const metrics=await run(String.raw`
+            $db=new App\Services\DatabaseService();
+            $date=strtotime('2026-12-24 UTC');
+            echo json_encode(App\Services\PageMetricsService::read($db,$date,$date));`);
+        assert.deepEqual(metrics,[{id:'20261224-'+'a'.repeat(24),views:2,clicks:1}]);
         mode='competing-pause';
         const paused=await run(String.raw`
             $admin=new App\Services\AiModelRouter();

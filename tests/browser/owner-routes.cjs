@@ -94,13 +94,19 @@ module.exports = async function ownerRoutesCheck({p,base,width,go,dim,db,ownerRo
   assert.ok(local > 0 && shortcuts > local, 'expected both local and cross-page shortcuts');
   stage('business dashboard and reporting period');
   const now = Math.floor(Date.now()/1000)-5;
+  const key = require('node:crypto').createHash('sha256').update('campaign:example').digest('hex').slice(0,24);
+  const bucket = (age,views,clicks) => ({
+    id:new Date((now-age*86400)*1000).toISOString().slice(0,10).replaceAll('-','')+'-'+key,views,clicks
+  });
+  db.page_metrics = {today:bucket(0,12,3),earlier:bucket(15,20,1)};
+  db.campaign_pages = {example:{id:'example',slug:'coaching',title:'Group coaching',status:'published'}};
   const booking = {booking_owner:'owner-fixture',confirmed_at:now,created_at:now,start:now+86400};
   db.appointments = {
     visit:{...booking,id:'visit',status:'confirmed'}, hold:{...booking,id:'hold',status:'held'},
     review:{...booking,id:'review',status:'payment_review'}
   };
   db.contact_submissions = {
-    latest:{id:'latest',created_at:now,status:'new'},
+    latest:{id:'latest',created_at:now,status:'new',campaign_id:'example'},
     earlier:{id:'earlier',created_at:now-15*86400,status:'read'}
   };
   db.support_tickets = {
@@ -109,13 +115,18 @@ module.exports = async function ownerRoutesCheck({p,base,width,go,dim,db,ownerRo
     invalid:{id:'irrelevant',created_at:now,status:'open',message:''}
   };
   await go(p,'/admin');
-  assert.deepEqual(await p.locator('.business-metrics strong').allTextContents(),['1','1','2','—']);
-  assert.deepEqual(await p.locator('.business-row strong').allTextContents(),['1','1','1','1','0']);
+  assert.deepEqual(await p.locator('.business-metrics strong').allTextContents(),['1','1','2','12']);
+  assert.equal(await p.locator('.campaign-stats a').getAttribute('href'),'/campaigns/coaching');
+  assert.deepEqual(await p.locator('.campaign-stats div:last-child span').evaluateAll(els=>els.map(el=>el.lastChild.textContent)),['12','3','1']);
+  assert.equal(await p.locator('.traffic-chart svg').count(),7);
+  assert.deepEqual(await p.locator('.business-panel > .business-row strong').allTextContents(),['1','1','1','1','0']);
   assert.doesNotMatch(await p.locator('.admin-body').innerText(),/Private ticket fixture|Agent health|P95/);
   await activate(p.locator('.business-period a[href="/admin?days=30"]'));
   await p.waitForURL(base+'/admin?days=30');
   assert.equal(await p.locator('.business-period [aria-current]').innerText(), '30 days');
-  assert.deepEqual(await p.locator('.business-metrics strong').allTextContents(),['1','2','2','—']);
+  assert.deepEqual(await p.locator('.business-metrics strong').allTextContents(),['1','2','2','32']);
+  assert.equal(await p.locator('.traffic-chart svg').count(),30);
+  assert.deepEqual(await p.locator('.campaign-stats div:last-child span').evaluateAll(els=>els.map(el=>el.lastChild.textContent)),['32','4','1']);
   await dim(p);
   assert.deepEqual(methods,[],'unexpected mutation');
   console.log(width,'PASS', links.length,'owner page clicks,',shortcuts,'shortcut destinations,',local,'fragment focus checks');

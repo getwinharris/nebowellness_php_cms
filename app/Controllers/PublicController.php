@@ -56,6 +56,25 @@ final class PublicController extends BaseController {
         $this->render('public/terms', ['document' => $this->markdownDocument(SiteProfileService::contentPath('legal/terms.md'))]);
     }
     
+    public function countPage(): void {
+        $this->isApiRequest = true;
+        header('Cache-Control: no-store');
+        $this->validateCsrf();
+        if (($_SERVER['HTTP_SEC_GPC'] ?? '') === '1' || ($_SERVER['HTTP_DNT'] ?? '') === '1') {
+            $this->jsonResponse(['counted'=>false]);
+        }
+        $event = \App\Services\PageMetricsService::consume($_SESSION,$_POST,time());
+        if (!$event) $this->jsonResponse(['counted'=>false]);
+        $this->checkRateLimit('audience-count', 90, 60);
+        session_write_close();
+        try {
+            \App\Services\PageMetricsService::increment(new DatabaseService(), ...$event);
+        } catch (\Throwable) {
+            $this->jsonResponse(['counted'=>false],503);
+        }
+        $this->jsonResponse(['counted'=>true]);
+    }
+
     public function privacy(): void { 
         $this->detectApiRequest();
         $this->seoKey = 'privacy';
@@ -373,11 +392,19 @@ final class PublicController extends BaseController {
         $page = (new CampaignPageService())->findPublished($slug);
         if ($page === null) $this->renderNotFound();
         $this->seoKey = 'campaign';
+        $url = $this->siteUrl('/campaigns/' . $page['slug']);
+        $crumbs = (new SeoService())->breadcrumbSchema([
+            ['name'=>'Services','url'=>SeoService::publicUrl('/campaigns')],
+            ['name'=>$page['title'],'url'=>$url],
+        ]);
+        $service = ['@context'=>'https://schema.org','@type'=>'Service','name'=>$page['title'],'url'=>$url];
+        if (trim($page['summary'] ?? '') !== '') $service['description'] = trim($page['summary']);
         $this->seoOverrides = [
             'title' => trim((string)($page['seo_title'] ?? '')) ?: $page['title'] . ' – ' . (new SiteProfileService())->published()['name'],
             'description' => trim((string)($page['seo_description'] ?? '')) ?: (string)($page['summary'] ?? ''),
             'og_image' => CampaignPageService::editorialImage($page),
-            'canonical' => $this->siteUrl('/campaigns/' . $page['slug']),
+            'canonical' => $url,
+            'json_ld' => SeoService::jsonLdScript($crumbs).SeoService::jsonLdScript($service),
         ];
         $this->render('public/campaign', ['campaign' => $page]);
     }
