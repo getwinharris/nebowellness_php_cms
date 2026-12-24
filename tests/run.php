@@ -1335,7 +1335,7 @@ $tests['support assistant widget uses scoped session memory and shared provider 
     $client = file_get_contents(app_path('app/Services/AiClient.php'));
     assertTrue(str_contains($client, 'getModelConfig'), 'AiClient should resolve endpoint and model from Admin → Integrations');
     assertTrue(!str_contains($client, 'curl_close($ch)'), 'PHP 8.5 transport must not emit obsolete curl_close warnings into JSON');
-    assertTrue(str_contains($client, 'min(8, $remaining)'), 'Alternate-model fallback must stay inside the PHP request deadline; transport deadline behavior is tested by provider-trace.test.cjs');
+    assertTrue(str_contains($client, 'min(20, $remaining)'), 'Alternate-model fallback must stay inside the PHP request deadline; transport deadline behavior is tested by provider-trace.test.cjs');
     $admin = file_get_contents(app_path('app/Controllers/AdminController.php'));
     assertTrue(str_contains($admin, 'AiClient') && !str_contains($admin, 'x-goog-api-key'),
         'Admin agent should share the same client rather than keep a second provider call');
@@ -3491,6 +3491,41 @@ $tests['clinic contact validation and agent session privacy'] = function (): voi
     assertSame('Dr Test Person',$matches[0]['title'],'Rank real profile above unrelated article');
     assertTrue(str_contains($matches[0]['excerpt'],'005441'),'Preserve actual registration number');
     assertSame([],\App\Services\ClinicKnowledgeService::rank('unrelated',[]),'No invented record');
+};
+
+$tests['chat failures carry only bounded operational context to the next inference'] = function (): void {
+    $old=$_SESSION;
+    try {
+        $_SESSION=[];
+        foreach (['support','admin'] as $scope) {
+            $chat=new App\Services\AgentConversation($scope);
+            $trace=new App\Services\AgentRunTrace();
+            $trace->provider('google','private-model-name',503,0,microtime(true),true);
+            $trace->beginInferenceAttempt();
+            $trace->provider('google','private-model-name',0,28,microtime(true),true);
+            $chat->recordEvent(bin2hex(random_bytes(16)),'Private failed question',['response_mode'=>'unavailable','error'=>'Sensitive provider details'],503,$trace);
+            $chat=new App\Services\AgentConversation($scope);
+            assertSame(null,$trace->answerModel(),'A failed model cannot claim credit');
+            assertSame([], $chat->snapshot()['turns'],'A failure is never replayed as an answer');
+            $context=$chat->promptContext();
+            assertTrue(str_contains($context,'503') && str_contains($context,'Timed out'),'Both failures available for a follow-up');
+            assertTrue(!preg_match('/Private|Sensitive|private-model-name|'.$trace->id.'/',$context),'No leaked prompt, model ID or error body');
+            assertSame('',(new App\Services\AgentConversation($scope==='support'?'admin':'support'))->promptContext(),'Other agent cannot see failure');
+            $trace=new App\Services\AgentRunTrace();
+            $trace->provider('openai','private-model-name',200,0,microtime(true),true);
+            assertSame('configured model',$trace->answerModel(),'Arbitrary endpoint labels are private');
+            $chat->recordEvent(bin2hex(random_bytes(16)),'New turn',['response_mode'=>'model_direct'],200,$trace);
+            assertSame('',(new App\Services\AgentConversation($scope))->promptContext(),'A completed turn clears prior failure context');
+        }
+    } finally { $_SESSION=$old; }
+};
+
+$tests['knowledge retrieval matches unspaced Han and preserves Tamil marks'] = function (): void {
+    $docs=[['type'=>'programme','title'=>'营养咨询','text'=>'健康','url'=>'/campaigns/nutrition'],
+           ['type'=>'article','title'=>'உணவுப் பழக்கம்','text'=>'உணவு','url'=>'/blog/food']];
+    foreach (['如何预约营养咨询'=>'/campaigns/nutrition','உணவுப் பழக்கம்'=>'/blog/food'] as $q=>$url) {
+        assertSame($url,App\Services\ClinicKnowledgeService::rank($q,$docs)[0]['url']??null,'Relevant published passage ranks first');
+    }
 };
 
 $tests['agents reject persona echoes and require observed tools and inference'] = function (): void {

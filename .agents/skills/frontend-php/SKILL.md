@@ -85,6 +85,11 @@ When work changes a layout contract or reveals a reusable UI check, update this 
 
 ### Support UI checks
 
+Exercise fresh and restored multilingual replies in the Support panel. Verify
+model attribution and source links. Reject legacy scripted history, preserve
+separate ticket receipts, and verify that outages display only status and Retry.
+Use tests/support-chat.test.cjs and tests/browser/a2ui-readonly.cjs.
+
 Exercise both launchers, Escape focus return, a typed draft with a quick
 question, Control or Command with Enter, and a plain Enter newline. Include
 a short viewport with the composer visible, signed-out and customer views,

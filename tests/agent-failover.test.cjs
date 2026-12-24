@@ -59,13 +59,22 @@ test('chat failover counts verified answers and isolates each model exchange', a
         const action = scenarios[model];
         const result = payload.contents.at(-1).parts[0].functionResponse;
         calls.push([model, result?.name ?? 'initial']);
-        if (action === 'outage') {
+        if (action === 'outage' || (action === 'transient' && calls.length === 2)) {
             res.writeHead(503).end(JSON.stringify({error:{message:'Confidential fixture diagnostic'}}));
             return;
         }
         let part = {text:'Unverified fixture text'};
         if (action === 'supportAction') part = {text:'A provider-written response for this request.'};
-        if (action === 'greeting') part = {text:'Hello there!'};
+        if (action === 'slowReply') {
+            await new Promise(resolve => setTimeout(resolve, 8300));
+            part = {text:'A delayed provider answer.'};
+        }
+        if (['tamil','chinese','identity'].includes(action)) {
+            assert.ok(payload.systemInstruction.parts[0].text.includes(model));
+            assert.ok(payload.contents[0].parts[0].text.includes('language of the latest message'));
+            part = {text:{tamil:'வணக்கம்! இன்று எப்படி உதவலாம்?',chinese:'你好！有什么可以帮您的吗？',identity:'I am an AI assistant powered by Google Gemma.'}[action]};
+        }
+        if (action === 'greeting' || action === 'transient') part = {text:'Hello there!'};
         if (action === 'bare') part = {text:'Question: Fixture scaffold\n25'};
         if (action === 'echo') part = {text:'I am the support assistant.'};
         if (['lookup','truncated','wrong'].includes(action)) {
@@ -78,7 +87,7 @@ test('chat failover counts verified answers and isolates each model exchange', a
             part = result ? {text:formAnswers[action] ?? 'Open /campaigns/'+slug+'#campaign-enquiry to review the questions and send your own enquiry.'}
                 : {functionCall:{name:'published_programme_form',args:{slug:'coaching'}}};
         }
-        const finishReason = result && action === 'truncated' ? 'MAX_TOKENS' : 'STOP';
+        const finishReason = action === 'noFinish' ? undefined : result && action === 'truncated' ? 'MAX_TOKENS' : 'STOP';
         res.end(JSON.stringify({candidates:[{content:{parts:[part]},finishReason}]}));
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -90,7 +99,7 @@ test('chat failover counts verified answers and isolates each model exchange', a
         const {stdout} = await run('php',[fixture,scope,message,active,String(failures)],{
             env:{...process.env,BAPX_TEST_MODE:'1',BAPX_FIXTURE_CUSTOMER:customer===true?'customer':customer||'',BAPX_AGENT_JOURNAL_TEST_DIR: archive ? journals : '',AI_API_KEY:'synthetic-only',AGENT_MODEL:primary,
                 BAPX_AI_ENDPOINT:'http://127.0.0.1:'+server.address().port+'/'+protocol},
-            timeout:10000,
+            timeout:second === 'slowReply' ? 16000 : 10000,
         });
         const result = JSON.parse(stdout);
         assert.equal(result.audit.surface,scope);
@@ -128,6 +137,41 @@ test('chat failover counts verified answers and isolates each model exchange', a
     }
     for (const scope of ['support','admin']) {
         const error = scope === 'support' ? 503 : 502;
+        for (const [message,action,expected] of [
+            ['வணக்கம்','tamil','வணக்கம்! இன்று எப்படி உதவலாம்?'],
+            ['你好','chinese','你好！有什么可以帮您的吗？'],
+            ['What model are you?', 'identity', 'I am an AI assistant powered by Google Gemma.'],
+            ['Developed by who?', 'identity', 'I am an AI assistant powered by Google Gemma.']
+        ]) {
+            const turn=await exercise(scope,action,'outage',{message,archive:true,failures:0});
+            assert.deepEqual(calls,[[primary,'initial']]);
+            assert.equal(turn.body[scope==='admin'?'answer':'reply'],expected);
+            assert.equal(turn.body.answer_model,primary);
+            assert.equal(turn.restored.answer_model,primary);
+        }
+        const incomplete=await exercise(scope,'noFinish','greeting',{message:'Hello',failures:0});
+        assert.equal(incomplete.status,error);
+        assert.equal(incomplete.audit.steps.at(-1).reason,'incomplete');
+        assert.ok(!incomplete.body.reply&&!incomplete.body.answer&&!incomplete.body.answer_model);
+        const down=await exercise(scope,'outage','outage',{message:'你好',failures:0,archive:true});
+        assert.equal(down.status,error);
+        assert.deepEqual(calls,[[primary,'initial'],[fallback,'initial'],[fallback,'initial']]);
+        assert.deepEqual(down.failures,[1,0]);
+        const transient=await exercise(scope,'outage','transient',{message:'Hello',failures:0});
+        assert.equal(transient.status,200);
+        assert.equal(transient.body.answer_model,fallback);
+        assert.deepEqual(transient.audit.steps.map(s=>s.status),[503,503,200]);
+        assert.deepEqual(transient.failures,[1,0]);
+        assert.equal(down.body.response_mode,'unavailable');
+        assert.match(down.body.error,/503/);
+        assert.ok(!down.body.reply&&!down.body.answer&&!down.body.answer_model&&!down.restored);
+        if (scope==='admin') {
+            const delayed=await exercise(scope,'outage','slowReply',{message:'What model are you?',failures:0});
+            assert.equal(delayed.status,200);
+            assert.equal(delayed.body.answer_model,fallback);
+            assert.equal(delayed.body.answer,'A delayed provider answer.');
+            assert.deepEqual(calls,[[primary,'initial'],[fallback,'initial']]);
+        }
         for (const failures of [0,1]) {
             const rejected = await exercise(scope,'direct','lookup',{failures});
             assert.equal(rejected.status,error);
@@ -246,7 +290,7 @@ test('chat failover counts verified answers and isolates each model exchange', a
     assert.deepEqual(truncated.failures,[0,1]);
     const outage = await exercise('support','outage','outage',{failures:1});
     assert.equal(outage.status,503);
-    assert.deepEqual(calls,[[primary,'initial'],[fallback,'initial']]);
+    assert.deepEqual(calls,[[primary,'initial'],[fallback,'initial'],[fallback,'initial']]);
     assert.deepEqual(outage.failures,[2,0]);
-    assert.deepEqual(outage.audit.steps.map(s=>[s.status,s.outcome]),[[503,'http_error'],[503,'http_error']]);
+    assert.deepEqual(outage.audit.steps.map(s=>[s.status,s.outcome]),[[503,'http_error'],[503,'http_error'],[503,'http_error']]);
 });

@@ -250,8 +250,15 @@
         if (links.childElementCount) turn.append(links);
     }
 
+    function appendModel(turn, result) {
+        if (!isModelReply(result.response_mode) || !result.answer_model) return;
+        const credit = document.createElement('small');
+        credit.className = 'support-source-note';
+        credit.textContent = 'Answered by ' + result.answer_model;
+        turn.append(credit);
+    }
+
     function replyLabel(mode) {
-        if (mode === 'verified_form') return 'Verified enquiry form';
         return isModelReply(mode) ? 'Support AI' : 'Support action';
     }
 
@@ -363,10 +370,11 @@
                 const turn = document.createElement('div');
                 turn.className = 'support-turn';
                 appendMessage(turn, 'You', entry.question);
-                if (typeof entry.response.reply !== 'string' || !entry.response.reply.trim() || entry.response.response_mode === 'unavailable') continue;
+                if (typeof entry.response.reply !== 'string' || !entry.response.reply.trim() || !isModelReply(entry.response.response_mode)) continue;
                 latestReply = appendMessage(turn, replyLabel(entry.response.response_mode), entry.response.reply);
+                appendModel(turn, entry.response);
                 appendActions(turn, validActions(entry.response.actions));
-                if (['verified_form', 'model_with_retrieval'].includes(entry.response.response_mode)) appendSources(turn, entry.response.sources);
+                if (entry.response.response_mode === 'model_with_retrieval') appendSources(turn, entry.response.sources);
                 appendArchiveStatus(turn, entry.response.archive_status);
 
                 log.append(turn);
@@ -535,6 +543,7 @@
             actions = validActions(result.actions);
             reply = failed ? String(result.error || 'Unable to answer right now.') : result.reply;
             responseLine = appendMessage(turn, failed ? 'Support unavailable' : replyLabel(result.response_mode), reply);
+            if (!failed && !isTicket) appendModel(turn, result);
             if (!failed && !isTicket && result.memory === 'none') appendTickets(turn, result.tickets);
             appendActions(turn, actions);
             if (!failed && result.response_mode === 'model_with_retrieval') {
@@ -545,7 +554,7 @@
                     turn.append(note);
                 }
             }
-            if (!failed && ['verified_form', 'model_with_retrieval'].includes(result.response_mode)) appendSources(turn, result.sources);
+            if (!failed && result.response_mode === 'model_with_retrieval') appendSources(turn, result.sources);
             if (!failed && isTicket) {
                 pendingTicket = null;
                 writeStorage(ticketKey, null);
@@ -563,7 +572,7 @@
             responseLine = appendMessage(turn, 'Support unavailable', reply);
         } finally {
             clearTimeout(timeout);
-            if (progress) progress.finish(failed);
+            if (progress) progress.finish(failed, isTicket ? 'application_action' : '');
             if (failed && /^[a-f0-9]{16}$/.test(traceId || '')) {
                 const reference = document.createElement('small');
                 reference.textContent = 'Trace ' + traceId;

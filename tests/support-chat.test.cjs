@@ -203,13 +203,18 @@ test('programme form sources use the verified same-site visitor handoff only', a
     chat.message.value='Enquiry form';
     await chat.submit();
     const restored = boot({hasTurns:true,fetch:async () => ({ok:true,json:async () => ({
-        conversation:'1'.repeat(32),turns:[{question:'Enquiry form',response:{...reply,response_mode:'verified_form'}}],
+        conversation:'1'.repeat(32),turns:[
+            {question:'Enquiry form',response:{...reply,response_mode:'verified_form',reply:'Legacy canned answer'}},
+            {question:'Enquiry form',response:{...reply,answer_model:'gemma-4-31b-it'}}
+        ],
     })})});
     restored.panel.dataset.programmes='1';
     await restored.open();
+    assert.doesNotMatch(JSON.stringify(restored.log.children),/Legacy canned answer/);
+    assert.match(JSON.stringify(restored.log.children),/Answered by gemma-4-31b-it/);
     for (const current of [chat,restored]) {
         const rows=current.log.children[0].children;
-        assert.equal(rows[1].children[0].textContent,current===chat?'Support AI:':'Verified enquiry form:');
+        assert.equal(rows[1].children[0].textContent,'Support AI:');
         const links=rows.find(row=>row.className==='support-actions').children;
         assert.deepEqual(links.map(link=>link.href),[path]);
         assert.equal(links[0].textContent,'Enquiry form · team coaching');

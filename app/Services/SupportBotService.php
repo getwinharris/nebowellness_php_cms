@@ -29,8 +29,8 @@ final class SupportBotService {
         $question=preg_replace('/\b[a-f0-9]{16,32}\b/i','[private reference]',\App\Services\AgentSessionService::redact($message))??'';
         $tools=new AgentToolRegistry($this->store,scope:'support',contextLoader:fn()=> $this->toolContext($user,$message),question:$question);
         $candidate=$this->modelReply($question,$context,$private?'':$previous,$tools);
-        if ($candidate===null || $candidate==='') {
-            return $this->unavailable($message,$startedAt,'The AI could not produce a verified response right now. Please retry or contact our team.');
+        if ($candidate===null || $candidate==='' || !$this->trace->hasCompletedInference()) {
+            return $this->unavailable($message,$startedAt,($this->trace->failureSummary() ?: 'No verified response').'. Retry or contact the team.');
         }
 
         // Only the original explicit command can authorize a local action.
@@ -48,6 +48,7 @@ final class SupportBotService {
         }
         $result=$this->finishReply($candidate,'model',$startedAt,$observed)+$extra;
         $result=array_replace($result,$tools->replyMetadata($this->trace));
+        $result['answer_model']=$this->trace->answerModel();
         if ($result['response_mode']==='model_with_retrieval' && ($ui=$tools->observedUi($this->trace->id))!==null) $result['a2ui']=$ui;
         if ($private && !$signedIn) {
             $result['actions']=[['type'=>'navigate','label'=>'Sign in','path'=>'/login']];

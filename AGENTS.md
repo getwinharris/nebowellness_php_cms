@@ -43,6 +43,16 @@ describe the source installation.
   `.agents/hooks/`. Activate them with `./bapXcms hooks install`. GitHub Actions
   workflows live in `.github/workflows/`.
 - The product has exactly two PHP agent surfaces: customer support and owner/admin chat.
+- Both chats require real, completed provider inference for every conversational
+  answer in every language, including greetings, identity questions, short or
+  misspelled messages and follow-ups. Let the model interpret and compose the
+  answer. Never route phrases to canned replies, require a stock sentence,
+  substitute a menu, or treat a failed call as success. Keep validation, safety,
+  permissions, source checks and explicit action controls separate from prose.
+  An unavailable or rejected generation gets a distinct status and retry.
+  Only replay the original verified turn for the same request. Require fresh
+  role-scoped tool evidence for live business facts. Verify both routes with
+  non-English requests, tool round trips and outages before crediting success.
 - GitHub issues are the sole work backlog. Do not create local TODO/objective
   documents or a second task ledger. Keep durable product contracts here and
   in Design.md; record task decisions, progress and acceptance in GitHub.

@@ -34,7 +34,7 @@
                     clearInterval(timer);
                     update();
                     detail.dataset.state = failed ? 'error' : 'complete';
-                    label.textContent = failed ? 'Request failed' : mode === 'manual' ? 'Manual form ready' : mode === 'unavailable' ? 'Draft unavailable' : 'Response ready';
+                    label.textContent = failed ? 'Request failed' : mode === 'application_action' ? 'Ticket sent' : mode === 'manual' ? 'Manual form ready' : mode === 'unavailable' ? 'Draft unavailable' : 'Response ready';
                     note.textContent = failed
                         ? 'The request did not complete successfully. You can retry; no success is implied.'
                         : mode === 'manual' || mode === 'unavailable'

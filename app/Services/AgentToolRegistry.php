@@ -127,7 +127,13 @@ final class AgentToolRegistry implements ModelToolSet
     public function acceptsEvidence(string $question,string $answer,AgentRunTrace $trace): bool {
         if (!$trace->hasCompletedInference()) return false;
         $required=$this->requiredEvidence($question);
-        foreach ($required as $group) if (!$trace->usedNativeTool($group)) return false;
+        foreach ($required as $group) {
+            // An empty search cannot substantiate a claim about a published record.
+            if (empty($this->modelResults['search_clinic_knowledge']['matches'])) {
+                $group = array_diff($group, ['search_clinic_knowledge']);
+            }
+            if (!$trace->usedNativeTool($group)) return false;
+        }
         if ($trace->usedNativeTool(['published_programme_form'])) {
             // The invitation must point to the one observed destination. A
             // correct URL does not authorize any other claim or transaction.
@@ -138,6 +144,7 @@ final class AgentToolRegistry implements ModelToolSet
                 || rtrim(ltrim($links[0][0],'*`'),'.,!?*`')!==$url) return false;
             if ($url==='/book') {
                 // Only a navigation invitation, never a confirmation, price or request for data.
+                if (trim($answer) === $url) return true;
                 return (bool)preg_match('~^(?:please )?(?:(?:open|visit|go to|use)(?: (?:the |our )?(?:booking page|consultation calendar))?|book a consultation)(?: at| here)?[.:]? /book[.!]?$~iD',trim($answer));
             }
             $intro=str_replace($url,'',$answer);
@@ -187,7 +194,7 @@ final class AgentToolRegistry implements ModelToolSet
         // relevant schemas first without making a keyword a permission decision.
         if ($this->question!=='') {
             $query=mb_strtolower($this->question);
-            $words=array_filter(preg_split('/[^\p{L}\p{N}]+/u',$query)?:[],static fn(string $w):bool=>mb_strlen($w)>=4 && !in_array($w,['what','which','about','please','could','would','have','your','with'],true));
+            $words=array_filter(preg_split('/[^\p{L}\p{M}\p{N}]+/u',$query)?:[],static fn(string $w):bool=>mb_strlen($w)>=4 && !in_array($w,['what','which','about','please','could','would','have','your','with'],true));
             $score=static function(array $tool)use($words):int {
                 $name=str_replace('_',' ',mb_strtolower($tool['name'])); $description=mb_strtolower($tool['description']); $score=0;
                 foreach (array_unique($words) as $word) $score+=(str_contains($name,$word)?4:0)+(str_contains($description,$word)?1:0);

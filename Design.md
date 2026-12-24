@@ -553,6 +553,12 @@ Contact shows ordered published fee cards in a two-column ruled editorial sectio
 
 ### Agent result surfaces
 
+A conversational reply carries the model that completed it. Keep attribution
+outside the model text, using a neutral label for private model identifiers.
+Display failures with retry controls and no AI avatar or substitute reply.
+Ticket receipts and manual forms are application actions. Restore only verified
+model replies to chat history. Preserve the language and script of the answer.
+
 Both chat agents use the same restrained read-only result cards from observed
 native tools. Cards have a clear source label, a compact heading, plain-text
 content and tabular numeric values. Structured owner replies take the available

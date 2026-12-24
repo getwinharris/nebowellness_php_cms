@@ -6,6 +6,40 @@ final class AgentRunTrace
 {
     public readonly string $id;
     private array $steps = [];
+    private ?string $answerModel = null;
+
+    // Never expose an arbitrary configured model name or a provider response body.
+    public static function publicModel(string $model): string {
+        return in_array($model, [AiModelRouter::PRIMARY, AiModelRouter::FALLBACK], true)
+            ? $model : 'configured model';
+    }
+
+    public function answerModel(): ?string {
+        return $this->hasCompletedInference() ? $this->answerModel : null;
+    }
+
+    /** Fixed operational labels only. No prompts, HTTP bodies, tool arguments or identifiers. */
+    public function failureSummary(): string {
+        if ($this->hasCompletedInference()) return '';
+        $failures = [];
+        foreach ($this->steps as $step) {
+            if ($step['kind'] !== 'provider') continue;
+            $cause = match ($step['outcome']) {
+                'timeout' => 'Timed out',
+                'transport_error' => 'Connection failed',
+                'http_error' => match ($step['status']) {
+                    503 => 'Provider unavailable (503)',
+                    429 => 'Rate limit (429)',
+                    default => 'Provider request failed',
+                },
+                'unusable_response' => 'Response could not be verified',
+                default => '',
+            };
+            if ($cause !== '') $failures[] = $cause;
+        }
+        return implode(' → ', array_slice($failures, -2));
+    }
+
     private ?int $lastProviderStep = null;
     private ?string $outcome = null;
     private int $omittedSteps = 0;
@@ -19,6 +53,7 @@ final class AgentRunTrace
     public function beginInferenceAttempt(): void {
         $this->lastProviderStep = null;
         $this->latestProviderOutcome = null;
+        $this->answerModel = null;
         $this->toolAfterProvider = false;
         $this->currentSuccessfulTools = [];
         $this->sources = [];
@@ -40,6 +75,7 @@ final class AgentRunTrace
     {
         $this->lastProviderStep = count($this->steps) < 16 ? count($this->steps) : null;
         $this->toolAfterProvider = false;
+        $this->answerModel = self::publicModel($model);
         $this->latestProviderOutcome = match (true) {
             $transportError === 28 => 'timeout',
             $transportError !== 0 => 'transport_error',

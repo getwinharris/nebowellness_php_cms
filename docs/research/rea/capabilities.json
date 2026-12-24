@@ -4066,6 +4066,13 @@
       "issues": [19, 293],
       "components": ["a2ui-05", "harness-06"],
       "summary": "AdminController::saveIntegrations and SecretService::integrationChanges protect saved identifiers across tabs and require explicit confirmed removal. tests/browser/owner-integration-setup.cjs, tests/browser/owner-focus.cjs and tests/fixtures/integration-secrets.php cover stale, blank and destructive changes. Removal of the retired product media pair and inventory has no effect on capability coverage. No provider acceptance credit."
+    },
+    {
+      "id": "128-chat-model-provenance-and-outages",
+      "date": "2026-12-24",
+      "issues": [82, 128],
+      "components": ["completion-03", "completion-06", "harness-01", "harness-02", "harness-04", "harness-07", "harness-09"],
+      "summary": "AiClient, AgentRunTrace and AgentConversation preserve final-attempt attribution and bounded failure context. ClinicKnowledgeService ranks multilingual passages. tests/agent-failover.test.cjs, tests/run.php, tests/support-chat.test.cjs and tests/browser/a2ui-readonly.cjs check completed replies, delayed failover, history and attribution. Provider availability and signed-in live verification remain separate."
     }
   ]
 }

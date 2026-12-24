@@ -99,3 +99,30 @@ cause of an individual hosted 503 without the matching operational trace.
 No provider settings are changed, no external dependency or database migration,
 no new shop functionality. Profile discovery, general cooldown/Retry-After
 routing, real provider recovery and complete agent evaluation remain separate.
+
+## Conversational inference and failure follow-ups
+
+Issues #82 and #128 use the native rea-wp-abilities-verify checks. The two
+controllers share AiClient and AgentToolRegistry. Apply the
+[function call loop](https://developers.openai.com/api/docs/guides/function-calling)
+and [retrieval principles](https://developers.openai.com/api/docs/guides/retrieval)
+to existing provider transports and ranked, published local passages. Tool
+results have to reach the model for synthesis. A lookup alone cannot answer.
+Search preserves combining marks and includes bounded Han pairs. An empty
+knowledge search cannot satisfy a required published-record lookup.
+
+Follow [Google provider troubleshooting](https://ai.google.dev/gemini-api/docs/troubleshooting)
+for capacity failures. The native Google chat path allows a second exchange
+after HTTP 503 within the 29-second budget, up to 20 seconds per exchange.
+When no alternate remains, a 503 permits one transport retry of the same
+HTTP request inside that exchange deadline. It never repeats PHP tools or
+counts the transport retry as another failed turn. Each new model exchange
+resets evidence and identifies its own model. Both transports
+must finish the final answer explicitly. Only server-verified model turns
+may be rendered as replies. A failed request contributes a fixed status to
+the next turn within the existing private session, never a quoted failed
+prompt, invented answer or tool result. New chat and identity changes reset it.
+
+Run tests/agent-failover.test.cjs, tests/provider-trace.test.cjs, tests/run.php,
+tests/support-chat.test.cjs and tests/browser/a2ui-readonly.cjs. Confirm real
+provider diagnostics separately. No extra data store or hosted search index.
