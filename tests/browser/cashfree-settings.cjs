@@ -91,6 +91,12 @@ function store(req,res) {
  const ok=extra=>respond(res,200,{success:true,...extra});
  if(!body.action){
   let sql=body.query;
+  if(sql==='SELECT id, _data FROM page_metrics WHERE id >= ? AND id < ?'){
+   const [from,to]=body.params;
+   if(!schema.has('page_metrics')||!/^\d{8}$/.test(from)||!/^\d{8}$/.test(to)||from>=to)return reject();
+   const rows=Object.values(db.page_metrics||{}).filter(row=>row.id>=from&&row.id<to);
+   return ok({data:rows.map(row=>({id:row.id,_data:JSON.stringify(row)}))});
+  }
   if(sql.startsWith("SELECT JSON_UNQUOTE(JSON_EXTRACT(_data,'$.meta.result')) AS result,") && sql.includes("= 'integrations.test'") && sql.includes("= 'cashfree'")){
    const [revision,environment]=body.params;
    const event=Object.values(db.audit_events||{}).reverse().find(r=>r.event==='integrations.test' && r.resource_id==='cashfree' && r.meta.revision===revision && r.meta.mode===environment);
