@@ -8516,7 +8516,7 @@ main:has(> :is(.campaign-index, .campaign-page)) { padding-block-start: 0; paddi
 }
 
 /* Owner connections and site settings retain their native forms without scripts. */
-.owner-focus :is([data-owner-area], [data-owner-shared], [data-owner-changes])[hidden] { display:none; }
+.owner-focus :is([data-owner-area], [data-owner-shared], [data-owner-changes], [data-confirm-removal])[hidden] { display:none; }
 .owner-focus__content, .owner-focus__nav, .owner-focus__nav label { min-width:0; }
 .owner-focus__nav label { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:12px; font-size:.875rem; font-weight:600; color:var(--color-ink); }
 .owner-focus__nav select { width:100%; min-width:0; min-height:46px; padding:8px 10px; border:1px solid #acbfd0; border-radius:10px; background:white; color:var(--color-ink); font:500 1rem/1.4 Inter,system-ui,sans-serif; }
@@ -8532,7 +8532,7 @@ main:has(> :is(.campaign-index, .campaign-page)) { padding-block-start: 0; paddi
 .owner-focus :is(.connection-fields,.connection-save) a { text-decoration:underline; text-underline-offset:.16em; }
 .owner-focus .credential-removal { margin:0; }
 .owner-focus .credential-removal summary { min-height:44px; padding-block:10px; }
-.owner-focus .credential-removal label { flex-direction:row; align-items:center; min-height:44px; }
+.owner-focus .credential-removal label, .owner-focus [data-confirm-removal] { flex-direction:row; align-items:center; min-height:44px; }
 .owner-focus .connection-save { display:grid; gap:14px; padding-top:16px; border-top:1px solid var(--color-border); }
 .owner-focus [data-owner-changes] { font-weight:600; color:var(--color-ink); }
 .owner-focus #cashfree .cashfree-status, .owner-focus #cashfree form.admin-form { margin-bottom:16px; }

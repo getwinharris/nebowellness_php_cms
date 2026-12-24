@@ -104,17 +104,29 @@
     if (shared) {
         const changed = new Set();
         const status = shared.querySelector('[data-owner-changes]');
+        const confirmation = shared.querySelector('[name="confirm_removal"]');
+        function syncConfirmation() {
+            if (!confirmation) return;
+            const needed = !!shared.querySelector('[name="remove_credentials[]"]:checked, [name="disconnect_google_reports"]:checked');
+            confirmation.checked = false;
+            confirmation.required = needed;
+            confirmation.closest('[data-confirm-removal]').hidden = !needed;
+        }
+        syncConfirmation();
         // A restored page must never resubmit a previous credential removal.
         window.addEventListener('pageshow', event => {
             if (!event.persisted && performance.getEntriesByType('navigation')[0]?.type !== 'back_forward') return;
-            for (const field of shared.querySelectorAll('[name="remove_credentials[]"], [name="disconnect_google_reports"]')) {
+            for (const field of shared.querySelectorAll('[name="remove_credentials[]"], [name="disconnect_google_reports"], [name="confirm_removal"]')) {
                 field.checked = false;
             }
+            syncConfirmation();
             changed.clear();
             status.textContent = 'Review restored edits. Select any credential removals again before saving.';
             status.hidden = false;
         });
         shared.addEventListener('input', event => {
+            if (event.target === confirmation) return;
+            if (event.target.matches('[name="remove_credentials[]"], [name="disconnect_google_reports"]')) syncConfirmation();
             const area = event.target.closest('[data-owner-area]')?.dataset.ownerArea || 'Credential removal';
             if (changed.has(area) && event.target.type !== 'checkbox') return;
             changed.add(area);

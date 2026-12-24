@@ -4059,6 +4059,13 @@
       "issues": [290, 291],
       "components": ["a2ui-03", "a2ui-05", "a2ui-06", "service-06", "service-07", "harness-06"],
       "summary": "Reviewed app/Services/OwnerIntegrationSetup.php, views/admin/_agent-setup.php, assets/admin-agent.js and app/Services/CashfreeConnection.php. tests/browser/owner-integration-setup.cjs and tests/browser/cashfree-settings.cjs exercise owner-only direct forms, masked status and revision-bound checks. tests/remote-collection-contract.cjs covers the diagnostic transport. No model write ability, protocol expansion or live payment credit."
+    },
+    {
+      "id": "293-protect-shared-integration-edits",
+      "date": "2026-12-24",
+      "issues": [19, 293],
+      "components": ["a2ui-05", "harness-06"],
+      "summary": "AdminController::saveIntegrations and SecretService::integrationChanges protect saved identifiers across tabs and require explicit confirmed removal. tests/browser/owner-integration-setup.cjs, tests/browser/owner-focus.cjs and tests/fixtures/integration-secrets.php cover stale, blank and destructive changes. Removal of the retired product media pair and inventory has no effect on capability coverage. No provider acceptance credit."
     }
   ]
 }

@@ -134,7 +134,10 @@ async function check(browser,width,javaScriptEnabled=true) {
         assert.ok(await invalid.evaluate(input=>input===document.activeElement));
         assert.equal(await picker.inputValue(),'google-reporting');
         await invalid.fill('123');
+        const confirmation=form.locator('[name=confirm_removal]');
+        assert.equal(await confirmation.isVisible(),false);
         await page.check('[name=disconnect_google_reports]');
+        await confirmation.check();
         await open('mail-settings');
         await form.locator('details.credential-removal summary').press('Enter');
         await form.locator('[name="remove_credentials[]"]').first().check();
@@ -148,6 +151,8 @@ async function check(browser,width,javaScriptEnabled=true) {
         assert.equal(values.smtp_host,'relay.example.test');
         assert.equal(values.google_pagespeed_key,'');
         assert.ok(values._csrf && values['remove_credentials[]']);
+        assert.equal(await confirmation.isChecked(),false);
+        assert.equal(await confirmation.evaluate(input=>input.required),true);
         assert.ok(!('cashfree_action' in values || 'probe_mode' in values || 'test_email' in values));
         for(const [query,id] of [['mail-result','test-email'],['ai-result','test-ai']]) {
             await go('integrations?'+query);

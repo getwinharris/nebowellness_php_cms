@@ -42,13 +42,13 @@ query_examples:
   - "rg -n -B4 -A12 'type: \"skill\"' .agents/index.yaml"
   - "rg -n '<term>' docs/project-index.json .agents/map.mmd .agents/index.yaml"
 summary:
-  concepts: 404
+  concepts: 402
   relationships: 401
   by_type:
     blog: 6
     controller: 14
     doc: 62
-    image: 40
+    image: 38
     route: 140
     schema: 27
     service: 83
@@ -1026,30 +1026,6 @@ concepts:
       - "unreferenced"
     filename: "logo.jpg"
     mime: "image/jpeg"
-    usage_count: 0
-    used_in: []
-  - id: "image:assets/images/media/2026/06/karuppasami-dollar-back-png-38db6232.png"
-    type: "image"
-    title: "karuppasami-dollar-back-png-38db6232.png"
-    description: "Image with no static repository reference detected."
-    resource: "assets/images/media/2026/06/karuppasami-dollar-back-png-38db6232.png"
-    tags:
-      - "image"
-      - "unreferenced"
-    filename: "karuppasami-dollar-back-png-38db6232.png"
-    mime: "image/png"
-    usage_count: 0
-    used_in: []
-  - id: "image:assets/images/media/2026/06/karuppasami-dollar-back-png-38db6232.webp"
-    type: "image"
-    title: "karuppasami-dollar-back-png-38db6232.webp"
-    description: "Image with no static repository reference detected."
-    resource: "assets/images/media/2026/06/karuppasami-dollar-back-png-38db6232.webp"
-    tags:
-      - "image"
-      - "unreferenced"
-    filename: "karuppasami-dollar-back-png-38db6232.webp"
-    mime: "image/webp"
     usage_count: 0
     used_in: []
   - id: "image:assets/images/nebo-clinic-hero.png"

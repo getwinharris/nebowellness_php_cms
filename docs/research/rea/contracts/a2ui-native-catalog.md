@@ -195,3 +195,13 @@ Run `node tests/browser/cashfree-settings.cjs cash` for owner boundaries,
 credential privacy, stale saves and check results. Run
 `node --test tests/remote-collection-contract.cjs` for the authenticated
 transport. Live provider and booking acceptance remain separate.
+
+### Shared settings after owner setup
+
+The private setup card and the Integrations editor share the same
+SecretService storage revision. Opening the editor before a card save
+must make the old editor stale. A blank identifier keeps its value.
+The shared form requires explicit confirmation for selected removals.
+Only submitted field names and removed field names enter the audit.
+The cash browser suite covers missing and stale revisions, unrelated
+edits and confirmed removal through the actual admin route.

@@ -333,3 +333,11 @@ value, a missing input reads “Not configured” and a failed read never
 suggests the key is absent. Test a stale tab and compare the Cashfree check
 time after reload and after replacement. Use the isolated `cash` suite
 above before checking the signed-in site with ChatGPT’s built-in Browser.
+
+Test the shared Integrations form in two tabs. Save in one, then verify
+the older tab cannot overwrite that change. Send a blank reporting ID
+alongside an unrelated edit and check that the ID survives. Check that
+adding a removal clears the previous confirmation and that restoring the
+page clears both. Exercise missing confirmation with JavaScript disabled.
+Check the audit for field names only. An unavailable provider and a
+missing key are separate states. Test both with a fresh storage read.

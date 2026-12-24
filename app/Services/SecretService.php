@@ -15,6 +15,12 @@ final class SecretService {
         'google_pagespeed_key'=>'Google PageSpeed API key', 'ai_api_key'=>'Agent provider key', 'turn_credential'=>'TURN credential', 'smtp_password'=>'SMTP password',
     ];
 
+    public const CONNECTION_IDS = [
+        'google_analytics_id'=>'GA4 measurement ID', 'google_reporting_property'=>'GA4 property ID',
+        'google_search_property'=>'Search Console property', 'google_site_verification'=>'Site verification token',
+        'google_ads_id'=>'Google Ads ID', 'meta_pixel_id'=>'Meta Pixel ID',
+    ];
+
     /** A blank write-only field leaves its saved value in place. Only named fields may be cleared. */
     public static function integrationChanges(array $values): array {
         if (array_key_exists('api_endpoint', $values)) {
@@ -22,8 +28,14 @@ final class SecretService {
         }
         $removals = $values['remove_credentials'] ?? [];
         if (!is_array($removals)) throw new \InvalidArgumentException('Select the saved credentials to remove.');
+        foreach ($removals as $field) {
+            if (!is_string($field) || !isset((self::FORM_CREDENTIALS + self::CONNECTION_IDS)[$field])) {
+                throw new \InvalidArgumentException('Select a saved connection field to remove.');
+            }
+        }
         unset($values['remove_credentials'], $values['agent_api_key'], $values['support_bot_google_api_key'], $values['razorpay_key_secret']);
-        foreach (self::FORM_CREDENTIALS as $key=>$label) {
+        foreach (self::FORM_CREDENTIALS + self::CONNECTION_IDS as $key=>$label) {
+            if (is_string($values[$key] ?? null) && trim($values[$key]) === '') $values[$key] = '';
             if (in_array($key, $removals, true)) {
                 if (($values[$key] ?? '') !== '') throw new \InvalidArgumentException("Choose either replace or remove for $label.");
                 $values[$key] = '';
