@@ -5,8 +5,8 @@
     "summary": {
         "routes": 140,
         "controllers": 14,
-        "services": 81,
-        "views": 77,
+        "services": 83,
+        "views": 79,
         "collections": 27
     },
     "routes": [
@@ -238,6 +238,7 @@
             "controller": "AdminController@agent",
             "view": "admin/agent",
             "services": [
+                "OwnerIntegrationSetup",
                 "AgentConversation",
                 "SecretService",
                 "AgentAttachmentService",
@@ -650,6 +651,7 @@
             "controller": "AdminController@integrations",
             "view": "admin/integrations",
             "services": [
+                "CashfreeConnection",
                 "CashfreeSettings",
                 "SettingsService",
                 "PaymentService",
@@ -665,6 +667,8 @@
             "controller": "AdminController@saveIntegrations",
             "view": "admin/integrations",
             "services": [
+                "OwnerIntegrationSetup",
+                "CashfreeConnection",
                 "CashfreeSettings",
                 "SecretService",
                 "AuditLogService",
@@ -1669,6 +1673,8 @@
             "controller": "RemoteDbController@__invoke",
             "view": "public/404",
             "services": [
+                "CashfreeConnection",
+                "AuditLogService",
                 "DatabaseService",
                 "SecretService",
                 "CmsPageService",
@@ -1914,6 +1920,7 @@
         "BusinessDashboardService",
         "CampaignPageService",
         "CartService",
+        "CashfreeConnection",
         "CashfreeSettings",
         "CategoryService",
         "ClinicContactService",
@@ -1947,6 +1954,7 @@
         "NativeAbilityRegistry",
         "OrderService",
         "OwnerAbilityService",
+        "OwnerIntegrationSetup",
         "PasswordResetService",
         "PaymentService",
         "PrivateAgentJournalStore",
@@ -1981,9 +1989,11 @@
         "account/therapy",
         "account/therapy-checkout",
         "account/therapy-receipt",
+        "admin/_agent-setup",
         "admin/_campaign-details",
         "admin/_campaign-fields",
         "admin/_cashfree",
+        "admin/_credential-input",
         "admin/_site-navigation",
         "admin/agent",
         "admin/agent-activity",

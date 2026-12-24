@@ -564,10 +564,85 @@
         });
     }
 
+    // The owner opens trusted PHP forms. Nothing from a model reply can supply a
+    // field, destination or save action, and setup text never becomes a turn.
+    const setupTemplate = document.getElementById('agent-setup');
+    const setupProviders = new Map(Array.from(document.querySelectorAll('template[data-setup-provider]'),
+        item => [item.dataset.setupProvider, item]));
+    function setupIntent(message) {
+        const test = !/\b(live|production)\b/i.test(message) &&
+            /\b(sandbox|test (?:mode|account|key|credentials?|environment|pair)|(?:cashfree|razorpay) test)\b/i.test(message);
+        const providers = [
+            [/\bcash\s*free\b/i, test ? 'cashfree-test' : 'cashfree-live'],
+            [/\brazor\s*pay\b/i, test ? 'razorpay-test' : 'razorpay-live'],
+            [/\bstripe\b/i, 'stripe'],
+            [/\b(twilio|whatsapp|sms|otp)\b/i, 'twilio'],
+            [/\b(page\s*speed|psi)\b/i, 'pagespeed'],
+            [/\b(ga4|analytics|search console|google reporting|service account)\b/i, 'reports'],
+            [/\b(gemini|gemma|ai|openai|anthropic|claude|llm|chatbot)\b/i, 'ai'],
+            [/\b(google|oauth)\b/i, 'google'],
+            [/\b(smtp|gmail|email|mail)\b/i, 'smtp'],
+            [/\b(webrtc|turn server|turn credentials?)\b/i, 'turn'],
+            [/\b(payment gateway|online payments?)\b/i, 'cashfree-live'],
+        ];
+        const provider = providers.find(([pattern]) => pattern.test(message))?.[1];
+        const credentials = /\b(api[ _-]?keys?|credentials?|secret(?:s|[ _-]?keys?)?|passwords?|access tokens?|app id|private key)\b/i.test(message);
+        const setup = /\b(set[ -]?up|configur(?:e|ed|ation|ing)|connect(?:ion)?|integrate|enable|install)\b/i.test(message);
+        const manage = /\b(missing|add|replace|change|update|check|test)\b/i.test(message);
+        const explicit = /\b(integrations?|keys?)\b/i.test(message);
+        const probe = /\b(check|test)\b/i.test(message) && /\b(cash\s*free|razor\s*pay|stripe|twilio|smtp|webrtc|oauth)\b/i.test(message);
+        const pasted = /\b(?:sk-(?:proj-)?|sk_(?:test|live)_|cfsk_|AIza|GOCSPX-|nebo_mcp_)[\w.-]{8,}|-----BEGIN [^-]*PRIVATE KEY-----|\b(?:secret|token|key|password)\s*[:=]\s*\S+/i.test(message);
+        if (credentials || pasted || probe || (setup && provider) || ((setup || manage) && explicit) ||
+            /^\/setup\b/i.test(message)) return provider || 'choose';
+        return null;
+    }
+    function openSetup(provider) {
+        showDirectory(false);
+        showConversation(true);
+        closeMentions();
+        const existing = messages.querySelector('.agent-setup');
+        if (existing) existing.closest('.agent-row').remove();
+        const response = addRow('workflow', '');
+        response.append(setupTemplate.content.cloneNode(true));
+        const select = response.querySelector('[data-setup-select]');
+        const body = response.querySelector('[data-setup-body]');
+        if (select) {
+            if (setupProviders.has(provider)) select.value = provider;
+            else select.value = select.querySelector('[data-missing]')?.value || select.value;
+            const render = () => {
+                const template = setupProviders.get(select.value);
+                body.replaceChildren(template.content.cloneNode(true));
+            };
+            select.addEventListener('change', render);
+            render();
+        }
+        response.querySelector('[data-setup-close]').addEventListener('click', () => {
+            response.parentElement.remove();
+            if (latestReply === response) resultJump.hidden = true;
+            if (!messages.childElementCount) showConversation(false);
+            input.focus();
+        });
+        revealReply(response);
+        (select || response).focus({preventScroll:true});
+    }
+    document.getElementById('agent-setup-open')?.addEventListener('click', () => openSetup('choose'));
+    window.addEventListener('pagehide', () => {
+        messages.querySelectorAll('.agent-setup form').forEach(element => element.reset());
+    });
+
     async function askAgent(e, retryMessage = null, retryRow = null, id = chat.turnId()) {
         e.preventDefault();
         const msg = retryMessage ?? input.value.trim();
         if (!msg || submit.disabled) return false;
+        const provider = setupIntent(msg);
+        if (provider && setupTemplate) {
+            input.value = '';
+            delete suggestions.dataset.inserted;
+            autoGrow();
+            status.textContent = '';
+            openSetup(provider);
+            return false;
+        }
 
         showDirectory(false);
         showConversation(true);

@@ -322,3 +322,14 @@ the menu and the reports dialog. Without scripts, check workflow links.
 
 On Agent activity, verify the Agent guide and Recent runs deep links from
 both the sidebar and the finder. In Enterprise Agent, check keyboard navigation, retry status without an AI avatar and real model text after recovery. Check that operator instructions and grant commands are absent from the public guide and Help blog.
+
+## Private integration setup
+
+Test Enterprise Agent with the AI key missing. Open Secure setup by name
+and from the menu. Confirm that selecting a different provider discards
+typed values and that setup does not post a chat turn. In Integrations and
+chat, check that a saved input has eight placeholder dots and an empty
+value, a missing input reads “Not configured” and a failed read never
+suggests the key is absent. Test a stale tab and compare the Cashfree check
+time after reload and after replacement. Use the isolated `cash` suite
+above before checking the signed-in site with ChatGPT’s built-in Browser.

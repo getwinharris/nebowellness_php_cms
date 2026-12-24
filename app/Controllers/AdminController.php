@@ -373,7 +373,23 @@ final class AdminController extends BaseController {
     public function integrations(): void {
         $secrets=new SecretService();
         $config=$secrets->getModelConfig();
-        $this->render('admin/integrations',['pageTitle'=>'Integrations','secrets'=>$secrets->all(),
+        header('Cache-Control: private, no-store');
+        try {
+            $values = $secrets->all(true);
+        } catch (\Throwable) {
+            $this->render('admin/integrations',['pageTitle'=>'Integrations','storageUnavailable'=>true]);
+            return;
+        }
+        $checks = [];
+        foreach (['live','test'] as $mode) {
+            if (empty($values['cashfree_'.$mode.'_secret_key'])) continue;
+            try {
+                $checks[$mode] = (new \App\Services\CashfreeConnection())->latest($values['cashfree_revision'], $mode);
+            } catch (\Throwable) {
+                $checks[$mode] = false;
+            }
+        }
+        $this->render('admin/integrations',['pageTitle'=>'Integrations','secrets'=>$values,'cashfreeChecks'=>$checks,
             'probeTargets'=>\App\Services\AiClient::probeTargets($config),
             'googleCallbackUri'=>\App\Services\GoogleCustomerAuthService::callbackUri()]);
     }
@@ -393,12 +409,7 @@ final class AdminController extends BaseController {
                 $this->flash('Cashfree settings saved. Check the saved connection before enabling payments.', 'success');
             } elseif (in_array($action, ['check_test','check_live'], true)) {
                 $mode = substr($action, 6);
-                $settings = $service->all();
-                $prefix = 'cashfree_'.$mode.'_';
-                $client = new \App\Integrations\Cashfree\CashfreeClient(
-                    $mode, $settings[$prefix.'app_id'] ?? '', $settings[$prefix.'secret_key'] ?? ''
-                );
-                $outcome = $client->probe();
+                $outcome = (new \App\Services\CashfreeConnection())->check($mode)['result'];
                 $message = match ($outcome) {
                     'reachable' => 'Cashfree is reachable. This check does not verify settlement. No order was created or payment taken.',
                     'unauthorized' => 'Cashfree rejected the saved credentials. Check the environment and key pair.',
@@ -424,11 +435,28 @@ final class AdminController extends BaseController {
             };
             $this->flash('Cashfree settings unavailable. '.$reason, 'error');
         }
-        (new AuditLogService())->record($action==='save'?'save':'test','integrations','cashfree',['result'=>$outcome]);
+        if (!isset(\App\Services\CashfreeConnection::LABELS[$outcome])) {
+            (new AuditLogService())->record($action==='save'?'save':'test','integrations','cashfree',['result'=>$outcome]);
+        }
         $this->redirectToSection('/admin/integrations', 'cashfree');
     }
 
     public function saveIntegrations(): void {
+        if (isset($_POST['setup_provider'])) {
+            $provider = is_string($_POST['setup_provider']) ? $_POST['setup_provider'] : '';
+            try {
+                $section = \App\Services\OwnerIntegrationSetup::save($provider, $_POST, new SecretService());
+                (new AuditLogService())->record('save','integrations',$provider,['source'=>'owner_setup']);
+                $this->flash('Credentials saved. Check the remaining settings and test the connection.', 'success');
+                $this->redirectToSection('/admin/integrations', $section);
+            } catch (\InvalidArgumentException $error) {
+                $this->flash($error->getMessage(), 'error');
+            } catch (\Throwable) {
+                $this->flash('Could not save the credentials. Reload Integrations and try again.', 'error');
+            }
+            $this->redirect('/admin/agent');
+            return;
+        }
         if (isset($_POST['cashfree_revision']) || isset($_POST['cashfree_action'])) {
             $this->cashfreeSettings(is_string($_POST['cashfree_action'] ?? null) ? $_POST['cashfree_action'] : '');
             return;
@@ -483,12 +511,14 @@ final class AdminController extends BaseController {
         $this->render('admin/search-performance', ['pageTitle'=>'Search performance', 'reports'=>$reports, 'days'=>$days]);
     }
     public function agent(): void{
+        header('Cache-Control: private, no-store');
         $secrets = new SecretService();
         $modelConfig = $secrets->getModelConfig();
+        $setupCards = \App\Services\OwnerIntegrationSetup::cards($secrets, $modelConfig);
         // Everything the owner may write @ against, so the chat can autocomplete rather
         // than making them remember slugs and filenames.
         $attachables = (new \App\Services\AgentAttachmentService())->catalogue();
-        $this->render('admin/agent',['pageTitle'=>'Enterprise Agent','modelConfig'=>$modelConfig,'attachables'=>$attachables,'campaignsEnabled'=>module_on('campaigns')]);
+        $this->render('admin/agent',['pageTitle'=>'Enterprise Agent','modelConfig'=>$modelConfig,'setupCards'=>$setupCards,'attachables'=>$attachables,'campaignsEnabled'=>module_on('campaigns')]);
     }
     public function agentActivity(): void {
         $dashboardDays = ($_GET['days'] ?? null) === '30' ? 30 : 7;

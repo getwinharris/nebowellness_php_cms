@@ -158,3 +158,14 @@ on reuse. Keep other grants untouched and never log bearer tokens.
 Update when `RemoteDbController` gains or loses an action, when the authentication
 source changes, or when the allowed read verbs change. The controller is the authority;
 this file documents it.
+
+## Hosted Cashfree connection
+
+Use `./bapXcms db cashfree-check` on the intended remote target when an
+operator is authorized to check the selected environment. The host reads
+the protected pair locally and records a revision-scoped result. Never
+export the private key or supply credentials, URLs or order IDs to the
+diagnostic. Check the environment and timestamp as well as the exit code.
+Only a reachable result exits successfully. Record payment capture and
+settlement separately. Test the transport with
+`node --test tests/remote-collection-contract.cjs`.

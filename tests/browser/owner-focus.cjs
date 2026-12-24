@@ -38,7 +38,9 @@ function render(uri) {
                 'state'=>['draft'=>null,'can_restore'=>false],'live'=>App\Services\SiteNavigationService::visible($items,$catalogue),'preview'=>null];
         }
         $csrf='fixture';
-        $secrets=array_fill_keys(['smtp_password','ai_api_key','google_reporting_key','cashfree_live_app_id','cashfree_live_secret_key'],'NEVER-RENDER');
+        $secrets=array_fill_keys(['smtp_password','ai_api_key','google_reporting_key','google_client_id','razorpay_key_id','razorpay_test_key_id','cashfree_live_app_id','cashfree_live_secret_key'],'NEVER-RENDER');
+        $secrets['cashfree_mode']='live';
+        $cashfreeChecks=['live'=>['result'=>'reachable','checked_at'=>'2026-12-24T14:00:00+05:30']];
         $googleCallbackUri='https://fixture.test/callback';
         if (str_contains($argv[1],'unavailable')) $secrets['cashfree_unavailable']=true;
         if (str_contains($argv[1],'ai-result')) $_SESSION['ai_test_result']=['ok'=>false,'message'=>'Fixture probe failed'];
@@ -81,6 +83,14 @@ async function check(browser,width,javaScriptEnabled=true) {
     await visible('#profile-public_email');
     assert.ok(await page.locator('#profile-public_email').evaluate(e=>document.activeElement===e));
     await go('integrations');
+    for (const field of ['google_reporting_key','smtp_password','ai_api_key','google_client_id','razorpay_key_id','razorpay_test_key_id','cashfree_live_app_id','cashfree_live_secret_key']) {
+        const input=field==='razorpay_key_id' ? page.locator('#razorpay-settings input[readonly]') : page.locator('[name="'+field+'"]');
+        assert.equal(await input.inputValue(),'');
+        assert.equal(await input.getAttribute('placeholder'),'••••••••');
+    }
+    assert.equal(await page.locator('[name="google_pagespeed_key"]').getAttribute('placeholder'),'Not configured');
+    assert.equal(await page.locator('#cashfree .connection-result').innerText(),'Cashfree reachable');
+    assert.ok(!(await page.content()).includes('NEVER-RENDER'));
     const picker=page.locator('.owner-focus__nav select');
     const open=async id=>{
         if(width<1100) await picker.selectOption(id);

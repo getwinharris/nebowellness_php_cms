@@ -354,6 +354,7 @@ browser-test credentials and the test customer ID in an ignored
 ./bapXcms route:list             # registered routes and owners
 ./bapXcms skills                 # tool-compatible project skills
 ./bapXcms db status              # direct/remote database readiness
+./bapXcms db cashfree-check      # authenticated host check of the saved environment, no order
 ./bapXcms schema show campaign_pages
 ./bapXcms read blog [slug]       # all local articles, including drafts
 ./bapXcms write blog [slug]
@@ -427,3 +428,13 @@ For native browser execution, run `BAPX_NATIVE_WEBMCP=1 node tests/browser/sessi
 In Admin → Settings → Consultation fees, publish service cards and set booking hours. Configure visit modes, start intervals, time zone, breaks, closures, notice, booking horizon and temporary holds. Save each section before editing the next. Online payment is optional per service and requires configured Cashfree credentials. Enable a code only after configuring email or Twilio Verify under Admin → Integrations and testing delivery. Check new visits under Admin → Sessions. Programme enquiries retain their separate approval process.
 
 Run `node tests/browser/cashfree-settings.cjs booking` with the browser dependencies above for the isolated booking journey. The local fixture cannot prove live record locking or payment settlement.
+
+Run `node tests/browser/cashfree-settings.cjs cash` to exercise credential
+placeholders, connection history and the owner setup scenarios in
+`tests/browser/owner-integration-setup.cjs`. In Enterprise Agent, select
+**Set up integrations** or type “configure Cashfree”. Enter keys only in
+Secure setup. The form submits directly to Integrations and never needs
+a working model. After saving, run the separate connection check.
+The CLI equivalent uses the authenticated remoteDB endpoint and reports only
+environment, result and time. The result applies to the saved configuration
+and confirms neither a paid booking nor settlement.

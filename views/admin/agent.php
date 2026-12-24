@@ -87,6 +87,7 @@ $__suggestions = [
                             <button type="button" id="agent-attach-btn" aria-controls="agent-mentions" aria-expanded="false"><?php $__icon('attach') ?> Attach from site</button>
                         <?php endif; ?>
                         <button type="button" id="agent-upload-btn"><?php $__icon('upload') ?> Upload image to library</button>
+                        <button type="button" id="agent-setup-open"><?php $__icon('lock') ?> Set up integrations</button>
                         <div class="agent-palette__tasks" role="group" aria-label="Suggested tasks">
                             <?php foreach ($__suggestions as [$key, $title, $description, $prompt]): if ($prompt === null) continue; ?>
                                 <button type="button" data-shortcut="<?= e($key) ?>"><?php $__icon($key) ?> <?= e($title) ?></button>
@@ -101,7 +102,7 @@ $__suggestions = [
         <p class="agent-composer__status" id="agent-composer-status" role="status"></p>
         <p class="sr-only" id="agent-hint">Browse published information without AI in Public directory. Use + for tools or type @ to attach a page or image. Shift+Enter starts a new line.<?= $__blogEnabled ? ' Save drafts before leaving.' : '' ?></p>
     </div>
-    <p id="agent-privacy">Messages and tool activity are saved privately. Leave out passwords and personal details.</p>
+    <p id="agent-privacy">Messages and tool activity are saved privately. Leave out passwords and personal details. Use + for secure setup.</p>
     <?php // Uploads here land in the media library, the same as every other admin upload. ?>
     <form id="agent-upload-form" action="/admin/media/upload" method="post" enctype="multipart/form-data" hidden>
         <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
@@ -110,6 +111,7 @@ $__suggestions = [
         <input type="file" id="agent-upload-input" name="media_files[]" accept="image/*" multiple>
     </form>
 </section>
+<?php require __DIR__ . '/_agent-setup.php'; ?>
 <dialog class="agent-reports" id="agent-reports" aria-labelledby="agent-reports-heading" aria-describedby="agent-reports-note">
     <div class="agent-reports__header">
         <h2 id="agent-reports-heading">Private reports</h2>

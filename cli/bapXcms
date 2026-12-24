@@ -951,6 +951,20 @@ cmd_db() {
     raw|sql)          cmd_db_raw "$*" ;;
     upsert)           cmd_db_upsert "$1" "$2" ;;
     delete)           cmd_db_delete "$1" "$2" ;;
+    cashfree-check)
+      require_php
+      require_remote_target
+      php -r '
+        require $argv[1] . "/app/bootstrap.php";
+        try {
+          $result = (new App\Services\DatabaseService())->checkHostedCashfree();
+          echo json_encode($result, JSON_THROW_ON_ERROR), PHP_EOL;
+          exit($result["result"] === "reachable" ? 0 : 1);
+        } catch (Throwable) {
+          fwrite(STDERR, "Cashfree check unavailable. Check the remote endpoint, selected pair and private storage.\n");
+          exit(1);
+        }
+      ' "$ROOT" ;;
     status|remote-status) cmd_db_remote_status ;;
     hosted|ssh-sql)   cmd_db_hosted_sql "$*" ;;
     init)             cmd_db_init ;;
@@ -971,6 +985,7 @@ cmd_db_help() {
   echo "  bapXcms db raw <sql>           — execute raw SQL via remote endpoint"
   echo "  bapXcms db upsert <collection> <json> — upsert record via remote endpoint"
   echo "  bapXcms db delete <collection> <id>   — delete record via remote endpoint"
+  echo "  bapXcms db cashfree-check        — probe the saved checkout environment without an order"
   echo "  bapXcms db status              — verify DB paths and integration readiness"
   echo "  bapXcms db hosted <sql>        — execute SQL on hosted MySQL through SSH"
   echo "  bapXcms db init                — create MySQL tables from collections.php"

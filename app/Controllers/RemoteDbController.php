@@ -103,6 +103,20 @@ final class RemoteDbController {
         }
         try {
             $store = $this->store;
+            // Authenticated operator diagnostic. No caller-provided URLs, key material or order IDs.
+            if ($action === 'cashfree_check' && $collection === 'secrets') {
+                try {
+                    if (array_diff(array_keys($input), ['action','collection','password'])) {
+                        throw new \InvalidArgumentException();
+                    }
+                    $check = (new \App\Services\CashfreeConnection($store))->check();
+                    echo json_encode(['success'=>true,'check'=>$check]);
+                } catch (\Throwable) {
+                    http_response_code(422);
+                    echo json_encode(['error'=>'Check the selected Cashfree credentials and private storage in Integrations.']);
+                }
+                return;
+            }
             if ($action === 'booking_change' && $collection === 'appointments') {
                 try {
                     $result=$store->changeBooking((string)($input['operation']??''),(array)($input['payload']??[]));

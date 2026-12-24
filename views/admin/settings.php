@@ -208,7 +208,8 @@ catch (\Throwable) { $feeCatalogue=null; }
         </div>
         <div class="form-group">
             <label for="admin-password">Admin Password</label>
-            <input type="password" id="admin-password" name="admin_password" placeholder="Leave blank to keep" autocomplete="new-password">
+            <input type="password" id="admin-password" name="admin_password" placeholder="<?= empty($adminCredentials['password']) ? 'Not configured' : '••••••••' ?>" autocomplete="new-password" aria-describedby="admin-password-state">
+            <small id="admin-password-state"><?= empty($adminCredentials['password']) ? 'Not configured' : 'Saved · Leave blank to keep' ?></small>
         </div>
         <button class="btn btn-primary btn-sm">Save Admin Login</button>
     </form>
