@@ -29,4 +29,9 @@ Open **Integrations** and choose a connection in the side menu or the **Manage**
 
 Other connections share one form. Switching sections keeps edits until you leave the page. Review the list of edited sections and any credential removals before saving. Save before running a diagnostic or sending a test email, as these submit separate forms. Verify inbox delivery separately.
 
-Secrets belong in the installation’s private remoteDB secrets collection. Leave a write-only input blank to retain its value. Blank tracking and reporting identifiers also keep their saved values. To remove a value, clear any visible text, select the field under Remove saved credentials and confirm the removal. A reporting disconnect also requires confirmation. If another tab has saved changes, reload before editing again. Removing a credential from the site leaves the provider key active. Never put secrets in source files, documentation, browser captures or `.env`.
+Secrets belong in the installation’s private remoteDB secrets collection. Leave a write-only input blank to retain its value. Blank tracking and reporting identifiers also keep their saved values. If you need to remove a saved value, use the control for that connection.
+
+- For the Google reporting service account, open **Google reporting** and select **Disconnect reports and remove the stored key**.
+- For other credentials and identifiers, clear any visible text in the relevant section and select the field under **Remove saved credentials**.
+
+Confirm your selection and choose **Save Integrations**. If another tab has saved changes, reload before editing again. Removing a credential from the site leaves the provider key active. Never put secrets in source files, documentation, browser captures or `.env`.
