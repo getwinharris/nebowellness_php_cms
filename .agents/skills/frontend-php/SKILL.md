@@ -58,8 +58,11 @@ approved assets, content, or work outside the current change.
 
 ## Testing
 
-Verify in the built-in Browser at desktop, 375px, 390×844, and both sides of each affected
-breakpoint. For shared navigation, test signed-in and guest states, enabled and disabled
+Use [ChatGPT’s built-in Browser](../../../AGENTS.md#testing) (`@Browser`) for
+manual checks at desktop, 375px, 390×844 and both sides of each affected
+breakpoint. Inspect the current page before interacting. After following a
+CTA or filling a field, verify the destination, displayed values and focus.
+For shared navigation, test signed-in and guest states, enabled and disabled
 module combinations, support open and closed, direct fragment links, and Back/Forward.
 Check computed visibility and geometry, keyboard focus, touch targets, and native
 fallbacks. If browser controls or data are unavailable, record the missing checks.

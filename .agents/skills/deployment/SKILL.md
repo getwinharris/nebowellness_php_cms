@@ -36,6 +36,12 @@ These steps apply to the Nebo reference installation.
 
 ## Testing
 
+Use [ChatGPT’s built-in Browser](../../../AGENTS.md#testing) (`@Browser`) to
+repeat affected live journeys after deployment. Record the controls used and
+the resulting page state separately from revision checks and automated
+fixtures. If the thread can only open tabs, follow the linked access steps
+and keep the unverified live checks open.
+
 Confirm `./bapXcms ci` is green **before** merging to `main`. `main` is the Hostinger deployment source, so a red build can still reach production — check CI status explicitly rather than assuming.
 
 ### Browser validation

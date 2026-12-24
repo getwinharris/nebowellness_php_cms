@@ -64,9 +64,13 @@ Configured in Admin → Integrations with these fields stored in the private rem
 
 Open each sidebar group and follow its links on desktop and phone. Compare visible links with the page finder for each Blog and Campaigns setting. Check Recent runs on the current page and on arrival from another page. Report shell navigation separately from actions on populated pages.
 
-For a live owner check, use the signed-in native tab described in AGENTS.md.
-If tab control is missing, distinguish the owner's visible state from what you
-can interact with. Never copy session data into a test browser.
+For manual owner checks, use [ChatGPT’s built-in Browser](../../../AGENTS.md#testing)
+(`@Browser`). Inspect the existing admin tab before opening another. Match
+the section and field labels, then verify the response to the exact button
+clicked. Saving settings and testing a saved connection are separate actions.
+If only tab metadata is available, follow the linked access steps and leave
+the interaction unverified. Never copy session data into a test browser.
+
 Use authorized admin credentials for a development environment to log into `/admin`.
 `bapXcms dev:user` creates a customer account. Record the blocked checks if no
 development admin account is available. Exercise the affected flow in

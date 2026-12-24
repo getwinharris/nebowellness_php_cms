@@ -292,20 +292,24 @@ it against that service's own documentation and record the URL beside the code.
 
 ## Testing
 
-This is a web app and a PWA. **Verify in a browser, not the terminal** — desktop and
-375px mobile. Terminal checks cover generators, schema and tests only.
+**Verify in a browser** at desktop and 375px mobile widths. In Codex and ChatGPT
+Work, use **ChatGPT’s built-in Browser** (`@Browser`) for manual checks.
+Never switch to EGO, Desktop Commander, a
+standalone driver or terminal HTTP requests as a fallback for manual QA.
 
-For manual checks in Codex and ChatGPT Work, use the native in-app **Browser**
-and its computer-use controls. Start with the user's selected tab and verify
-the origin and signed-in state there before opening another tab. A signed-out
-session elsewhere says nothing about the owner's session. Browser comments
-and screenshots provide evidence but do not grant control of a tab.
-If native controls are unavailable, state which interactions remain unverified,
-continue independent checks and preserve the user's session. Do not switch
-to Ego or Desktop Commander in this workflow. Reserve Ego for a separately
-requested Desktop Commander workflow in ChatGPT. Do not use an external
-Playwright CLI, standalone browser driver, or substitute terminal HTTP checks for
-the browser workflow. Keep UI actions grounded in the current browser state.
+1. Check which native Browser controls are available in the current thread.
+   A tab URL, screenshot, comment or command to open a page alone gives no
+   control over the page. Preserve the user's existing tab and sign-in.
+2. With Browser control, inspect the selected tab. Verify the origin, route
+   and visible account state. Locate fields by their current labels, click
+   or type only within the authorized task, and inspect the result after
+   each action. Redact private values from evidence.
+3. If interaction is unavailable, say which steps remain unverified and
+   continue independent checks. When access is needed, ask the user to
+   select `@Browser` in the composer. If the site is blocked, check its
+   entry in **Settings → Browser → Agent permissions**. Recheck control
+   before retrying. Never copy cookies or infer sign-out from another profile.
+   See [OpenAI’s Browser guide](https://learn.chatgpt.com/docs/browser#browser-use).
 
 Check the current route and merged changes before applying a skill's examples.
 An older layout, test price or example journey is not a product constraint.
