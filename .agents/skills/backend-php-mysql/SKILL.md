@@ -25,6 +25,11 @@ description: Use when editing PHP controllers, services, hosted MySQL persistenc
 
 ## Testing
 
+For manual form checks, use [ChatGPT’s built-in Browser](../../../AGENTS.md#testing)
+(`@Browser`). Compare the response and reloaded form with an authorized
+server-side read-back. For write-only credentials, verify the masked status
+and report any provider connection check separately. Keep secret values private.
+
 Run `php -l` on every changed PHP file and then `./bapXcms test`. Default CI must not provision MariaDB or another SQL server. Use disposable JSON-file fixtures and the actual remoteDB client contract. Keep historical engine-specific evidence distinct from rerun tests. For storage changes, exercise the affected admin page against the remote database. Confirm transport, non-2xx, and invalid-response failures surface visibly; repeated reads are memoized within a request; and mutations invalidate cached reads.
 
 For outbound identity changes, inspect SmtpMailer::buildMessage using
