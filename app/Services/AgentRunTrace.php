@@ -6,6 +6,43 @@ final class AgentRunTrace
 {
     public readonly string $id;
     private array $steps = [];
+    private ?string $answerModel = null;
+
+    // Never expose an arbitrary configured model name or a provider response body.
+    public static function publicModel(string $model): string {
+        return in_array($model, [AiModelRouter::PRIMARY, AiModelRouter::FALLBACK], true)
+            ? $model : 'configured model';
+    }
+
+    public function answerModel(): ?string {
+        return $this->hasCompletedInference() ? $this->answerModel : null;
+    }
+
+    // A long tool exchange can fill the audit trace before the final HTTP request.
+    private array $recentFailures = [];
+
+    public function failureSummary(): string {
+        return $this->hasCompletedInference() ? '' : implode(' → ', $this->recentFailures);
+    }
+
+    /** Fixed labels only. Never retain provider bodies or identifiers. */
+    private function rememberFailure(int $status = 0): void {
+        $cause = match ($this->latestProviderOutcome) {
+            'timeout' => 'Timed out',
+            'transport_error' => 'Connection failed',
+            'http_error' => match ($status) {
+                503 => 'Provider unavailable (503)',
+                429 => 'Rate limit (429)',
+                default => 'Provider request failed',
+            },
+            'unusable_response' => 'Response could not be verified',
+            default => '',
+        };
+        if ($cause === '') return;
+        $this->recentFailures[] = $cause;
+        if (count($this->recentFailures) > 2) array_shift($this->recentFailures);
+    }
+
     private ?int $lastProviderStep = null;
     private ?string $outcome = null;
     private int $omittedSteps = 0;
@@ -19,6 +56,7 @@ final class AgentRunTrace
     public function beginInferenceAttempt(): void {
         $this->lastProviderStep = null;
         $this->latestProviderOutcome = null;
+        $this->answerModel = null;
         $this->toolAfterProvider = false;
         $this->currentSuccessfulTools = [];
         $this->sources = [];
@@ -40,12 +78,14 @@ final class AgentRunTrace
     {
         $this->lastProviderStep = count($this->steps) < 16 ? count($this->steps) : null;
         $this->toolAfterProvider = false;
+        $this->answerModel = self::publicModel($model);
         $this->latestProviderOutcome = match (true) {
             $transportError === 28 => 'timeout',
             $transportError !== 0 => 'transport_error',
             $status === 200 => 'http_ok',
             default => 'http_error',
         };
+        $this->rememberFailure($status);
         $this->add([
             'kind' => 'provider',
             'name' => in_array($provider, ['google', 'openai', 'anthropic'], true) ? $provider : 'compatible',
@@ -82,7 +122,10 @@ final class AgentRunTrace
 
     public function markProviderResponseUnusable(string $reason = ''): void
     {
-        if ($this->latestProviderOutcome==='http_ok') $this->latestProviderOutcome='unusable_response';
+        if ($this->latestProviderOutcome==='http_ok') {
+            $this->latestProviderOutcome='unusable_response';
+            $this->rememberFailure();
+        }
         $last = $this->lastProviderStep;
         if ($last !== null && $this->steps[$last]['kind'] === 'provider' && $this->steps[$last]['outcome'] === 'http_ok') {
             $this->steps[$last]['outcome'] = 'unusable_response';

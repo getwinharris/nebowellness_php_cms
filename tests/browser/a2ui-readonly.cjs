@@ -47,6 +47,7 @@ const message={version:'1.0',createSurface:{
                     }
                     const payload=surface==='support'?{reply:'Fixture text answer'}:{answer:'Fixture text answer'};
                     payload.response_mode='model_with_retrieval';
+                    payload.answer_model='gemma-4-26b-a4b-it';
                     payload.sources=surface==='admin'
                         ? ['/admin/contact-submissions','/admin/contact-submissions','/logout','//example.test','/admin/settings/save']
                         : ['/contact','/logout','//example.test'];
@@ -84,6 +85,7 @@ const message={version:'1.0',createSurface:{
                 await jump.press('Enter');
                 assert.ok(await page.evaluate(()=>document.activeElement.matches('.agent-bubble--bot')));
             }
+            assert.ok(await page.getByText('Answered by gemma-4-26b-a4b-it',{exact:true}).first().isVisible());
             const summary=page.locator('.agent-records summary');
             const source=page.locator(surface==='admin'?'.agent-result-links a':'.support-turn a');
             assert.equal(await source.count(),1);

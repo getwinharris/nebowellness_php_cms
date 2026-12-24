@@ -40,7 +40,7 @@ test('native tool rounds for both Google models and support outage keep distinct
         } else if (payload.tools && !payload.contents.some(turn => turn.parts.some(part => part.functionResponse))) {
             part = {functionCall: {id: 'gemma-call-fixture', name: payload.tools[0].functionDeclarations.some(f=>f.name==='clinic_context')?'clinic_context':'appointment_summary', args: {}}, thoughtSignature: 'opaque-fixture-signature'};
         }
-        res.end(JSON.stringify({candidates: [{content: {parts: [part]}}]}));
+        res.end(JSON.stringify({candidates: [{finishReason:'STOP', content: {parts: [part]}}]}));
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     t.after(() => new Promise(resolve => server.close(resolve)));

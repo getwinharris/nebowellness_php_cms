@@ -1335,7 +1335,7 @@ $tests['support assistant widget uses scoped session memory and shared provider 
     $client = file_get_contents(app_path('app/Services/AiClient.php'));
     assertTrue(str_contains($client, 'getModelConfig'), 'AiClient should resolve endpoint and model from Admin → Integrations');
     assertTrue(!str_contains($client, 'curl_close($ch)'), 'PHP 8.5 transport must not emit obsolete curl_close warnings into JSON');
-    assertTrue(str_contains($client, 'min(8, $remaining)'), 'Alternate-model fallback must stay inside the PHP request deadline; transport deadline behavior is tested by provider-trace.test.cjs');
+    assertTrue(str_contains($client, 'min(20, $remaining)'), 'Alternate-model fallback must stay inside the PHP request deadline; transport deadline behavior is tested by provider-trace.test.cjs');
     $admin = file_get_contents(app_path('app/Controllers/AdminController.php'));
     assertTrue(str_contains($admin, 'AiClient') && !str_contains($admin, 'x-goog-api-key'),
         'Admin agent should share the same client rather than keep a second provider call');
@@ -3493,6 +3493,42 @@ $tests['clinic contact validation and agent session privacy'] = function (): voi
     assertSame([],\App\Services\ClinicKnowledgeService::rank('unrelated',[]),'No invented record');
 };
 
+$tests['chat failures carry only bounded operational context to the next inference'] = function (): void {
+    $old=$_SESSION;
+    try {
+        $_SESSION=[];
+        foreach (['support','admin'] as $scope) {
+            $chat=new App\Services\AgentConversation($scope);
+            $trace=new App\Services\AgentRunTrace();
+            for ($i=0; $i<16; $i++) $trace->tool('published_programmes','ok',microtime(true),'model');
+            $trace->provider('google','private-model-name',503,0,microtime(true),true);
+            $trace->beginInferenceAttempt();
+            $trace->provider('google','private-model-name',0,28,microtime(true),true);
+            $chat->recordEvent(bin2hex(random_bytes(16)),'Private failed question',['response_mode'=>'unavailable','error'=>'Sensitive provider details'],503,$trace);
+            $chat=new App\Services\AgentConversation($scope);
+            assertSame(null,$trace->answerModel(),'A failed model cannot claim credit');
+            assertSame([], $chat->snapshot()['turns'],'A failure is never replayed as an answer');
+            $context=$chat->promptContext();
+            assertTrue(str_contains($context,'503') && str_contains($context,'Timed out'),'Both failures available for a follow-up');
+            assertTrue(!preg_match('/Private|Sensitive|private-model-name|'.$trace->id.'/',$context),'No leaked prompt, model ID or error body');
+            assertSame('',(new App\Services\AgentConversation($scope==='support'?'admin':'support'))->promptContext(),'Other agent cannot see failure');
+            $trace=new App\Services\AgentRunTrace();
+            $trace->provider('openai','private-model-name',200,0,microtime(true),true);
+            assertSame('configured model',$trace->answerModel(),'Arbitrary endpoint labels are private');
+            $chat->recordEvent(bin2hex(random_bytes(16)),'New turn',['response_mode'=>'model_direct'],200,$trace);
+            assertSame('',(new App\Services\AgentConversation($scope))->promptContext(),'A completed turn clears prior failure context');
+        }
+    } finally { $_SESSION=$old; }
+};
+
+$tests['knowledge retrieval matches unspaced Han and preserves Tamil marks'] = function (): void {
+    $docs=[['type'=>'programme','title'=>'营养咨询','text'=>'健康','url'=>'/campaigns/nutrition'],
+           ['type'=>'article','title'=>'உணவுப் பழக்கம்','text'=>'உணவு','url'=>'/blog/food']];
+    foreach (['如何预约营养咨询'=>'/campaigns/nutrition','உணவுப் பழக்கம்'=>'/blog/food'] as $q=>$url) {
+        assertSame($url,App\Services\ClinicKnowledgeService::rank($q,$docs)[0]['url']??null,'Relevant published passage ranks first');
+    }
+};
+
 $tests['agents reject persona echoes and require observed tools and inference'] = function (): void {
     $cleaner=new \App\Services\AiReplyCleaner();
     $bad='I am the Nebo Wellness support bot designed to assist you with wellness programs and clinic information. You can find more information about our services at /blog.';
@@ -3566,6 +3602,14 @@ $tests['implementing agent owns the release and successful ticket archive is ide
     $chat->recordEvent(str_repeat('b',32),'Test ticket',$ticket,200,new \App\Services\AgentRunTrace());
     $chat->recordEvent(str_repeat('c',32),'Test ticket retry',$ticket,200,new \App\Services\AgentRunTrace());
     assertSame(1,count($chat->journal()['events']),'Successful retry does not duplicate archived ticket');
+    $failure=new \App\Services\AgentRunTrace();
+    $failure->provider('google','sample',503,0,microtime(true));
+    $chat->recordEvent(str_repeat('d',32),'Failed turn',['response_mode'=>'unavailable'],502,$failure);
+    assertTrue(str_contains($chat->promptContext(),'503'),'Failure available before ticket retry');
+    $chat->recordEvent(str_repeat('b',32),'Same ticket retry',$ticket,200,new \App\Services\AgentRunTrace());
+    $chat=new \App\Services\AgentConversation('support');
+    assertSame('', $chat->promptContext(),'A deduplicated receipt clears previous failure after reload');
+    assertSame(2,count($chat->journal()['events']),'Only original ticket and failed request archived');
     $chat->clear();
 };
 

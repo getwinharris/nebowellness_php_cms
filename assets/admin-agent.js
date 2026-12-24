@@ -308,13 +308,15 @@
     }
 
     function renderAnswer(target, data, restored = false) {
-        if (data.response_mode === 'verified_form') {
-            target.textContent = 'Verified enquiry form. ' + data.answer;
-        } else {
-            target.innerHTML = renderMarkdown(data.answer);
-            if (data.response_mode !== 'model_with_retrieval') return;
-            if (!restored && data.a2ui) window.BapxA2ui?.append(target, data.a2ui);
+        target.innerHTML = renderMarkdown(data.answer);
+        if (data.answer_model) {
+            const credit = document.createElement('small');
+            credit.className = 'agent-trace-reference';
+            credit.textContent = 'Answered by ' + data.answer_model;
+            target.append(credit);
         }
+        if (data.response_mode !== 'model_with_retrieval') return;
+        if (!restored && data.a2ui) window.BapxA2ui?.append(target, data.a2ui);
 
         if (!Array.isArray(data.sources)) return;
         const links = document.createElement('div');
@@ -759,17 +761,17 @@
         clear.disabled = true;
         status.textContent = 'Loading your conversation…';
         chat.request('history').then(turns => {
-            showConversation(turns.length > 0);
             for (const entry of turns) {
+                if (typeof entry.response.answer !== 'string' || !entry.response.answer.trim() || !isModelReply(entry.response.response_mode)) continue;
                 addRow('user', escapeHtml(entry.question).replace(/\n/g, '<br>'));
-                if (typeof entry.response.answer !== 'string' || !entry.response.answer.trim() || entry.response.response_mode === 'unavailable') continue;
-                const answer = addRow(isModelReply(entry.response.response_mode) ? 'bot' : 'workflow', '');
+                const answer = addRow('bot', '');
                 renderAnswer(answer, entry.response, true);
                 appendTrace(answer, entry.trace_id);
                 latestReply = answer;
             }
+            showConversation(Boolean(latestReply));
             if (latestReply) revealReply(latestReply);
-            status.textContent = turns.length ? 'Conversation restored. Ask again for fresh records.' : '';
+            status.textContent = latestReply ? 'Conversation restored. Ask again for fresh records.' : '';
         }).catch(() => {
             status.textContent = 'Could not load your conversation. Reload this page to reconnect.';
         }).finally(() => {

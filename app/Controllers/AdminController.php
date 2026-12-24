@@ -671,11 +671,11 @@ final class AdminController extends BaseController {
             $failed = $answer === '' || \App\Services\AiClient::isError($answer) || !$trace->hasCompletedInference();
             (new AuditLogService())->agentRun('admin', $failed ? 'error' : 'model', $startedAt, $trace);
             if ($failed) {
-                $this->jsonResponse(['error'=>'The model could not answer. Retry or check the request in Recent runs.',
+                $this->jsonResponse(['error'=>'The model could not answer. '.($trace->failureSummary() ?: 'No verified response').'. Retry or check Recent runs.',
                     'response_mode'=>'unavailable','missing'=>$attachments['missing']],502);
                 return;
             }
-            $response = ['answer' => $answer, 'missing' => $attachments['missing']] + $tools->replyMetadata($trace);
+            $response = ['answer' => $answer, 'answer_model'=>$trace->answerModel(), 'missing' => $attachments['missing']] + $tools->replyMetadata($trace);
             if ($response['response_mode']==='model_with_retrieval' && ($ui=$tools->observedUi($trace->id))!==null) $response['a2ui']=$ui;
             if ($turnId !== null) $chat->remember($turnId, $message, $response, $trace->id);
             $this->jsonResponse($response);

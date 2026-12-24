@@ -28,7 +28,8 @@ run the CLI or deploy changes.
 1. `AdminController::agent()` serves `GET /admin/agent` and the permitted starters.
 2. `POST /admin/agent/ask` verifies authorization and CSRF. `AgentToolRegistry`
    supplies scoped tools. Only genuine retrieval can supply record cards.
-3. `assets/admin-agent.js` renders the reply and approved sources. The shared
+3. Verify the model label on fresh and restored replies and its absence on errors, receipts and manual forms. A 503 followed by a timeout should show both causes with Retry. Check the next turn can see only the safe failure status.
+   `assets/admin-agent.js` renders the reply and approved sources. The shared
    `assets/a2ui-readonly.js` validates literal snapshots before rendering.
 4. Exercise long results, keyboard focus, source links, disabled modules, retry,
    New chat and history. Verify that malformed cards preserve the ordinary
@@ -284,7 +285,10 @@ the shared primary and secondary actions on light and dark surfaces.
 
 When changing the admin shell, compare the HTML routes in the project index
 with the page shortcuts in `views/layouts/admin.php`. Check each destination
-with empty and populated data. Test keyboard focus, disabled modules and both
+with empty and populated data. In keyboard journeys wait for the new fragment's
+`hashchange` and destination focus before activating the next shortcut. Native
+focus can precede an application handler that focuses the panel again.
+Test keyboard focus, disabled modules and both
 sides of the 768px breakpoint. Read form IDs with `getAttribute('id')` because
 a child control named `id` can shadow the property. Run
 `node tests/browser/admin-secondary.cjs` for queue return links, UTF-8 email

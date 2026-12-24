@@ -9,6 +9,8 @@ category: docs
 
 ## Unreleased
 
+- Both chats identify the responding model, preserve multilingual questions through retrieval, and distinguish provider outages from answers. The alternate model can use the remaining request time after a fast capacity error.
+
 - Added an owner-managed consultation fee catalogue shared by Contact and both agent surfaces; draft/published visibility and revision guards. Hardened shared Markdown rendering against unsafe HTML attributes and destinations, and corrected Markdown images.
 
 - Customer Support and Enterprise Agent remember a bounded conversation in the current session. Both support reload, follow-up questions, retry and clearing. Owner diagnostics show provider failures and latency by model and request type.

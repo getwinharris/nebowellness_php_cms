@@ -7,6 +7,11 @@ module.exports = async function ownerRoutesCheck({p,base,width,go,dim,db,ownerRo
   const activate = locator => mobile ? locator.tap() : locator.click();
   const sidebar = p.locator('#admin-nav');
   const methods = [];
+  // Native fragment focus can happen before hashchange handlers focus the
+  // panel again. Finish that event before sending Enter to the next shortcut.
+  await p.addInitScript(() => {
+    window.addEventListener('hashchange', event => { window.lastShortcutURL = event.newURL; });
+  });
   p.on('request', req => { if (req.method() !== 'GET') methods.push(req.method()); });
   stage('read-only owner sidebar');
   await go(p, '/admin/settings');
@@ -75,6 +80,7 @@ module.exports = async function ownerRoutesCheck({p,base,width,go,dim,db,ownerRo
       assert.equal(await section.count(),1,target);
       await p.locator('.admin-shortcuts a[href="'+target+'"]').press('Enter');
       await p.waitForURL(base+destination+target);
+      await p.waitForFunction(url => window.lastShortcutURL === url, base+destination+target, {timeout:2500});
       await p.waitForFunction(id=>document.activeElement===document.getElementById(id),target.slice(1),{timeout:2500});
       local++;
     }

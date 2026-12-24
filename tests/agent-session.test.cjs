@@ -16,9 +16,12 @@ test('both chat routes resume their own JSON session, reuse accepted requests an
         let raw = '';
         for await (const chunk of req) raw += chunk;
         const payload = JSON.parse(raw);
-        providerPrompts.push(payload.messages[0].content);
+        assert.equal(payload.messages[0].role,'system');
+        assert.match(payload.messages[0].content,/language requested/);
+        const prompt=payload.messages.find(m=>m.role==='user').content;
+        providerPrompts.push(prompt);
         assert.ok(payload.tools.length > 0);
-        const prompt=payload.messages[0].content;
+
         if (prompt.includes('What is the public email address without a lookup?')) {
             res.end(JSON.stringify({choices:[{finish_reason:'stop',message:{content:'wrong@example.test'}}]}));
             return;

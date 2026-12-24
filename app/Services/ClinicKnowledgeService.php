@@ -130,8 +130,15 @@ final class ClinicKnowledgeService {
     }
 
     private static function words(string $query,int $minimum=3): array {
+        // Preserve full terms and combining marks. Add bounded overlapping
+        // Han pairs so a longer unspaced question can match a short title.
+        $query=mb_strtolower(trim($query));
+        $terms=preg_split('/[^\p{L}\p{N}\p{M}]+/u',$query) ?: [];
+        if (preg_match_all('/(?=(\p{Han}{2}))/u',$query,$pairs)) {
+            $terms=array_merge($terms,array_slice($pairs[1],0,40));
+        }
         return array_slice(array_values(array_unique(array_filter(
-            preg_split('/[^\p{L}\p{N}\p{M}]+/u',mb_strtolower(trim($query)))?:[],
+            $terms,
             static fn(string $word):bool=>mb_strlen($word)>=$minimum&&!in_array($word,['the','what','which','who','where','when','how','about','tell','please','and','for','your','with','does','have','can','this','that','from','more','need'],true)
         ))),0,40);
     }

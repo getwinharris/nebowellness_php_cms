@@ -28,7 +28,7 @@ final class AiReplyCleaner
         'the provided data', 'the json shows', 'the json lists', 'the site data',
         'the data shows', 'the data lists', 'explain that', 'mention the', 'mention that',
         'allowed help', 'requirement', 'requirements', 'note to self',
-        'as an ai', 'maintain the persona', 'maintain a persona', 'answer only',
+        'maintain the persona', 'maintain a persona', 'answer only',
         'first, i', 'so, the answer',
     ];
 
@@ -87,10 +87,13 @@ final class AiReplyCleaner
     /** Reject persona echoes, generic deflections and leaked instructions, not just empty text. */
     public function usableAnswer(string $reply, string $question): bool {
         if (trim($reply)==='' || $this->looksInternal($reply)) return false;
+        if (preg_match('~\byou can find more information about our services at /blog\b~i',$reply)) return false;
+        // Reject an empty persona echo, not a substantive model identity
+        // answer simply because the user's question was phrased differently.
         $identity=(bool)preg_match('/^\s*(?:who are you|what are you|what can you do|what is your role)[?.! ]*$/i',$question);
-        if (!$identity && preg_match('/^\s*(?:i am|i.m|as)\s+(?:the |an? )?(?:nebo[^.\n]*?(?:bot|assistant)|(?:ai|support|clinic) (?:bot|assistant))\b/i',$reply)) return false;
+        if (!$identity && preg_match('/^\s*(?:i am|i.m|as)\s+(?:the |an? )?(?:nebo[^.\n]*?(?:bot|assistant)|(?:ai|support|clinic) (?:bot|assistant))[.! ]*$/i',$reply)) return false;
         if (!preg_match('/^\s*(?:hi|hello|hey|who are you|what can you do)[?.! ]*$/i',$question)
-            && preg_match('/^\s*(?:i (?:can|am here to) help (?:you )?with|you can find more information about our services at \/blog)\b/i',$reply)) return false;
+            && preg_match('/^\s*i (?:can|am here to) help (?:you )?with\b/i',$reply)) return false;
         return true;
     }
 
