@@ -7,12 +7,12 @@ flowchart LR
   classDef arch fill:#f1f5f9,stroke:#475569,color:#1e293b
   classDef nav fill:#fff7ed,stroke:#c2410c,color:#7c2d12
 
-  subgraph ARCH["Architecture Overview — 140 routes, 14 controllers, 83 services, 79 views, 0 data files, 22 tools"]
-    arch_routes["> Routes: 140 (Public + Auth + Payment + Admin + Support)"]:::arch
+  subgraph ARCH["Architecture Overview — 141 routes, 14 controllers, 84 services, 79 views, 0 data files, 22 tools"]
+    arch_routes["> Routes: 141 (Public + Auth + Payment + Admin + Support)"]:::arch
     arch_ctrl["> Controllers: 14"]:::arch
-    arch_svc["> Services: 83"]:::arch
+    arch_svc["> Services: 84"]:::arch
     arch_views["> Views: 79"]:::arch
-    arch_data["> Collections: 27 schema | 0 files"]:::arch
+    arch_data["> Collections: 28 schema | 0 files"]:::arch
     arch_tools["> Tools: 22"]:::arch
     arch_gaps["> Gaps: 17"]:::arch
     arch_routes -.-> arch_ctrl -.-> arch_svc -.-> arch_data
@@ -26,6 +26,7 @@ flowchart LR
     route_get_sri_panchami_spiritual["GET /sri-panchami-spiritual — Legacy URL — redirects to About Nebo"]:::route
     route_get_spiritual["GET /spiritual — Legacy URL — redirects to About Nebo"]:::route
     route_get_terms["GET /terms — Terms of Service — 15 sections, legal"]:::route
+    route_post_audience_count["POST /audience/count — Count an opted-in page view or booking click"]:::route
     route_get_privacy["GET /privacy — Privacy Policy — 14 sections, data handling"]:::route
     route_get_account_intake["GET /account/intake"]:::route
     route_post_account_intake["POST /account/intake"]:::route
@@ -99,7 +100,7 @@ flowchart LR
     route_get_reset_password["GET /reset-password — Reset password page with token"]:::route
     route_post_reset_password["POST /reset-password — Reset password POST — update hash"]:::route
     route_get_auth_google["GET /auth/google — Google OAuth redirect"]:::route
-    route_get_auth_google_callback["GET /auth/google/callback — Google OAuth callback — sign in a linked customer"]:::route
+    route_get_auth_google_callback["GET /auth/google/callback — Google OAuth callback — customer sign-in or separate admin Analytics consent"]:::route
     route_get_register["GET /register — Register page — identity, default delivery address, password, terms"]:::route
     route_post_register["POST /register — Register POST — create user and default address, accept terms"]:::route
     route_post_login["POST /login — Login POST — authenticate, session start"]:::route
@@ -121,7 +122,7 @@ flowchart LR
     route_get_admin_manifest_json["GET /admin/manifest.json"]:::route
     route_get_admin_therapy["GET /admin/therapy"]:::route
     route_post_admin_therapy_id["POST /admin/therapy/{id}"]:::route
-    route_get_admin["GET /admin — Admin dashboard — counts overview"]:::route
+    route_get_admin["GET /admin — Admin dashboard — business activity, GA4 and campaign performance"]:::route
     route_get_admin_consultants["GET /admin/consultants — Admin — manage consultants"]:::route
     route_get_admin_appointments["GET /admin/appointments — Admin — session list"]:::route
     route_get_admin_consultation_analytics["GET /admin/consultation-analytics — Admin — consultation metrics"]:::route
@@ -203,6 +204,7 @@ flowchart LR
     nav_account_therapy["/account/therapy"]:::nav
     nav_ai_assistants["/ai-assistants"]:::nav
     nav_book["/book"]:::nav
+    nav_campaigns["/campaigns"]:::nav
     nav_contact["/contact"]:::nav
     nav_login["/login"]:::nav
     nav_privacy["/privacy"]:::nav
@@ -212,7 +214,6 @@ flowchart LR
     nav_about["/about"]:::nav
     nav_blog["/blog"]:::nav
     nav_blog_category_slug["/blog/category/{slug}"]:::nav
-    nav_campaigns["/campaigns"]:::nav
     nav_pages_slug["/pages/{slug}"]:::nav
     nav_support["/support"]:::nav
   end
@@ -295,6 +296,7 @@ flowchart LR
     service_orderservice["OrderService"]:::code
     service_ownerabilityservice["OwnerAbilityService"]:::code
     service_ownerintegrationsetup["OwnerIntegrationSetup"]:::code
+    service_pagemetricsservice["PageMetricsService"]:::code
     service_passwordresetservice["PasswordResetService"]:::code
     service_paymentservice["PaymentService"]:::code
     service_privateagentjournalstore["PrivateAgentJournalStore"]:::code
@@ -430,6 +432,7 @@ flowchart LR
     collection_categories["categories"]:::data
     collection_coupons["coupons"]:::data
     collection_audit_events["audit_events"]:::data
+    collection_page_metrics["page_metrics"]:::data
     collection_ai_model_state["ai_model_state"]:::data
     collection_mail_queue["mail_queue"]:::data
     collection_mail_inbox["mail_inbox"]:::data
@@ -513,8 +516,11 @@ flowchart LR
   route_get_spiritual -. redirects .-> route_get_about
   route_get_terms --> controller_publiccontroller
   controller_publiccontroller -. renders .-> view_public_terms
-  route_get_privacy --> controller_publiccontroller
+  route_post_audience_count --> controller_publiccontroller
+  controller_publiccontroller --> service_pagemetricsservice
+  controller_publiccontroller --> service_databaseservice
   controller_publiccontroller -. renders .-> view_public_privacy
+  route_get_privacy --> controller_publiccontroller
   route_get_account_intake --> controller_publiccontroller
   controller_publiccontroller --> service_appointmentservice
   controller_publiccontroller --> service_authservice
@@ -528,7 +534,6 @@ flowchart LR
   controller_publiccontroller --> service_emailotpservice
   controller_publiccontroller --> service_secretservice
   controller_publiccontroller --> service_mailqueueservice
-  controller_publiccontroller --> service_databaseservice
   route_post_book_pay --> controller_publiccontroller
   controller_publiccontroller -. renders .-> view_public_booking_checkout
   route_get_book_return_id --> controller_publiccontroller
@@ -607,12 +612,13 @@ flowchart LR
   controller_authcontroller -. renders .-> view_public_login
   route_get_auth_google_callback --> controller_authcontroller
   controller_authcontroller --> service_databaseservice
+  controller_authcontroller --> service_authservice
+  controller_authcontroller --> service_auditlogservice
   route_get_register --> controller_authcontroller
   controller_authcontroller -. renders .-> view_public_register
   route_post_register --> controller_authcontroller
   route_post_login --> controller_authcontroller
   route_get_logout --> controller_authcontroller
-  controller_authcontroller --> service_authservice
   route_get_account_dashboard --> controller_accountcontroller
   route_get_account_dashboard -. redirects .-> route_get_account_therapy
   route_get_account_dashboard -. redirects .-> route_get_admin
@@ -660,6 +666,8 @@ flowchart LR
   controller_consultationcontroller -. renders .-> view_admin_list
   route_get_admin --> controller_admincontroller
   controller_admincontroller --> service_businessdashboardservice
+  controller_admincontroller --> service_pagemetricsservice
+  controller_admincontroller --> service_campaignpageservice
   controller_admincontroller --> service_appointmentservice
   controller_admincontroller --> service_contactservice
   controller_admincontroller --> service_supportticketservice
@@ -744,7 +752,6 @@ flowchart LR
   route_get_admin_pages --> controller_admincontroller
   controller_admincontroller --> service_cmspageservice
   controller_admincontroller --> service_cmssectionregistry
-  controller_admincontroller --> service_campaignpageservice
   controller_admincontroller --> service_cmsdynamicsectionservice
   controller_admincontroller --> service_markdownrenderer
   controller_admincontroller -. renders .-> view_admin_cms_pages
@@ -913,6 +920,7 @@ flowchart LR
   view_layouts_app -. links .-> nav_admin
   view_layouts_app -. links .-> nav_ai_assistants
   view_layouts_app -. links .-> nav_book
+  view_layouts_app -. links .-> nav_campaigns
   view_layouts_app -. links .-> nav_contact
   view_layouts_app -. links .-> nav_login
   view_layouts_app -. links .-> nav_logout
@@ -957,6 +965,7 @@ flowchart LR
   nav_account_therapy --> route_get_account_therapy
   nav_ai_assistants --> route_get_ai_assistants
   nav_book --> route_get_book
+  nav_campaigns --> route_get_campaigns
   nav_contact --> route_get_contact
   nav_login --> route_get_login
   nav_privacy --> route_get_privacy
@@ -966,7 +975,6 @@ flowchart LR
   nav_about --> route_get_about
   nav_blog --> route_get_blog
   nav_blog_category_slug --> route_get_blog_category_slug
-  nav_campaigns --> route_get_campaigns
   nav_pages_slug --> route_get_pages_slug
   nav_support --> route_get_support
   controller_accountcontroller --> controller_basecontroller
@@ -1040,6 +1048,7 @@ flowchart LR
   service_ownerabilityservice --> collection_support_tickets
   service_ownerabilityservice --> collection_orders
   service_ownerabilityservice --> collection_products
+  service_pagemetricsservice --> collection_page_metrics
   service_passwordresetservice --> collection_users
   service_productservice --> collection_products
   service_reviewservice --> collection_reviews

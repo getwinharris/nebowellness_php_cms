@@ -66,6 +66,29 @@ $overview = trim(ob_get_clean());
       </div>
     </aside>
   </div>
+  <section id="faq" class="container service-answers" aria-labelledby="service-questions">
+    <h2 id="service-questions">Questions about <?= e($campaign['title']) ?></h2>
+    <div>
+      <?php if ($summary !== ''): ?>
+        <h3>What does this program focus on?</h3>
+        <p><?= e($summary) ?></p>
+      <?php endif; ?>
+      <?php if (!empty($campaign['homepage_program']) && trim((string)($campaign['program_duration'] ?? '')) !== ''): ?>
+        <h3>How long is the program?</h3>
+        <p><?= e(trim($campaign['program_duration'])) ?></p>
+      <?php endif; ?>
+      <?php if ($price !== ''): ?>
+        <h3>What is the program fee?</h3><p><?= e($price) ?></p>
+      <?php endif; ?>
+      <h3>How do I get started?</h3>
+      <?php if ($bookingOpen): ?>
+        <p><a href="/book">Choose a consultation</a> to see session fees and available times. Complete the steps there to confirm your appointment.</p>
+      <?php else: ?>
+        <p><a href="#campaign-enquiry">Send a program enquiry</a> to discuss fees and availability. This does not reserve a time.</p>
+      <?php endif; ?>
+      <a href="/campaigns#faq">More questions about services →</a>
+    </div>
+  </section>
   <?php $formPrefix = 'campaign'; require __DIR__.'/../partials/campaign-enquiry.php'; ?>
 </article>
 <?php if ((!$bookingOpen || !empty($formState)) && !empty($campaign['form_require_otp'])): ?><script src="/assets/email-otp.js?v=<?= filemtime(app_path('assets/email-otp.js')) ?>" defer></script><?php endif; ?>

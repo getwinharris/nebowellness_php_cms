@@ -135,3 +135,8 @@ unknown fields, stale revisions and blank preservation. Keep Cashfree on
 its separate encrypted pair path. Never pass field values through model
 tools, agent messages, logs, HTML or audit metadata. Exercise the setup
 scenarios through `node tests/browser/cashfree-settings.cjs cash`.
+
+Test reporting consent independently of customer login. Bind approval to the
+owner, PKCE, settings revision and selected property. Verify access before
+saving and test stale grants, failure states and removal. Exercise simultaneous
+first-party counter writes with the isolated remoteDB contract fixture.

@@ -27,6 +27,22 @@ final class AuthController extends BaseController {
   public function callback(): void {
     header('Cache-Control: no-store');
     header('Referrer-Policy: no-referrer');
+    if (is_string($_GET['state'] ?? null) && str_starts_with($_GET['state'],'ga-')) {
+      (new AuthService())->requireAdmin();
+      try {
+        $store = new SecretService();
+        $settings = $store->all(true,$revision);
+        $client = new \App\Integrations\GoogleSiteKit\GoogleSiteKitClient();
+        $changes = $client->complete($settings,$revision,$_SESSION,$_GET,time());
+        $store->save($changes,$revision);
+        unset($_SESSION['google_report_cache']);
+        (new \App\Services\AuditLogService())->record('connect','integrations','analytics');
+        $this->flash('Google Analytics access verified.','success');
+      } catch (\Throwable) {
+        $this->flash('Analytics was not connected. Check Viewer access, the property ID and the Analytics Data API, then try again.','error');
+      }
+      $this->redirect('/admin#traffic');
+    }
     $transaction = GoogleCustomerAuthService::consumeState($_SESSION, $_GET['state'] ?? null, time());
     if (!empty($_SESSION['user'])) $this->redirect('/login');
     if ($transaction === null) {

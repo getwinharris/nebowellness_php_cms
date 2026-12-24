@@ -200,6 +200,15 @@ async function run(browser, width, js) {
                 }
             }
             if (url === '/campaigns/first-coaching') {
+                assert.match(await page.locator('#faq').innerText(), /Individual coaching/);
+                assert.equal(await page.locator('#faq a').last().getAttribute('href'),'/campaigns#faq');
+                if (js) {
+                    const choice=page.locator('#audience-choice');
+                    assert.ok(await choice.isVisible());
+                    await choice.locator('[data-decline]').press('Enter');
+                    assert.ok(await choice.isHidden());
+                    assert.equal(await page.locator('iframe[src*="measurement"]').count(),0);
+                }
                 await page.locator('.campaign-hero__actions a').first().press('Enter');
                 assert.ok(page.url().endsWith('#campaign-enquiry'));
                 const service = page.locator('.campaign-enquiry__service');
@@ -208,6 +217,7 @@ async function run(browser, width, js) {
                 assert.ok(page.url().endsWith('#campaign-introduction'));
             }
             if (url === '/campaigns') {
+                assert.ok(await page.locator('#faq h2').isVisible());
                 assert.equal(await page.locator('.campaign-index__actions > a').getAttribute('href'), '/contact#contact-form');
                 const directory = page.locator('.service-directory');
                 await directory.locator('summary').press('Enter');

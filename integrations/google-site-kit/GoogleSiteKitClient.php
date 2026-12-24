@@ -5,7 +5,72 @@ namespace App\Integrations\GoogleSiteKit;
 final class GoogleSiteKitClient {
     private const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 
+    private const READ_SCOPE = 'https://www.googleapis.com/auth/analytics.readonly';
+
+    public static function canConnect(array $settings): bool {
+        return !empty($settings['google_client_id']) && !empty($settings['google_client_secret'])
+            && preg_match('/^[0-9]+$/D', (string)($settings['google_reporting_property'] ?? ''))
+            && empty($settings['google_reporting_key']);
+    }
+
+    private static function binding(array $settings): string {
+        return hash('sha256',$settings['google_client_id'].'|'.$settings['google_reporting_property']);
+    }
+
+    public static function linked(array $settings): bool {
+        return self::canConnect($settings) && !empty($settings['analytics_refresh'])
+            && ($settings['analytics_binding'] ?? '') === self::binding($settings);
+    }
+
+    // https://developers.google.com/identity/protocols/oauth2/web-server
+    // Never request reporting scopes during customer login or reuse a login attempt.
+    public static function authorize(array $settings, string $revision, array &$session, int $now): string {
+        if (!self::canConnect($settings)) throw new \LogicException();
+        $attempt = [
+            'state'=>'ga-'.bin2hex(random_bytes(32)), 'verifier'=>bin2hex(random_bytes(32)),
+            'expires'=>$now+600, 'owner'=>self::owner($session), 'revision'=>$revision,
+            'redirect_uri'=>\App\Services\GoogleCustomerAuthService::callbackUri(),
+        ];
+        $session['ga_consent'] = $attempt;
+        return 'https://accounts.google.com/o/oauth2/v2/auth?'.http_build_query([
+            'client_id'=>$settings['google_client_id'], 'redirect_uri'=>$attempt['redirect_uri'],
+            'response_type'=>'code', 'scope'=>self::READ_SCOPE, 'access_type'=>'offline',
+            'prompt'=>'consent select_account', 'state'=>$attempt['state'], 'code_challenge_method'=>'S256',
+            'code_challenge'=>rtrim(strtr(base64_encode(hash('sha256',$attempt['verifier'],true)), '+/', '-_'),'='),
+        ]);
+    }
+
+    private static function owner(array $session): string {
+        $user = $session['user'] ?? [];
+        $id = (string)($user['id'] ?? $user['email'] ?? '');
+        if ($id === '' || (($user['role'] ?? '') !== 'admin' && empty($user['is_admin']))) throw new \LogicException();
+        return hash('sha256',$id);
+    }
+
+    public function complete(array $settings, string $revision, array &$session, array $query, int $now, ?callable $post=null): array {
+        $attempt = $session['ga_consent'] ?? null;
+        unset($session['ga_consent']);
+        if (!$attempt || !self::canConnect($settings) || $attempt['expires'] <= $now
+            || $attempt['owner'] !== self::owner($session) || $attempt['revision'] !== $revision
+            || !is_string($query['state'] ?? null) || !hash_equals($attempt['state'],$query['state'])
+            || isset($query['error']) || !is_string($query['code'] ?? null) || $query['code'] === '') {
+            throw new \LogicException();
+        }
+        $post ??= self::post(...);
+        $result = $post(self::TOKEN_URL, [
+            'grant_type'=>'authorization_code','code'=>$query['code'],'code_verifier'=>$attempt['verifier'],
+            'client_id'=>$settings['google_client_id'], 'client_secret'=>$settings['google_client_secret'],
+            'redirect_uri'=>$attempt['redirect_uri'],
+        ], '');
+        if (empty($result['refresh_token']) || empty($result['access_token'])
+            || !in_array(self::READ_SCOPE,explode(' ', $result['scope'] ?? ''),true)) throw new \LogicException();
+        // Test the exact property before changing the saved connection. An empty report is valid.
+        $this->views($settings['google_reporting_property'], ['startDate'=>'7daysAgo','endDate'=>'today'], $result['access_token'], $post);
+        return ['analytics_refresh'=>$result['refresh_token'],'analytics_binding'=>self::binding($settings)];
+    }
+
     public static function settings(array $input): array {
+        unset($input['analytics_refresh'], $input['analytics_binding']);
         $rules = [
             'google_analytics_id' => ['/^G-[A-Z0-9]{4,20}$/D', 'a GA4 measurement ID beginning with G-'],
             'google_ads_id' => ['/^AW-[0-9]{4,20}$/D', 'a numeric Google Ads ID beginning with AW-'],
@@ -88,7 +153,8 @@ final class GoogleSiteKitClient {
         $dates = ['startDate'=>gmdate('Y-m-d', $end - ($days - 1) * 86400), 'endDate'=>gmdate('Y-m-d', $end)];
         $properties = ['analytics'=>(string)($settings['google_reporting_property'] ?? ''), 'search'=>(string)($settings['google_search_property'] ?? '')];
         $key = (string)($settings['google_reporting_key'] ?? '');
-        $identity = hash('sha256', json_encode([$properties, $key], JSON_THROW_ON_ERROR));
+        $oauth = self::linked($settings);
+        $identity = hash('sha256', json_encode(['traffic-v2', $properties, $key, $oauth ? [$settings['analytics_refresh'],$settings['google_client_secret']] : null], JSON_THROW_ON_ERROR));
         if (($cache['identity'] ?? '') !== $identity) $cache = ['identity'=>$identity, 'ranges'=>[]];
         $sources = $properties;
         if ($viewsOnly) {
@@ -101,7 +167,7 @@ final class GoogleSiteKitClient {
         $reports = [];
         foreach ($sources as $source => $property) {
             $state = ['property'=>$property, 'dates'=>$dates, 'state'=>'setup', 'fetched'=>null, 'data'=>null];
-            if ($property === '' || $key === '') {
+            if ($property === '' || ($key === '' && (!$oauth || $source === 'search'))) {
                 $reports[$source] = $state;
                 continue;
             }
@@ -120,7 +186,16 @@ final class GoogleSiteKitClient {
                 if ($tokenError) throw $tokenError;
                 if ($token === null) {
                     try {
-                        $token = $this->token($key, $properties, $post, $now);
+                        if ($oauth) {
+                            $grant = $post(self::TOKEN_URL, [
+                                'grant_type'=>'refresh_token','refresh_token'=>$settings['analytics_refresh'],
+                                'client_id'=>$settings['google_client_id'],'client_secret'=>$settings['google_client_secret'],
+                            ], '');
+                            $token = $grant['access_token'] ?? '';
+                            if (!is_string($token) || $token === '') throw new \RuntimeException('Token unavailable',401);
+                        } else {
+                            $token = $this->token($key, $properties, $post, $now);
+                        }
                     } catch (\RuntimeException $failure) {
                         $tokenError = $failure;
                         throw $failure;
@@ -159,16 +234,20 @@ final class GoogleSiteKitClient {
         // https://developers.google.com/analytics/devguides/reporting/data/v1/api-schema
         // A property may also have app streams. Only count views from the web platform.
         $data = $post('https://analyticsdata.googleapis.com/v1beta/properties/'.rawurlencode($property).':runReport', [
-            'dateRanges'=>[$dates], 'metrics'=>[['name'=>'screenPageViews']],
+            'dateRanges'=>[$dates], 'metrics'=>[['name'=>'screenPageViews'],['name'=>'activeUsers'],['name'=>'sessions']],
             'dimensionFilter'=>['filter'=>['fieldName'=>'platform', 'stringFilter'=>['matchType'=>'EXACT','value'=>'web']]],
         ], $token);
         if (!isset($data['rows']) && !isset($data['metricHeaders']) && !isset($data['rowCount'])) {
             throw new \UnexpectedValueException('Missing views report.');
         }
         if (($data['rows'] ?? []) === [] && ($data['rowCount'] ?? 0) === 0) return ['totals'=>[], 'tables'=>[]];
-        $count = filter_var($data['rows'][0]['metricValues'][0]['value'] ?? null, FILTER_VALIDATE_INT, ['options'=>['min_range'=>0]]);
-        if ($count === false) throw new \UnexpectedValueException('Invalid web view count.');
-        return ['totals'=>['Views'=>$count], 'tables'=>[]];
+        $totals = [];
+        foreach (['Views','Active users','Sessions'] as $index=>$label) {
+            $count = filter_var($data['rows'][0]['metricValues'][$index]['value'] ?? null, FILTER_VALIDATE_INT, ['options'=>['min_range'=>0]]);
+            if ($count === false) throw new \UnexpectedValueException('Invalid web metric.');
+            $totals[$label] = $count;
+        }
+        return ['totals'=>$totals, 'tables'=>[]];
     }
 
     private function token(string $key, array $properties, callable $post, int $now): string {

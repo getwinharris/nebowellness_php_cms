@@ -14,8 +14,8 @@
 </header>
 <?php
 $states = [
-    'setup'=>'Set a property and reporting key in Integrations.',
-    'access'=>'Google denied this request. Check the property, API access and service account key.',
+    'setup'=>'Set up read access for this property.',
+    'access'=>'Google denied this request. Check the property, account permissions and API access.',
     'unavailable'=>'Google could not provide a report. Try again later.',
     'stale'=>'The latest request failed. Showing the last successful report.',
     'empty'=>'Google returned no rows for this period.',
@@ -29,7 +29,7 @@ foreach (['analytics'=>'Google Analytics 4', 'search'=>'Search Console'] as $key
     <?php if ($report['property'] !== ''): ?><p class="report-property"><?= e($report['property']) ?></p><?php endif; ?>
     <p><?= e($report['dates']['startDate']) ?> to <?= e($report['dates']['endDate']) ?> · <?= e($states[$report['state']]) ?></p>
     <?php if ($report['fetched'] !== null): ?><p>Retrieved <?= e(gmdate('Y-m-d H:i', $report['fetched'])) ?> UTC</p><?php endif; ?>
-    <?php if (in_array($report['state'], ['setup', 'access'], true)): ?><a href="/admin/integrations#google-reporting">Manage Google reporting</a><?php endif; ?>
+    <?php if (in_array($report['state'], ['setup', 'access'], true)): ?><a href="/admin/integrations#google-reporting">Manage Google reporting</a><?php if ($key === 'analytics'): ?> · <a href="/admin#traffic">Analytics connection</a><?php endif; ?><?php endif; ?>
     <?php if ($report['data'] !== null): ?>
         <dl class="report-metrics">
             <?php foreach ($report['data']['totals'] as $label=>$value): ?>

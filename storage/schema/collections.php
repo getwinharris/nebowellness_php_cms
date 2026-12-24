@@ -355,6 +355,15 @@
                 'created_at' => ['type' => 'datetime'],
             ],
         ],
+        'page_metrics' => [
+            'primary_key' => 'id',
+            'admin_managed' => false,
+            'fields' => [
+                'id' => ['type' => 'string'],
+                'views' => ['type' => 'number'],
+                'clicks' => ['type' => 'number'],
+            ],
+        ],
         'ai_model_state' => [
             'primary_key' => 'id',
             'admin_managed' => false,

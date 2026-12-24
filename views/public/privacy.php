@@ -12,8 +12,9 @@
         <?php if (!empty($__measurement)): ?>
         <section id="measurement" class="measurement-preferences" aria-labelledby="measurement-title" hidden>
             <h2 id="measurement-title">Measurement preferences</h2>
-            <p>Choose whether to measure homepage and About page visits in this browser. Optional measurement is off until you choose it. Providers can receive your device’s IP address and browser information.</p>
+            <p>Choose which visits to count. Site totals cover public home, About, journal and service pages, including individual programs. They contain no visitor IDs or contact details. External measurement is limited to Home and About. Optional measurement is off until you choose it. Providers can receive your device’s IP address and browser information.</p>
             <form id="measurement-choices">
+                <label><input type="checkbox" name="local"> Allow this site to count page views and booking clicks</label>
                 <?php if ($__measurement['ga'] !== ''): ?>
                     <label><input type="checkbox" name="analytics"> Share page visits with Google Analytics</label>
                 <?php endif; ?>

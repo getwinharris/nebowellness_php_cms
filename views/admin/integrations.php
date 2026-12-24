@@ -131,12 +131,14 @@ $credentialInput = require __DIR__ . '/_credential-input.php';
             <label>Google Client ID<?php $credentialInput('google_client_id', isset($configuredCredentials['google_client_id'])); ?></label>
             <label>Google Client Secret<?php $credentialInput('google_client_secret', isset($configuredCredentials['google_client_secret'])); ?></label>
         </div>
-        <p>Only sign-in permissions are used. Calendar and Google Meet are not used for this platform.</p>
+        <p>Customer login requests sign-in permissions only. Analytics uses a separate admin consent step. Calendar and Google Meet are not used for this platform.</p>
         </section>
         <section class="connection-fields" id="google-reporting" data-owner-area="Google reporting" tabindex="-1">
         <h2>Google reporting</h2>
         <?= $__feedback['google-reporting'] ?? '' ?>
-        <p>Share the selected GA4 property with a dedicated service account as a Viewer. Add the same account as a restricted user of the Search Console property. Enable both reporting APIs in its Google Cloud project. <a href="/admin/search-performance">View reports</a></p>
+        <p>For Analytics, save your numeric property ID and Google web client, enable the <a href="https://console.cloud.google.com/apis/library/analyticsdata.googleapis.com" rel="noreferrer">Analytics Data API</a>, then <a href="/admin#traffic">connect from the dashboard</a> with a Google account that can view this property. Only reporting access is requested.</p>
+        <?php if (!empty($secrets['analytics_refresh'])): ?><p>Analytics permission · •••••••• · <?= \App\Integrations\GoogleSiteKit\GoogleSiteKitClient::linked($secrets) ? 'Saved' : 'Inactive' ?></p><?php endif; ?>
+        <p>Alternatively, share the selected GA4 property with a dedicated service account as a Viewer. Add the same account as a restricted user of the Search Console property. Enable both reporting APIs in its Google Cloud project. <a href="/admin/search-performance">View reports</a></p>
         <div class="admin-form__row">
             <label>GA4 reporting property ID<input name="google_reporting_property" inputmode="numeric" pattern="[0-9]+" value="<?= e($secrets['google_reporting_property'] ?? '') ?>" placeholder="123456789"></label>
             <label>Search Console property<input name="google_search_property" value="<?= e($secrets['google_search_property'] ?? '') ?>" placeholder="sc-domain:example.com"></label>

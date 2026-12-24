@@ -428,6 +428,7 @@ final class DatabaseService {
         if (!preg_match('/^[a-z_]+$/', $table) || empty($record['id'])) throw new \InvalidArgumentException('Record id is required.');
         if ($this->isRemote()) return $this->remoteMutation('upsert', $table, ['record'=>$record, 'expected_revision'=>$expectedRevision])['record'];
         if ($expectedRevision === 'absent' && (($table === 'secrets' && $record['id'] === 'app_secrets')
+            || ($table === 'page_metrics' && preg_match('/^[0-9]{8}-[a-f0-9]{24}$/D', $record['id']))
             || ($table === 'ai_model_state' && in_array($record['id'], ['google-gemma-admin','google-gemma-support'], true)))) {
             // Insert only. A concurrent first save must never become an update.
             $now = $this->sqlTimestamp(null);

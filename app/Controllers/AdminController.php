@@ -1,5 +1,6 @@
 <?php
 namespace App\Controllers;
+use App\Integrations\GoogleSiteKit\GoogleSiteKitClient;
 use App\Services\{AgentConversation,AuditLogService,MailQueueService,AuthService,BlogDraftService,CampaignPageService,ClinicKnowledgeService,ConsultationService,EnvService,MailStorageService,MarkdownRenderer,MediaService,OrderService,ResourceService,SchemaService,SecretService,SettingsService};
 final class AdminController extends BaseController {
     public const INTEGRATION_SECTIONS = [
@@ -27,7 +28,9 @@ final class AdminController extends BaseController {
         $load = ($_GET['views'] ?? '') === '1';
         $views = $this->dashboardViews($days, $now, $load);
         if ($load && ($_SERVER['HTTP_ACCEPT'] ?? '') === 'application/json') {
-            $this->jsonResponse($views);
+            $display = array_intersect_key($views,array_flip(['value','note','state']));
+            if ($views['totals']) $display['totals'] = $views['totals'];
+            $this->jsonResponse($display);
             return;
         }
         $this->render('admin/dashboard', [
@@ -40,8 +43,9 @@ final class AdminController extends BaseController {
     private function dashboardViews(int $days, int $now, bool $load): array {
         try {
             $_SESSION['google_report_cache'] ??= [];
-            $reports = (new \App\Integrations\GoogleSiteKit\GoogleSiteKitClient())->reports(
-                (new SecretService())->all(requireStorage: true), $days, $_SESSION['google_report_cache'],
+            $settings = (new SecretService())->all(true,$revision);
+            $reports = (new GoogleSiteKitClient())->reports(
+                $settings, $days, $_SESSION['google_report_cache'],
                 now: $now, viewsOnly: true, cacheOnly: !$load
             );
             $report = $reports['views'];
@@ -59,7 +63,13 @@ final class AdminController extends BaseController {
             'deferred' => 'Load GA4 views',
             default => 'GA4 unavailable',
         };
-        return ['value'=>$count === null ? '—' : number_format($count), 'note'=>$note, 'state'=>$state];
+        return ['value'=>$count === null ? '—' : number_format($count), 'note'=>$note, 'state'=>$state,
+            'totals'=>$report['data']['totals'] ?? [],
+            'connect'=>GoogleSiteKitClient::canConnect($settings ?? []),
+            'saved'=>!empty($settings['analytics_refresh']),
+            'linked'=>GoogleSiteKitClient::linked($settings ?? []),
+            'property'=>!empty($settings['google_reporting_property']),
+            'revision'=>$revision ?? ''];
     }
     public function products(): void{
         $this->requireModule('shop');
@@ -444,6 +454,24 @@ final class AdminController extends BaseController {
     }
 
     public function saveIntegrations(): void {
+        if (isset($_POST['analytics_action'])) {
+            try {
+                $store = new SecretService();
+                $settings = $store->all(true,$revision);
+                if ($revision !== ($_POST['integration_revision'] ?? null)) throw new \LogicException();
+                if ($_POST['analytics_action'] === 'connect') {
+                    $this->redirect(GoogleSiteKitClient::authorize($settings,$revision,$_SESSION,time()));
+                }
+                if ($_POST['analytics_action'] !== 'disconnect' || empty($settings['analytics_refresh'])) throw new \LogicException();
+                $store->save(['analytics_refresh'=>'','analytics_binding'=>''],$revision);
+                unset($_SESSION['ga_consent'],$_SESSION['google_report_cache']);
+                (new AuditLogService())->record('disconnect','integrations','analytics');
+                $this->flash('Removed the Analytics connection from this site.','success');
+            } catch (\Throwable) {
+                $this->flash('Could not change Analytics access. Reload and check the Google settings.','error');
+            }
+            $this->redirect('/admin#traffic');
+        }
         if (isset($_POST['setup_provider'])) {
             $provider = is_string($_POST['setup_provider']) ? $_POST['setup_provider'] : '';
             try {

@@ -182,3 +182,8 @@ the no-payment message. Use synthetic submissions for regression tests.
 For an explicitly requested live checkout, use the approved test contact
 and keep payment authorization with the payer. Verify the resulting status
 and any requested inbox delivery separately.
+
+Verify visible service FAQs with JavaScript disabled, booking on and off, and
+the services module disabled. Keep discoverable links consistent with the
+published page. Test opt-in, refusal, withdrawal, privacy signals and per-page
+deduplication. Never pass programme paths or booking data to third-party tags.

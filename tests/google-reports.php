@@ -127,13 +127,13 @@ $tests['Dashboard GA4 views are scoped to web traffic and independent of Search 
             return ['access_token'=>'temporary'];
         }
         assertSame('https://analyticsdata.googleapis.com/v1beta/properties/12345:runReport',$url,'Only selected GA4 property');
-        assertSame([['name'=>'screenPageViews']],$body['metrics'],'Views are distinct from sessions');
+        assertSame([['name'=>'screenPageViews'],['name'=>'activeUsers'],['name'=>'sessions']],$body['metrics'],'Views are distinct from sessions');
         assertSame('web',$body['dimensionFilter']['filter']['stringFilter']['value'],'Exclude app screens');
         assertSame('platform',$body['dimensionFilter']['filter']['fieldName'],'Filter by platform');
         return match ($mode) {
             'empty'=>['rowCount'=>0], 'broken'=>['rows'=>[['metricValues'=>[['value'=>'-7']]]]],
             'access'=>throw new RuntimeException('denied',403), 'failure'=>throw new RuntimeException('offline',503),
-            default=>['rows'=>[['metricValues'=>[['value'=>'83']]]]],
+            default=>['rows'=>[['metricValues'=>[['value'=>'83'],['value'=>'41'],['value'=>'58']]]]],
         };
     };
     $read = static function ($offset = 0, $days = 7, $cacheOnly = false) use ($client,&$settings,&$cache,$post,$now): array {
@@ -160,4 +160,51 @@ $tests['Dashboard GA4 views are scoped to web traffic and independent of Search 
     unset($settings['google_reporting_key']);
     assertSame('setup',$read()['state'],'Disconnect invalidates any successful result');
     assertTrue(!str_contains(json_encode($cache),'temporary'),'Access tokens never enter the report cache');
+};
+
+$tests['Owner Analytics consent is separate, single use, revision bound and verified against the saved property'] = function (): void {
+    $settings = ['google_client_id'=>'web-client','google_client_secret'=>'credential','google_reporting_property'=>'12345'];
+    $session = ['user'=>['role'=>'admin','id'=>'owner'], 'google_oauth'=>['state'=>'independent']];
+    $client = new GoogleSiteKitClient();
+    $url = $client::authorize($settings,'revision',$session,100);
+    parse_str(parse_url($url,PHP_URL_QUERY),$params);
+    assertSame('https://www.googleapis.com/auth/analytics.readonly',$params['scope'],'Only read reporting');
+    assertTrue(!str_contains($url,'credential'),'Server credential stays private');
+    $query=['state'=>$params['state'],'code'=>'example'];
+    $requests=[];
+    $post = static function ($url,$body,$token) use (&$requests,$params): array {
+        $requests[] = $url;
+        if ($token === '') {
+            assertSame('https://oauth2.googleapis.com/token',$url,'Fixed token endpoint');
+            if ($body['grant_type']==='authorization_code') {
+                assertSame($params['code_challenge'],rtrim(strtr(base64_encode(hash('sha256',$body['code_verifier'],true)), '+/', '-_'),'='),'PKCE');
+            } else assertSame('refresh_token',$body['grant_type'],'Refresh without sign-in');
+            return ['scope'=>$params['scope'],'access_token'=>'short-lived','refresh_token'=>'long-lived'];
+        }
+        assertSame('https://analyticsdata.googleapis.com/v1beta/properties/12345:runReport',$url,'Verify property');
+        return ['rows'=>[['metricValues'=>[['value'=>'17'],['value'=>'10'],['value'=>'12']]]]];
+    };
+    foreach (['expired','owner','revision','state','customer'] as $failure) {
+        $attempt=$session;
+        if ($failure==='owner') $attempt['user']['id']='other';
+        if ($failure==='customer') $attempt['user']['role']='customer';
+        try {
+            $client->complete($settings,$failure==='revision' ? 'edited' : 'revision',$attempt,
+                $failure==='state' ? ['state'=>'invalid']+$query : $query,$failure==='expired' ? 701 : 120,$post);
+            throw new RuntimeException('Invalid approval accepted');
+        } catch (LogicException) {}
+    }
+    assertSame([], $requests,'No provider call on invalid sessions');
+    $credentials=$client->complete($settings,'revision',$session,$query,120,$post);
+    assertSame(2,count($requests),'Connection needs a successful property read');
+    assertSame(['state'=>'independent'],$session['google_oauth'],'Customer sign-in untouched');
+    assertTrue(!isset($session['ga_consent']),'Single use');
+    assertSame([],GoogleSiteKitClient::settings($credentials),'Ordinary forms cannot inject grants');
+    $settings += $credentials;
+    $cache=[];
+    $report=$client->reports($settings,7,$cache,$post,200,true);
+    assertSame(['Views'=>17,'Active users'=>10,'Sessions'=>12],$report['views']['data']['totals'],'Web metrics');
+    assertTrue(!str_contains(json_encode([$report,$cache]),'-lived'),'Tokens stay out of reports');
+    $settings['google_reporting_property']='54321';
+    assertSame('setup',$client->reports($settings,7,$cache,$post,201,true)['views']['state'],'No access after property change');
 };

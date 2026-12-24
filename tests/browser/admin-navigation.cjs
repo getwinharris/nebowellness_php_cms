@@ -32,6 +32,8 @@ function render(uri) {
             if (parse_url($argv[1],PHP_URL_PATH)==='/admin') {
                 $business=App\Services\BusinessDashboardService::summarise([],[],[],0,time(),7)
                     + ['days'=>7,'start'=>time()-6*86400,'now'=>time(),'blog'=>false];
+                $business['traffic']=['daily'=>[20261220=>12,20261221=>34,20261222=>19], 'campaigns'=>[
+                    ['title'=>'Individual coaching and mentoring','slug'=>'coaching','views'=>32,'clicks'=>5,'enquiries'=>2]]];
                 $views=['state'=>'deferred','value'=>'—','note'=>'Load GA4 views'];
                 $viewFile=app_path('views/admin/dashboard.php');
             }
@@ -59,7 +61,7 @@ async function check(browser,width,javaScriptEnabled=true) {
         const request=route.request(),url=new URL(request.url());
         if(url.origin!==origin || request.method()!=='GET') return route.abort();
         if (url.pathname==='/admin' && url.searchParams.get('views')==='1' && request.headers().accept==='application/json') {
-            return route.fulfill({json:{state:'connected',value:'1,234',note:'GA4 fixture'}});
+            return route.fulfill({json:{state:'connected',value:'1,234',note:'GA4 fixture',totals:{Views:1234,'Active users':152,Sessions:213}}});
         }
         if(request.resourceType()==='document') return route.fulfill({contentType:'text/html',body:render(url.pathname+url.search)});
         const file=path.join(root,url.pathname);
@@ -198,6 +200,10 @@ async function check(browser,width,javaScriptEnabled=true) {
             if (href==='/admin') {
                 const views=page.locator('[data-dashboard-views]');
                 await views.locator('strong').getByText('1,234').waitFor();
+                assert.equal(await page.locator('[data-ga-metric="Sessions"]').innerText(),'213');
+                assert.equal(await page.locator('.campaign-stats a').getAttribute('href'),'/campaigns/coaching');
+                assert.equal(await page.locator('.traffic-chart svg').count(),3);
+                assert.ok(await page.locator('.business-dashboard').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
                 assert.equal(await views.getAttribute('href'),'/admin/search-performance#report-analytics');
             }
             if (href.includes('#')) {

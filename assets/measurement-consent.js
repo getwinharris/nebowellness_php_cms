@@ -6,6 +6,36 @@
     const lifetime = 180 * 24 * 60 * 60 * 1000;
     const privacySignal = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1';
     const choices = document.getElementById('measurement-choices');
+    const prompt = document.getElementById('audience-choice');
+    const sent = new Set();
+    function count(event) {
+        if (!prompt || privacySignal || saved().local !== true || sent.has(event)) return;
+        sent.add(event);
+        const {ticket, csrf} = prompt.dataset;
+        fetch('/audience/count', {
+            method: 'POST', credentials: 'same-origin', referrerPolicy: 'no-referrer',
+            redirect: 'error', keepalive: true,
+            body: new URLSearchParams({ticket, event, _csrf: csrf, consent: '1'})
+        }).catch(() => {});
+    }
+    if (prompt) {
+        function decide(allow) {
+            const previous = saved();
+            try {
+                localStorage.setItem(key, JSON.stringify({
+                    local: allow, expires: Date.now() + lifetime,
+                    analytics: allow && prompt.querySelector('input')?.checked === true,
+                    advertising: previous.advertising === true
+                }));
+                update();
+            } catch { prompt.hidden = true; }
+        }
+        prompt.querySelector('[data-allow]').addEventListener('click', () => decide(true));
+        prompt.querySelector('[data-decline]').addEventListener('click', () => decide(false));
+        document.addEventListener('click', event => {
+            if (event.isTrusted && event.target.closest?.('a[href="/book"]')) count('clicks');
+        }, true);
+    }
     const frames = new Map();
 
     function saved() {
@@ -39,6 +69,10 @@
 
     function update() {
         const consent = saved();
+        if (prompt) {
+            prompt.hidden = privacySignal || typeof consent.expires === 'number';
+            if (consent.local === true) count('views');
+        }
         if (choices) {
             for (const field of choices.querySelectorAll('input')) {
                 field.checked = !privacySignal && consent[field.name] === true;
@@ -68,6 +102,7 @@
             try {
                 localStorage.setItem(key, JSON.stringify({
                     expires: Date.now() + lifetime,
+                    local: !!choices.elements.local?.checked,
                     analytics: !!choices.elements.analytics?.checked,
                     advertising: !!choices.elements.advertising?.checked
                 }));

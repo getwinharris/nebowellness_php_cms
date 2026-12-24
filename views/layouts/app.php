@@ -113,6 +113,10 @@ $__clinicSeo = new \App\Services\SeoService($__tagSettings);
 <?php if (!empty($seo['json_ld'])): ?><?= $seo['json_ld'] ?><?php endif; ?>
 <?php
 $__measurement = \App\Integrations\GoogleSiteKit\GoogleSiteKitClient::measurement($__tagSettings, $_SERVER['REQUEST_URI'] ?? '/', !empty($_SESSION['user']));
+$__ticket = \App\Services\PageMetricsService::issue($_SESSION, $view ?? '', $campaign ?? null, time());
+if ($__ticket !== '' || ($view ?? '') === 'public/privacy') {
+    $__measurement += ['ga'=>'','ads'=>'','pixel'=>'','page'=>''];
+}
 $__verification = \App\Integrations\GoogleSiteKit\GoogleSiteKitClient::verificationToken((string)($__tagSettings['google_site_verification'] ?? ''));
 if (parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) === '/' && preg_match('/^[a-zA-Z0-9_-]{1,255}$/D', $__verification)): ?>
 <meta name="google-site-verification" content="<?= e($__verification) ?>">
@@ -317,6 +321,16 @@ $__handoff = (new \App\Services\ClinicContactService())->supportHandoff();
 <?php endif; ?>
 
 <?php if (!$__authPage): ?>
+<?php if ($__ticket !== ''): ?>
+<aside id="audience-choice" class="audience-choice" data-ticket="<?= e($__ticket) ?>" data-csrf="<?= e($_SESSION['csrf_token']) ?>" aria-label="Optional site measurement" hidden>
+    <strong>Help us improve this site</strong>
+    <p>Allow this site to count page views and booking clicks? We save daily totals without visitor profiles. <a href="/privacy#measurement">Privacy settings</a></p>
+    <?php if ($__measurement['ga'] !== ''): ?>
+        <label><input type="checkbox" name="analytics"> Also share Home and About visits with Google Analytics</label>
+    <?php endif; ?>
+    <div><button type="button" data-allow>Allow counts</button><button type="button" data-decline>Decline</button></div>
+</aside>
+<?php endif; ?>
 <footer class="site-footer site-footer--contact" role="contentinfo" aria-label="<?= e($__profile['name']) ?> information">
     <div class="container">
         <div class="footer-contact">
@@ -348,6 +362,7 @@ $__handoff = (new \App\Services\ClinicContactService())->supportHandoff();
             <div class="footer-explore">
                 <h3 class="footer-heading">Explore</h3>
                 <ul class="footer-links">
+                    <?php if ($__modules['campaigns']): ?><li><a href="/campaigns#faq">Service FAQs</a></li><?php endif; ?>
                     <?php foreach ($__footerItems as $__item): ?>
                         <li><a href="<?= e($__item['url']) ?>"><?= e($__item['label']) ?></a></li>
                     <?php endforeach; ?>

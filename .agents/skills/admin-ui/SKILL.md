@@ -353,3 +353,8 @@ adding a removal clears the previous confirmation and that restoring the
 page clears both. Exercise missing confirmation with JavaScript disabled.
 Check the audit for field names only. An unavailable provider and a
 missing key are separate states. Test both with a fresh storage read.
+
+For dashboard work, verify an owner and a denied session. Test a saved tag
+without reporting access, a deferred web report, empty and unavailable sources,
+and 7 and 30 day windows. Check mobile campaign labels, native daily values
+and an Analytics connection without exposing any token in the page or JSON.

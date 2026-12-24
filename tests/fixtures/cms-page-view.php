@@ -52,6 +52,7 @@ if ($path==='/campaigns/first-coaching') {
     $campaign=$first + ['form_intro'=>str_repeat('word',55),'form_button'=>str_repeat('send',20)];
     $campaign['form_fields'][0]['options'][]=str_repeat('choice',13);
     unset($_SESSION['campaign_form']);
+    $view='public/campaign';
     $viewFile=app_path('views/public/campaign.php');
     require app_path('views/layouts/app.php');
     exit;
