@@ -174,6 +174,22 @@ namespace {
             $check(!$chat->acceptsEvidence($question,$unsafe,$trace),'Reject unverified booking claims and links');
         }
     }
+    foreach ([$guest,$support,$admin] as $chat) {
+        $trace = new App\Services\AgentRunTrace();
+        $chat->beginInferenceAttempt();
+        $search = 'search_clinic_knowledge';
+        $found = $chat->executeModelCall($search,['query'=>'coaching'],$trace);
+        $check(!empty($found['matches']), 'First search matches');
+        $miss = $chat->executeModelCall($search,['query'=>'zznonexistentzz'],$trace);
+        $check(($miss['matches']??null)===[], 'Follow-up returns its own empty result');
+        $trace->provider('google','fixture',200,0,microtime(true),true);
+        $check($chat->acceptsEvidence('Which programmes are available?', 'Coaching', $trace), 'Earlier match survives supplemental search');
+        $chat->beginInferenceAttempt();
+        $trace->beginInferenceAttempt();
+        $chat->executeModelCall($search,['query'=>'zznonexistentzz'],$trace);
+        $trace->provider('google','fixture',200,0,microtime(true),true);
+        $check(!$chat->acceptsEvidence('Which programmes are available?', 'Coaching', $trace), 'An alternate cannot inherit another attempt’s search');
+    }
     $settings['consultation_fees'][0]['bookable'] = false;
     $cache->setValue(null,$settings);
     $check($native->invoke($form,['slug'=>'coaching'])===$results[$form], 'No bookable service preserves enquiries');

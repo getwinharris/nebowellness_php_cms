@@ -259,7 +259,11 @@ final class AgentToolRegistry implements ModelToolSet
         $encoded=json_encode($result,JSON_INVALID_UTF8_SUBSTITUTE|JSON_UNESCAPED_UNICODE);
         if (!is_string($encoded)||strlen($encoded)>48000) $result=['error'=>'Result exceeds the tool budget. Narrow the lookup.'];
         $trace?->tool($this->has($name)?$name:'rejected',isset($result['error'])?'error':'ok',$started,'model',$callId);
-        if (!isset($result['error'])) $this->modelResults[$name]=$result;
+        // Keep the last matching passage for this attempt. The model still
+        // receives the actual (possibly empty) result for every search.
+        $emptyFollowUp = $name === 'search_clinic_knowledge' && empty($result['matches'])
+            && !empty($this->modelResults[$name]['matches']);
+        if (!isset($result['error']) && !$emptyFollowUp) $this->modelResults[$name]=$result;
         if (!isset($result['error']) && $trace!==null) {
             if ($name==='published_site_identity') $trace->source(SiteProfileService::IDENTITY_SOURCE);
             if ($name==='published_consultation_fees' && !empty($result['fees'])) $trace->source(ConsultationFeeService::SOURCE);
