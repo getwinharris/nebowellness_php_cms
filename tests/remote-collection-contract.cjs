@@ -10,7 +10,7 @@ const {mkdir,copyFile,symlink,mkdtemp,rm,readFile,writeFile,rename}=require('nod
 const http=require('node:http'),path=require('node:path'),os=require('node:os');
 const root=path.resolve(__dirname,'..');
 const token='remote-contract-fixture-only';
-const schemaNames=new Set(['secrets','settings','users','cms_pages','agent_sessions','campaign_pages','consultants','media_files']);
+const schemaNames=new Set(['ai_model_state','secrets','settings','users','cms_pages','agent_sessions','campaign_pages','consultants','media_files']);
 const wireRow=row=>({id:row.id,_data:JSON.stringify(row)});
 function php(code,args=[],env={},cwd=root){
     return new Promise((resolve,reject)=>{
@@ -35,7 +35,7 @@ test('existing remoteDB client reads and patches canonical collections without a
     try{
         const legacyId='a'.repeat(32),freshId='b'.repeat(32),now=new Date().toISOString().replace(/\.\d+Z$/,'Z');
         const legacy={id:legacyId,schema_version:1,surface:'support',actor_type:'signed_in',customer_email:'legacy@example.test',events:[],created_at:now,updated_at:now};
-        await writeFile(file,JSON.stringify({secrets:{},settings:{app_settings:{id:'app_settings',fixture_keep:'preserved',module_blog:'1'}},users:{fixture:{id:'fixture',role:'customer'}},agent_sessions:{[legacyId]:legacy}}),{mode:0o600});
+        await writeFile(file,JSON.stringify({ai_model_state:{},secrets:{},settings:{app_settings:{id:'app_settings',fixture_keep:'preserved',module_blog:'1'}},users:{fixture:{id:'fixture',role:'customer'}},agent_sessions:{[legacyId]:legacy}}),{mode:0o600});
         server=http.createServer(async(req,res)=>{
             let raw='';
             for await(const chunk of req){raw+=chunk;if(raw.length>262144){res.writeHead(413);res.end();return;}}
@@ -92,8 +92,14 @@ test('existing remoteDB client reads and patches canonical collections without a
                 if(body.action==='upsert'){
                     const patch=body.record,old=state[col][patch?.id];
                     if(!patch||typeof patch.id!=='string')return respond(422,{error:'invalid record'});
+                    if(mode==='competing-pause' && old && col==='ai_model_state'){
+                        mode='normal';
+                        old.fallback_cooldown_until=Math.floor(Date.now()/1000)+200;
+                        await save();
+                        return respond(409,{error:'competing update'});
+                    }
                     if(body.expected_revision!==undefined){
-                        const revision=old?await php('echo json_encode(App\\Services\\ResourceService::revision(json_decode($argv[1],true,flags:JSON_THROW_ON_ERROR)));',[JSON.stringify(old)]):(col==='secrets'&&patch.id==='app_secrets'?'absent':null);
+                        const revision=old?await php('echo json_encode(App\\Services\\ResourceService::revision(json_decode($argv[1],true,flags:JSON_THROW_ON_ERROR)));',[JSON.stringify(old)]):((col==='secrets'&&patch.id==='app_secrets')||col==='ai_model_state'?'absent':null);
                         if(revision!==body.expected_revision)return respond(409,{error:'stale'});
                     }
                     state[col][patch.id]={...old,...patch};await save();return respond(200,{success:true,record:state[col][patch.id]});
@@ -106,6 +112,20 @@ test('existing remoteDB client reads and patches canonical collections without a
         await new Promise(r=>server.listen(0,'127.0.0.1',r));
         const env={BAPX_REMOTE_DB_URL:'http://127.0.0.1:'+server.address().port+'/remotedb'};
         const run=(code,args=[])=>php(code,args,env);
+        mode='competing-pause';
+        const paused=await run(String.raw`
+            $admin=new App\Services\AiModelRouter();
+            $support=new App\Services\AiModelRouter(scope:'support');
+            $config=['provider'=>'google','model'=>App\Services\AiModelRouter::PRIMARY,'rotation'=>'extended','openRouterReady'=>true];
+            $admin->prepare($config,'test');
+            $support->prepare($config,'test');
+            $admin->record(App\Services\AiModelRouter::PRIMARY,false,time()+120);
+            $admin->record(App\Services\AiModelRouter::PRIMARY,false,time()+20);
+            $status=App\Services\AiModelRouter::overview($config);
+            echo json_encode([$admin->available(),$support->available(),$status['agents']['Support']['next'],
+                $status['pauses'][App\Services\AiModelRouter::PRIMARY]>time()+90]);
+        `);
+        assert.deepEqual(paused,[['openrouter/free'],['openrouter/free'],'openrouter/free',true]);
         const checkCashfree=()=>run(String.raw`
             try {
                 $status=(new App\Services\DatabaseService())->checkHostedCashfree();

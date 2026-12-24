@@ -714,6 +714,12 @@ their saved values. A stale form must prompt the operator to reload.
 Show a separate confirmation when removals are selected and reset it
 whenever the selection changes or the browser restores the page.
 
+Group model rotation with the AI connection. Label the failure limit and
+cooldown in seconds. Show the next eligible model and consecutive failures
+for Enterprise and Support separately, with a shared UTC expiry for each
+paused model. Explain when a request and its tool results can reach OpenRouter.
+Keep the third key write-only and identify a server environment override.
+
 In Enterprise Agent, open Secure setup inside the conversation. Keep the
 composer accessible while the card scrolls. Show each integration's missing
 fields, instructions, official provider links where known and a settings

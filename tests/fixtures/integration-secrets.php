@@ -30,6 +30,26 @@ namespace {
         && SecretService::integrationChanges(['smtp_password'=>'   ']) === []
         && SecretService::integrationChanges(['remove_credentials'=>['google_reporting_property']]) === ['google_reporting_property'=>''];
     try { SecretService::integrationChanges(['remove_credentials'=>['unexpected']]); $ok = false; } catch (InvalidArgumentException) {}
+    putenv('OPENROUTER_API_KEY');
+    $synthetic = 'sk-or-'.str_repeat('x',24);
+    $service->save(SecretService::integrationChanges(['openrouter_api_key'=>$synthetic,'ai_rotation'=>'gemma',
+        'ai_failure_limit'=>'2','ai_cooldown_seconds'=>'91']));
+    $service->save(SecretService::integrationChanges(['openrouter_api_key'=>'','ai_rotation'=>'extended']));
+    $config=$service->getModelConfig();
+    $ok=$ok && $config['openRouterReady'] && $config['rotation']==='extended' && $config['failureLimit']===2
+        && $config['cooldown']===91 && $service->openRouterConfig()['apiKey']===$synthetic
+        && !str_contains(json_encode($db->rows),$synthetic);
+    putenv('OPENROUTER_API_KEY=fixture-environment-only');
+    $ok=$ok && $service->openRouterConfig()['apiKey']==='fixture-environment-only' && $service->all()['openrouter_api_key']===$synthetic;
+    putenv('OPENROUTER_API_KEY');
+    foreach (['ai_rotation'=>['bogus',[]],'ai_failure_limit'=>['0','11','1.5',[]],'ai_cooldown_seconds'=>['0','86401',[]],
+        'openrouter_api_key'=>['bad',[]]] as $field=>$values) {
+        foreach ($values as $value) {
+            try { SecretService::integrationChanges([$field=>$value]); $ok=false; } catch (InvalidArgumentException) {}
+        }
+    }
+    $service->save(SecretService::integrationChanges(['remove_credentials'=>['openrouter_api_key']]));
+    $ok=$ok && !$service->getModelConfig()['openRouterReady'];
     putenv('AI_API_KEY=stale-environment-fallback');
     $service->save(SecretService::integrationChanges(['remove_credentials'=>['ai_api_key']]));
     $ok = $ok && !$service->getModelConfig()['configured'];

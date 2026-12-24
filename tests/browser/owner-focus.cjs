@@ -38,7 +38,8 @@ function render(uri) {
                 'state'=>['draft'=>null,'can_restore'=>false],'live'=>App\Services\SiteNavigationService::visible($items,$catalogue),'preview'=>null];
         }
         $csrf='fixture';
-        $secrets=array_fill_keys(['smtp_password','ai_api_key','google_reporting_key','google_client_id','razorpay_key_id','razorpay_test_key_id','cashfree_live_app_id','cashfree_live_secret_key'],'NEVER-RENDER');
+        $secrets=array_fill_keys(['smtp_password','ai_api_key','openrouter_api_key','google_reporting_key','google_client_id','razorpay_key_id','razorpay_test_key_id','cashfree_live_app_id','cashfree_live_secret_key'],'NEVER-RENDER');
+        $routing=['agents'=>['Enterprise'=>['next'=>'openrouter/free','failures'=>1],'Support'=>['next'=>null,'failures'=>0]],'pauses'=>['gemma-4-31b-it'=>1700000000]];
         $secrets['cashfree_mode']='live';
         $cashfreeChecks=['live'=>['result'=>'reachable','checked_at'=>'2026-12-24T14:00:00+05:30']];
         $googleCallbackUri='https://fixture.test/callback';
@@ -83,7 +84,7 @@ async function check(browser,width,javaScriptEnabled=true) {
     await visible('#profile-public_email');
     assert.ok(await page.locator('#profile-public_email').evaluate(e=>document.activeElement===e));
     await go('integrations');
-    for (const field of ['google_reporting_key','smtp_password','ai_api_key','google_client_id','razorpay_key_id','razorpay_test_key_id','cashfree_live_app_id','cashfree_live_secret_key']) {
+    for (const field of ['google_reporting_key','smtp_password','ai_api_key','openrouter_api_key','google_client_id','razorpay_key_id','razorpay_test_key_id','cashfree_live_app_id','cashfree_live_secret_key']) {
         const input=field==='razorpay_key_id' ? page.locator('#razorpay-settings input[readonly]') : page.locator('[name="'+field+'"]');
         assert.equal(await input.inputValue(),'');
         assert.equal(await input.getAttribute('placeholder'),'••••••••');
@@ -143,7 +144,17 @@ async function check(browser,width,javaScriptEnabled=true) {
         await form.locator('[name="remove_credentials[]"]').first().check();
         await open('model-settings');
         assert.match(await page.locator('[data-owner-changes]').innerText(),/Credential removal.*selected for removal: 2/);
+        const routing=page.locator('.model-rotation');
+        assert.match(await routing.innerText(),/1 of 3 failures/);
+        assert.match(await routing.innerText(),/Cooling down/);
+        assert.match(await routing.innerText(),/paused until .* UTC/);
+        assert.equal(await routing.locator('[name=ai_rotation]').inputValue(),'extended');
+        assert.equal(await routing.locator('[name=ai_cooldown_seconds]').inputValue(),'60');
+        await routing.locator('[name=ai_rotation]').selectOption('gemma');
+        await routing.locator('[name=ai_failure_limit]').fill('2');
+        await routing.locator('[name=ai_cooldown_seconds]').fill('90');
         const values=await form.evaluate(f=>Object.fromEntries(new FormData(f)));
+        assert.deepEqual([values.ai_rotation,values.ai_failure_limit,values.ai_cooldown_seconds,values.openrouter_api_key],['gemma','2','90','']);
         assert.equal(values.agent_name,'Draft agent');
         assert.equal(await form.evaluate(f=>new URL(f.action).searchParams.get('section')), 'model-settings');
         assert.ok(!('section' in values));

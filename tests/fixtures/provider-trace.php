@@ -4,6 +4,8 @@ declare(strict_types=1);
 use App\Services\{AgentRunTrace, AgentToolRegistry, AiClient, AuditLogService};
 
 if (PHP_SAPI !== 'cli' || getenv('BAPX_TEST_MODE') !== '1') exit(2);
+putenv('OPENROUTER_API_KEY');
+if (getenv('AGENT_MODEL')==='gemma-4-31b-it') require __DIR__.'/agent-routing-store.php';
 require __DIR__ . '/../../app/bootstrap.php';
 
 require __DIR__.'/native-session-context.php';

@@ -61,7 +61,11 @@ final class DatabaseService {
         $body = @curl_exec($ch);
         $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $result = json_decode((string)$body, true) ?: [];
-        if ($code === 409) throw new \DomainException(in_array($action,['therapy_update','booking_change'],true) ? (string)($result['error'] ?? 'The request changed.') : 'This record changed. Reload the latest version.');
+        // A conditional write lost a race. Its cached read is now stale, including on a retry.
+        if ($code === 409) {
+            self::$remoteQueryCache = [];
+            throw new \DomainException(in_array($action,['therapy_update','booking_change'],true) ? (string)($result['error'] ?? 'The request changed.') : 'This record changed. Reload the latest version.');
+        }
         if ($body === false || $code < 200 || $code >= 300 || empty($result['success'])) {
             throw new \RuntimeException((string)($result['error'] ?? 'Remote mutation failed.'));
         }
@@ -423,10 +427,11 @@ final class DatabaseService {
         if ($this->isTestMode()) throw new \RuntimeException("Revision writes require an isolated database.");
         if (!preg_match('/^[a-z_]+$/', $table) || empty($record['id'])) throw new \InvalidArgumentException('Record id is required.');
         if ($this->isRemote()) return $this->remoteMutation('upsert', $table, ['record'=>$record, 'expected_revision'=>$expectedRevision])['record'];
-        if ($table === 'secrets' && $record['id'] === 'app_secrets' && $expectedRevision === 'absent') {
+        if ($expectedRevision === 'absent' && (($table === 'secrets' && $record['id'] === 'app_secrets')
+            || ($table === 'ai_model_state' && in_array($record['id'], ['google-gemma-admin','google-gemma-support'], true)))) {
             // Insert only. A concurrent first save must never become an update.
             $now = $this->sqlTimestamp(null);
-            $insert = $this->db()->prepare('INSERT INTO secrets (id, _data, _created_at, _updated_at) VALUES (?, ?, ?, ?)');
+            $insert = $this->db()->prepare("INSERT INTO `{$table}` (id, _data, _created_at, _updated_at) VALUES (?, ?, ?, ?)");
             try {
                 $insert->execute([$record['id'], json_encode($record, JSON_THROW_ON_ERROR), $now, $now]);
             } catch (\PDOException $error) {
