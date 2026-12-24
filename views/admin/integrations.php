@@ -31,11 +31,56 @@ $credentialInput = require __DIR__ . '/_credential-input.php';
             <label>Model<input name="agent_model" value="<?= e($secrets['agent_model']??$secrets['support_bot_model']??'gemma-4-31b-it') ?>" placeholder="gemma-4-31b-it"></label>
         </div>
         <input type="hidden" name="support_bot_purge_policy" value="always_purge">
-        <p>
-            Current model: <strong><?= e($secrets['agent_model'] ?? $secrets['support_bot_model'] ?? 'gemma-4-31b-it') ?></strong>.
-            OpenRouter: endpoint <code>https://openrouter.ai/api/v1</code>.
-            Google supports <code>https://generativelanguage.googleapis.com/v1beta/models/</code> and <code>https://generativelanguage.googleapis.com/v1beta/openai/</code>. See the <a href="/admin/agent#agent-guide">agent guide</a>.
-        </p>
+        <?php
+        $rotation=$secrets['ai_rotation']??'extended';
+        $failureLimit=(int)($secrets['ai_failure_limit']??3);
+        $vaultKey=\App\Services\SecretService::openRouterKey([])!=='';
+        ?>
+        <fieldset class="model-rotation">
+            <legend>Model rotation</legend>
+            <p>Enterprise and Support count consecutive failures separately. A successful response resets the active model’s count.</p>
+            <label>Rotation for both agents
+                <select name="ai_rotation">
+                    <?php foreach (['off'=>'Off · Primary model only','gemma'=>'Two Google Gemma models','extended'=>'Google Gemma + OpenRouter Free'] as $value=>$label): ?>
+                        <option value="<?= e($value) ?>" <?= $rotation===$value?'selected':'' ?>><?= e($label) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <div class="admin-form__row">
+                <label>Failures before switching
+                    <input type="number" name="ai_failure_limit" min="1" max="10" required value="<?= $failureLimit ?>">
+                </label>
+                <label>429 cooldown (seconds)
+                    <input type="number" name="ai_cooldown_seconds" min="1" max="86400" required value="<?= (int)($secrets['ai_cooldown_seconds']??60) ?>">
+                </label>
+            </div>
+            <p>A rate limit (429) pauses that model for both chats immediately. The next available model takes over. A longer wait requested by the provider takes precedence, up to seven days. The paused model becomes eligible again automatically.</p>
+            <p>Rotation starts with <strong>Gemma 4 31B</strong> on the native Google endpoint, then uses <strong>Gemma 4 26B</strong>. The third option sends requests and relevant tool results to <strong>openrouter/free</strong> when enabled and configured.</p>
+            <label>OpenRouter API key<?php $credentialInput('openrouter_api_key',$vaultKey || isset($configuredCredentials['openrouter_api_key']),256); ?></label>
+            <p><?php if ($vaultKey): ?>The server environment key takes priority over any saved key. <?php elseif (empty($secrets['openrouter_api_key'])): ?>OpenRouter is skipped until a key is available. <?php endif; ?><a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener noreferrer">Manage OpenRouter keys</a></p>
+            <?php if (!empty($routing['agents'])): ?>
+                <strong>Current routing</strong>
+                <dl class="model-rotation__status">
+                <?php foreach ($routing['agents'] as $name=>$route): ?>
+                    <div><dt><?= e($name) ?></dt><dd><?= e($route['next']??'Cooling down') ?></dd>
+                    <?php if ($route['next']): ?><dd><?= (int)$route['failures'] ?> of <?= $failureLimit ?> failures</dd><?php endif; ?></div>
+                <?php endforeach; ?>
+                </dl>
+                <?php foreach ($routing['pauses'] as $model=>$until): ?>
+                    <p><?= e($model) ?> paused until <?= e(gmdate('d M H:i:s',$until)) ?> UTC.</p>
+                <?php endforeach; ?>
+            <?php elseif (isset($routing)): ?>
+                <p>The saved provider or primary model uses a single route.</p>
+            <?php else: ?>
+                <p>Current routing status unavailable.</p>
+            <?php endif; ?>
+        </fieldset>
+        <details><summary>Endpoint examples</summary>
+            <p>Google native <code>https://generativelanguage.googleapis.com/v1beta/models/</code></p>
+            <p>Google compatible <code>https://generativelanguage.googleapis.com/v1beta/openai/</code></p>
+            <p>OpenRouter <code>https://openrouter.ai/api/v1</code></p>
+            <a href="/admin/agent-activity#agent-guide">Agent guide</a>
+        </details>
         </section>
         <section class="connection-fields" id="mail-settings" data-owner-area="Outgoing email" tabindex="-1">
         <h2>Outbound Email (SMTP)</h2>

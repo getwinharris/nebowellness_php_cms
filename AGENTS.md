@@ -283,8 +283,12 @@ model name looks wrong" without checking sends the owner chasing a configuration
 that is not there.
 
 - `gemma-4-31b-it` **is a real, current model** on the Gemini API, served from
-  `https://generativelanguage.googleapis.com/v1beta/models`. It is the configured model
-  for both agents. Proof:
+  `https://generativelanguage.googleapis.com/v1beta/models`. It is the default primary
+  for both agents. Check the saved rotation policy and actual provider trace before
+  attributing a reply. HTTP 429 immediately pauses only that model across both chats.
+  Use the process-only `OPENROUTER_API_KEY` when present, otherwise the encrypted
+  Integrations credential, solely for the pinned third route `openrouter/free`.
+  Never print, commit, log or copy a vault key into settings or a dotenv file. Proof:
   <https://ai.google.dev/gemma/docs/core/gemma_on_gemini_api> and
   <https://huggingface.co/google/gemma-4-31B-it>. It was wrongly called fake twice
   during development; the real defect was ours, in response parsing.

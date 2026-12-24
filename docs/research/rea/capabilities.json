@@ -2132,7 +2132,7 @@
       "title": "Retry, deadline and provider health",
       "status": "partial",
       "acceptance": "Bounded retries, quota-aware routing and truthful failures.",
-      "finding": "PR #137 transient retry; generalized provider health pending.",
+      "finding": "Bounded transport retries, configurable failure thresholds, shared HTTP 429 expiry and OpenRouter tool failover have isolated coverage. General provider health and live recovery remain open.",
       "issues": [
         82
       ],
@@ -2149,7 +2149,7 @@
       "source": [
         {
           "path": "app/Services/AiModelRouter.php",
-          "anchor": "function recordFailure("
+          "anchor": "function record("
         },
         {
           "path": "app/Services/AiClient.php",
@@ -2160,6 +2160,14 @@
         {
           "path": "tests/provider-trace.test.cjs",
           "anchor": "transient"
+        },
+        {
+          "path": "tests/agent-failover.test.cjs",
+          "anchor": "const exhausted=await exercise"
+        },
+        {
+          "path": "tests/remote-collection-contract.cjs",
+          "anchor": "competing-pause"
         }
       ],
       "production": null
@@ -4073,6 +4081,13 @@
       "issues": [82, 128],
       "components": ["completion-03", "completion-06", "harness-01", "harness-02", "harness-04", "harness-07", "harness-09"],
       "summary": "AiClient, AgentRunTrace and AgentConversation preserve final-attempt attribution and bounded failure context. ClinicKnowledgeService ranks multilingual passages. tests/agent-failover.test.cjs, tests/run.php, tests/support-chat.test.cjs and tests/browser/a2ui-readonly.cjs check completed replies, delayed failover, history and attribution. Provider availability and signed-in live verification remain separate."
+    },
+    {
+      "id": "82-shared-model-cooldown-and-rotation",
+      "date": "2026-12-24",
+      "issues": [82],
+      "components": ["completion-03", "completion-06", "harness-01", "harness-02", "harness-04", "harness-07", "harness-09"],
+      "summary": "AiModelRouter and AiClient apply per-chat thresholds, shared 429 pauses and a pinned OpenRouter fallback. SecretService and views/admin/integrations.php keep the key write-only. tests/agent-failover.test.cjs, tests/remote-collection-contract.cjs, tests/fixtures/integration-secrets.php and tests/browser/owner-focus.cjs verify tool isolation, conflicts, persistence and controls. Live provider recovery and signed-in acceptance remain separate."
     }
   ]
 }

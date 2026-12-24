@@ -57,9 +57,17 @@ Configured in Admin → Integrations with these fields stored in the private rem
 
 | Key | Purpose |
 |-----|---------|
-| `agent_api_key` | Authentication key |
+| `ai_api_key` | Primary credential, with legacy `agent_api_key` read support |
+| `openrouter_api_key` | Masked third-route credential. A process vault value takes priority. |
+| `ai_rotation` | Primary only, both Gemma models or both plus OpenRouter Free |
+| `ai_failure_limit` | Consecutive failures per chat, 1–10 |
+| `ai_cooldown_seconds` | Minimum shared pause after HTTP 429, 1–86400 seconds |
 | `agent_model` | Model ID; defaults to `gemma-4-31b-it` |
 | `api_endpoint` | Full provider API URL |
+
+Check the AI model section at 375px and desktop with `tests/browser/owner-focus.cjs`.
+Verify empty write-only inputs, saved placeholders, each chat's next model,
+failure count and UTC pause expiry. A pinned diagnostic leaves routing unchanged.
 
 ## Testing
 

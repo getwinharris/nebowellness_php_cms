@@ -8530,6 +8530,12 @@ main:has(> :is(.campaign-index, .campaign-page)) { padding-block-start: 0; paddi
 .owner-focus .connection-fields > label:has(input[type="checkbox"]) { flex-direction:row; min-height:44px; align-items:center; }
 .owner-focus :is(input,select,textarea):not([type="checkbox"]), .owner-focus .btn { min-height:44px; }
 .owner-focus :is(.connection-fields,.connection-save) a { text-decoration:underline; text-underline-offset:.16em; }
+.model-rotation { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; margin:0; padding:clamp(12px,2vw,20px); min-width:0; border:1px solid var(--color-border); border-radius:12px; }
+.model-rotation legend { padding:0 6px; font-size:1rem; font-weight:700; }
+.model-rotation__status { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap:12px; margin:0; }
+.model-rotation__status div { padding:12px; border-radius:8px; background:var(--color-surface-alt,#f1f6fa); }
+.model-rotation__status dt { font-weight:700; }
+.model-rotation__status dd { margin:4px 0 0; font-size:.875rem; }
 .owner-focus .credential-removal { margin:0; }
 .owner-focus .credential-removal summary { min-height:44px; padding-block:10px; }
 .owner-focus .credential-removal label, .owner-focus [data-confirm-removal] { flex-direction:row; align-items:center; min-height:44px; }

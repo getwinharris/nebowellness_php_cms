@@ -10,7 +10,7 @@ final class AgentRunTrace
 
     // Never expose an arbitrary configured model name or a provider response body.
     public static function publicModel(string $model): string {
-        return in_array($model, [AiModelRouter::PRIMARY, AiModelRouter::FALLBACK], true)
+        return in_array($model, [AiModelRouter::PRIMARY, AiModelRouter::FALLBACK, AiModelRouter::OPENROUTER], true)
             ? $model : 'configured model';
     }
 
@@ -20,6 +20,10 @@ final class AgentRunTrace
 
     // A long tool exchange can fill the audit trace before the final HTTP request.
     private array $recentFailures = [];
+
+    public function cooldown(): void {
+        $this->recentFailures=['All enabled models are cooling down'];
+    }
 
     public function failureSummary(): string {
         return $this->hasCompletedInference() ? '' : implode(' → ', $this->recentFailures);
@@ -88,7 +92,7 @@ final class AgentRunTrace
         $this->rememberFailure($status);
         $this->add([
             'kind' => 'provider',
-            'name' => in_array($provider, ['google', 'openai', 'anthropic'], true) ? $provider : 'compatible',
+            'name' => in_array($provider, ['google', 'openai', 'openrouter', 'anthropic'], true) ? $provider : 'compatible',
             'model' => self::modelLabel($model),
             'mode' => $withTools ? 'tools' : 'plain',
             'status' => $status,

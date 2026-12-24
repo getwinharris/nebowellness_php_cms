@@ -150,7 +150,7 @@ final class AuditLogService {
     }
 
     private static function addProviderAttempt(array &$groups, string $surface, array $step): void {
-        $provider = in_array($step['name'] ?? null, ['google', 'openai', 'anthropic', 'compatible'], true) ? $step['name'] : 'unknown';
+        $provider = in_array($step['name'] ?? null, ['google', 'openai', 'openrouter', 'anthropic', 'compatible'], true) ? $step['name'] : 'unknown';
         $model = isset($step['model']) ? AgentRunTrace::modelLabel($step['model']) : 'unknown';
         $mode = in_array($step['mode'] ?? null, ['plain', 'tools'], true) ? $step['mode'] : 'unknown';
         $key = implode('|', [$surface, $provider, $model, $mode]);

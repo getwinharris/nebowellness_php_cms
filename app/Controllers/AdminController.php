@@ -389,7 +389,9 @@ final class AdminController extends BaseController {
                 $checks[$mode] = false;
             }
         }
-        $this->render('admin/integrations',['pageTitle'=>'Integrations','secrets'=>$values,'cashfreeChecks'=>$checks,'integrationRevision'=>$storageRevision,
+        try { $routing=\App\Services\AiModelRouter::overview($config); }
+        catch (\Throwable) { $routing=null; }
+        $this->render('admin/integrations',['pageTitle'=>'Integrations','secrets'=>$values,'routing'=>$routing,'cashfreeChecks'=>$checks,'integrationRevision'=>$storageRevision,
             'probeTargets'=>\App\Services\AiClient::probeTargets($config),
             'googleCallbackUri'=>\App\Services\GoogleCustomerAuthService::callbackUri()]);
     }
@@ -479,6 +481,7 @@ final class AdminController extends BaseController {
             $submitted = array_intersect_key($changes, $tracked);
             (new AuditLogService())->record('save','integrations','secrets',[
                 'source'=>'integrations',
+                'routing'=>array_intersect_key($changes,array_flip(['ai_rotation','ai_failure_limit','ai_cooldown_seconds'])),
                 'supplied'=>array_keys(array_filter($submitted, static fn($value)=>$value!=='')),
                 'removed'=>array_keys(array_filter($submitted, static fn($value)=>$value==='')),
             ]);

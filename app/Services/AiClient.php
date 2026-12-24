@@ -11,6 +11,8 @@ final class AiClient
 {
     private const ERROR_PREFIXES = ['AI request failed', 'No AI API key'];
     private int $transportError = 0;
+    private int $httpStatus = 0;
+    private int $retryAfter = 0;
     private SecretService $secrets;
     private AiModelRouter $router;
     private string $lastModel = '';
@@ -37,11 +39,14 @@ final class AiClient
         return trim($answer) !== '' ? $answer : null;
     }
 
-    /** Only the configured model and its established native Google fallback are selectable. */
+    /** Only saved, allowlisted targets are selectable. Diagnostics never change chat routing. */
     public static function probeTargets(array $config): array {
         $model=(string)($config['model']??'');
         $targets=$model!==''?[$model]:[];
-        if (($config['provider']??'')==='google'&&$model===AiModelRouter::PRIMARY) $targets[]=AiModelRouter::FALLBACK;
+        if (($config['provider']??'')==='google'&&$model===AiModelRouter::PRIMARY) {
+            $targets[]=AiModelRouter::FALLBACK;
+            if (!empty($config['openRouterReady'])) $targets[]=AiModelRouter::OPENROUTER;
+        }
         return $targets;
     }
 
@@ -55,9 +60,12 @@ final class AiClient
         $started=microtime(true);
         $config=$this->secrets->getModelConfig();
         $model=$target!==''?$target:(string)($config['model']??'');
+        if ($model===AiModelRouter::OPENROUTER && ($config['provider']??'')==='google' && in_array($model,self::probeTargets($config),true)) {
+            $config=$this->secrets->openRouterConfig();
+        }
         $provider=(string)($config['provider']??'');
         $base=['ok'=>false,'mode'=>in_array($mode,['text','tools'],true)?$mode:'invalid',
-            'provider'=>in_array($provider,['google','openai','anthropic'],true)?$provider:'unknown',
+            'provider'=>in_array($provider,['google','openai','openrouter','anthropic'],true)?$provider:'unknown',
             'model'=>in_array($model,self::probeTargets($config),true)?AgentRunTrace::modelLabel($model):'unavailable',
             'tool_calls'=>0];
         $result=static function(string $reason,array $extra=[]) use ($base,$trace,$started):array {
@@ -82,7 +90,7 @@ final class AiClient
         };
         if (!in_array($mode,['text','tools'],true)||!in_array($model,self::probeTargets($config),true)) return $result('invalid_target');
         if (trim((string)($config['apiKey']??''))==='') return $result('not_configured');
-        if (!in_array($provider,['google','openai'],true)) return $result('unsupported_provider');
+        if (!in_array($provider,['google','openai','openrouter'],true)) return $result('unsupported_provider');
         if (!function_exists('curl_init')) return $result('transport');
         // Separate request-local trace; no production routing transitions.
         $client=new self($this->secrets,$this->router,trace:$trace);
@@ -177,17 +185,13 @@ final class AiClient
         if ($key === '') return 'No AI API key is configured. Set ai_api_key in Admin → Integrations, then try again.';
         if (!function_exists('curl_init')) return 'AI request failed: cURL is not available on this server.';
 
-        $configuredModel = (string)($config['model'] ?? AiModelRouter::PRIMARY);
-        try { $model = $this->router->modelFor($configuredModel, $this->configFingerprint($config)); }
-        catch (\Throwable) { return 'AI request failed: model routing state is unavailable. Run the database schema initializer and try again.'; }
-        $this->lastModel = $model;
-        $startedAt = microtime(true);
-        // The alternate has no further model to switch to. Let its HTTP
-        // transport back off on a 503 without repeating any tool execution.
-        $attempt = fn(string $target, int $timeout): string => $verify($this->completeGoogleWithTools(
-            $config, $target, $prompt, $tools, $maxTokens, $temperature, $maxRounds, $timeout, $requireTool, true, $target === $model && $configuredModel === AiModelRouter::PRIMARY
-        ));
-        return $this->routeGoogleResult($configuredModel, $model, $attempt($model, 20), $attempt, $startedAt);
+        return $this->rotate($config, function(array $route, string $model, int $timeout, bool $alternate) use (
+            $verify,$prompt,$tools,$maxTokens,$temperature,$maxRounds,$requireTool
+        ): string {
+            return $verify($route['provider']==='openrouter'
+                ? $this->completeChatWithTools($route,$prompt,$tools,$maxTokens,$maxRounds,$requireTool,true,$timeout)
+                : $this->completeGoogleWithTools($route,$model,$prompt,$tools,$maxTokens,$temperature,$maxRounds,$timeout,$requireTool,true,$alternate));
+        });
     }
 
     private function completeGoogleWithTools(
@@ -292,13 +296,16 @@ final class AiClient
     private static function chatIdentity(string $model): string {
         $label = AgentRunTrace::publicModel($model);
         $language = ' Write the final response in the language requested by the user or used in their latest question. After a lookup, translate the explanation into that language even if the records are English. Preserve official titles, prices, IDs and source paths.';
+        if ($model===AiModelRouter::OPENROUTER) {
+            return $language.' This request is routed via OpenRouter Free. Do not guess the underlying model or developer.';
+        }
         return $language . ($label === 'configured model'
             ? ' No verified model identity is available. Do not guess the model or its developer.'
             : " The model serving this attempt is Google Gemma ($label), developed by Google. Distinguish the model developer from the clinic and software developer. Mention this only when relevant.");
     }
 
     /** Native Chat Completions protocol: assistant tool_calls + correlated tool messages. */
-    private function completeChatWithTools(array $config,string $prompt,ModelToolSet $tools,int $maxTokens,int $maxRounds,bool $requireTool,bool $requireComplete=false): string {
+    private function completeChatWithTools(array $config,string $prompt,ModelToolSet $tools,int $maxTokens,int $maxRounds,bool $requireTool,bool $requireComplete=false,int $timeout=20): string {
         $tools->beginInferenceAttempt();
         $this->trace?->beginInferenceAttempt();
         $key=trim((string)($config['apiKey']??''));
@@ -309,17 +316,17 @@ final class AiClient
         $messages=[];
         if ($tools instanceof AgentToolRegistry) $messages[]=['role'=>'system','content'=>trim(self::chatIdentity($model))];
         $messages[]=['role'=>'user','content'=>$this->withAnswerFence($prompt)];
-        $deadline=microtime(true)+20; $callsUsed=0; $seen=[]; $success=false;
+        $deadline=microtime(true)+$timeout; $callsUsed=0; $seen=[]; $success=false;
         for ($round=0;$round<$maxRounds;$round++) {
             $remaining=(int)ceil($deadline-microtime(true));
             if ($remaining<=0) return 'AI request failed: tool deadline exhausted.';
-            $payload=json_encode(['model'=>$model,'messages'=>$messages,'tools'=>$tools->completionDeclarations(),
+            $payload=json_encode(self::routingOptions($config)+['model'=>$model,'messages'=>$messages,'tools'=>$tools->completionDeclarations(),
                 'tool_choice'=>$round===0&&$requireTool?'required':'auto','parallel_tool_calls'=>false]+[strtolower((string)parse_url($url,PHP_URL_HOST))==='api.openai.com'?'max_completion_tokens':'max_tokens'=>$maxTokens],
                 JSON_INVALID_UTF8_SUBSTITUTE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);
             if (strlen($payload)>220000) return 'AI request failed: context budget exceeded.';
             $status=0;
-            $raw=$this->post($url,$payload,$headers,$status,$remaining,'openai',$model,true);
-            if ($status!==200||$raw===false) return self::describeFailure($status,$raw,$this->transportError);
+            $raw=$this->post($url,$payload,$headers,$status,$remaining,$config['provider'],$model,true);
+            if ($status!==200||$raw===false) return self::describeFailure($status,$config['provider']==='openrouter'?null:$raw,$this->transportError);
             $result=json_decode((string)$raw,true);
             if (!is_array($result)) { $this->trace?->markProviderResponseUnusable(); return 'AI request failed: invalid completion.'; }
             $this->trace?->usage($result);
@@ -392,19 +399,13 @@ final class AiClient
         $prompt = $this->withAnswerFence($prompt);
 
         if ($provider === 'google') {
-            $configuredModel = $model;
-            try { $model = $this->router->modelFor($configuredModel, $this->configFingerprint($config)); }
-            catch (\Throwable) { return 'AI request failed: model routing state is unavailable. Run the database schema initializer and try again.'; }
-            $this->lastModel = $model;
-            $startedAt = microtime(true);
-            $answer = $this->completeGooglePlain($config, $model, $prompt, $maxTokens, $temperature, 20, $requireComplete);
-            return $this->routeGoogleResult(
-                $configuredModel,
-                $model,
-                $answer,
-                fn(string $next, int $timeout): string => $this->completeGooglePlain($config, $next, $prompt, $maxTokens, $temperature, $timeout, $requireComplete),
-                $startedAt
-            );
+            return $this->rotate($config, function(array $route,string $target,int $timeout,bool $alternate) use (
+                $prompt,$maxTokens,$temperature,$requireComplete
+            ): string {
+                return $route['provider']==='openrouter'
+                    ? $this->completeChatPlain($route,$target,$prompt,$maxTokens,$timeout,true)
+                    : $this->completeGooglePlain($route,$target,$prompt,$maxTokens,$temperature,$timeout,$requireComplete,$alternate);
+            });
         }
 
         return $this->completeChatPlain($config,$model,$prompt,$maxTokens,20,$requireComplete);
@@ -417,7 +418,7 @@ final class AiClient
         $key=trim((string)($config['apiKey']??''));
         $this->lastModel = $model;
         $url = $endpoint . '/chat/completions';
-        $payload = (string)json_encode([
+        $payload = (string)json_encode(self::routingOptions($config)+[
             'model' => $model,
             'messages' => [['role' => 'user', 'content' => $prompt]],
             (strtolower((string)parse_url($url,PHP_URL_HOST))==='api.openai.com'?'max_completion_tokens':'max_tokens') => $maxTokens,
@@ -430,7 +431,7 @@ final class AiClient
             $headers[] = 'Authorization: Bearer ' . $key;
         }
         $body = $this->post($url, $payload, $headers, $status, $timeout, $provider, $model);
-        if ($status !== 200 || $body === false) return self::describeFailure($status, $body, $this->transportError);
+        if ($status !== 200 || $body === false) return self::describeFailure($status, $provider==='openrouter'?null:$body, $this->transportError);
         $result = json_decode((string)$body, true);
         if (is_array($result)) $this->trace?->usage($result);
         $choice=$result['choices'][0]??[];
@@ -443,7 +444,7 @@ final class AiClient
         return $this->traceProviderAnswer(is_string($answer)?(self::fencedAnswer($answer)??trim($answer)):'');
     }
 
-    private function completeGooglePlain(array $config, string $model, string $prompt, int $maxTokens, float $temperature, int $timeout = 20, bool $requireComplete = false): string
+    private function completeGooglePlain(array $config, string $model, string $prompt, int $maxTokens, float $temperature, int $timeout = 20, bool $requireComplete = false, bool $alternate = false): string
     {
         $endpoint = rtrim((string)($config['endpoint'] ?? ''), '/');
         $url = $endpoint . '/' . rawurlencode($model) . ':generateContent';
@@ -456,7 +457,7 @@ final class AiClient
         ], JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         $headers = ['Content-Type: application/json', 'x-goog-api-key: ' . trim((string)($config['apiKey'] ?? ''))];
         $status = 0;
-        $body = $this->post($url, $payload, $headers, $status, $timeout, 'google', $model);
+        $body = $this->post($url, $payload, $headers, $status, $timeout, 'google', $model, false, $alternate);
         if ($status !== 200 || $body === false) return self::describeFailure($status, $body, $this->transportError);
         $result = json_decode((string)$body, true);
         if (is_array($result)) $this->trace?->usage($result);
@@ -480,35 +481,57 @@ final class AiClient
         return $answer;
     }
 
-    /** Allow one alternate exchange within the original request deadline. */
-    private function routeGoogleResult(string $configuredModel, string $usedModel, string $answer, callable $retry, float $startedAt): string
+    // https://openrouter.ai/docs/guides/routing/provider-selection
+    private static function routingOptions(array $config): array
     {
-        if ($configuredModel !== AiModelRouter::PRIMARY) return $answer;
-        if (!self::isError($answer) && trim($answer) !== '') {
-            $this->router->recordSuccess($usedModel);
-            return $answer;
-        }
+        return ($config['provider']??'')==='openrouter' ? ['provider'=>['data_collection'=>'deny']] : [];
+    }
 
-        if (trim($answer) === '') $answer = 'AI request failed: the provider returned an empty response.';
-        $nextModel = $this->router->recordFailure($usedModel);
-        // Capacity errors get one immediate attempt on the other configured
-        // Gemma route. The persistent preference still changes only at its threshold.
-        if ($nextModel === $usedModel) {
-            if (!str_starts_with($answer, 'AI request failed (HTTP 503).') || microtime(true)-$startedAt >= 27) return $answer;
-            $nextModel = $usedModel === AiModelRouter::PRIMARY ? AiModelRouter::FALLBACK : AiModelRouter::PRIMARY;
+    /** Each model gets clean tool state, its own credentials and a share of one deadline. */
+    private function rotate(array $config, callable $attempt): string
+    {
+        $this->lastModel=$config['model'];
+        if ($config['model']!==AiModelRouter::PRIMARY) return $attempt($config,$config['model'],20,false);
+        $deadline=microtime(true)+29;
+        $tried=[];
+        $answer='AI request failed: no model available during cooldown.';
+        try {
+            $this->router->prepare($config,$this->configFingerprint($config));
+            $available=$this->router->available();
+        } catch (\Throwable) {
+            return 'AI request failed: model routing state is unavailable.';
         }
-
-        // A fast 503 leaves room for a full generation. Keep the 29s total
-        // and the normal 20s exchange cap, including any model tool rounds.
-        $remaining = 29 - (int)ceil(microtime(true) - $startedAt);
-        if ($remaining < 1) return $answer;
-        $this->lastModel = $nextModel;
-        $retried = $retry($nextModel, min(20, $remaining));
-        if (self::isError($retried) || trim($retried) === '') {
-            $this->router->recordFailure($nextModel);
-            if (trim($retried) === '') $retried = 'AI request failed: the provider returned an empty response.';
-        } else $this->router->recordSuccess($nextModel);
-        return $retried;
+        if (!$available) $this->trace?->cooldown();
+        while ($available) {
+            $target=array_shift($available);
+            $tried[]=$target;
+            $route=$target===AiModelRouter::OPENROUTER ? $this->secrets->openRouterConfig() : $config;
+            $remaining=(int)floor($deadline-microtime(true));
+            if ($remaining<1) break;
+            $this->lastModel=$target;
+            $this->httpStatus=$this->retryAfter=$this->transportError=0;
+            $answer=$attempt($route,$target,min(20, $remaining),$available!==[]);
+            $ok=!self::isError($answer) && trim($answer)!=='';
+            $limited=$this->httpStatus===429;
+            $pause=$limited ? time()+max($config['cooldown']??60,$this->retryAfter) : 0;
+            try {
+                $next=$this->router->record($target,$ok,$pause);
+            } catch (\Throwable) {
+                // Never replace a verified answer with a storage failure.
+                error_log('Agent routing state update failed.');
+                $next=$target;
+            }
+            if ($ok) return $answer;
+            if (trim($answer)==='') $answer='AI request failed: empty response.';
+            if (!$available) break;
+            // Capacity errors use another route now. Ordinary errors switch only at
+            // the configured threshold. Never retry a model already used this turn.
+            $transient=$limited || $this->httpStatus>=500 || $this->transportError!==0;
+            if (!$transient && ($next===$target || in_array($next,$tried,true))) break;
+            try { $available=$this->router->available($tried); }
+            catch (\Throwable) { break; }
+        }
+        return $answer;
     }
 
     private function configFingerprint(array $config): string
@@ -581,11 +604,21 @@ final class AiClient
         for ($attempt = 0; $attempt < 2; $attempt++) {
             $remainingMs = max(1, (int) floor(($deadline - hrtime(true)) / 1000000));
             $started = microtime(true);
+            $this->retryAfter=0;
             $ch = curl_init($url);
             curl_setopt_array($ch, [
                 CURLOPT_RETURNTRANSFER => true,
                 CURLOPT_POST => true,
                 CURLOPT_HTTPHEADER => $headers,
+                // https://openrouter.ai/docs/api/reference/errors-and-debugging
+                CURLOPT_HEADERFUNCTION => function($ch, string $line): int {
+                    if (stripos($line,'Retry-After:')===0) {
+                        $value=trim(substr($line,12));
+                        $seconds=ctype_digit($value) ? (int)$value : (int)strtotime($value)-time();
+                        $this->retryAfter=max(0,min(604800,$seconds));
+                    }
+                    return strlen($line);
+                },
                 CURLOPT_POSTFIELDS => $payload,
                 // The retry shares the original budget, including its backoff.
                 CURLOPT_TIMEOUT_MS => $remainingMs,
@@ -593,7 +626,7 @@ final class AiClient
             ]);
             $body = curl_exec($ch);
             $this->transportError = curl_errno($ch);
-            $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            $this->httpStatus = $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
             $this->trace?->provider($provider, $model, $status, $this->transportError, $started, $withTools);
             unset($ch);
             // Do not retry configuration errors, quota exhaustion, ambiguous

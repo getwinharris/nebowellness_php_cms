@@ -33,9 +33,17 @@ test('chat failover counts verified answers and isolates each model exchange', a
         for await (const chunk of req) raw += chunk;
         const payload = JSON.parse(raw);
         assert.doesNotMatch(raw,/nebo_mcp_|feedface12345678|aabbccddeeff0011|private customer|private response|internal note|example.test/);
-        if (req.url === '/compatible/chat/completions') {
-            calls.push('compatible');
-            if (scenarios[primary] === 'lookup') {
+        const third=req.url==='/third/chat/completions';
+        if (third || req.url === '/compatible/chat/completions') {
+            calls.push(third?'openrouter/free':'compatible');
+            if (third) {
+                assert.equal(payload.model,'openrouter/free');
+                assert.equal(payload.provider.data_collection,'deny');
+                assert.ok(req.headers.authorization==='Bearer synthetic-openrouter-only');
+                assert.ok(!req.headers['x-goog-api-key']);
+                if (scenarios.third==='limited') return res.writeHead(429).end('{}');
+            }
+            if ((third?scenarios.third:scenarios[primary]) === 'lookup') {
                 const last=payload.messages.at(-1);
                 assert.equal(payload.tool_choice,'auto');
                 assert.ok(payload.tools.some(t=>t.function.name==='published_programmes'));
@@ -59,6 +67,8 @@ test('chat failover counts verified answers and isolates each model exchange', a
         const action = scenarios[model];
         const result = payload.contents.at(-1).parts[0].functionResponse;
         calls.push([model, result?.name ?? 'initial']);
+        if (action === 'dated') return res.writeHead(429,{'Retry-After':new Date(Date.now()+150000).toUTCString()}).end('{}');
+        if (action === 'limited') return res.writeHead(429,{'Retry-After':'125'}).end('{}');
         if (action === 'outage' || (action === 'transient' && calls.length === 2)) {
             res.writeHead(503).end(JSON.stringify({error:{message:'Confidential fixture diagnostic'}}));
             return;
@@ -93,17 +103,18 @@ test('chat failover counts verified answers and isolates each model exchange', a
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     t.after(() => new Promise(resolve => server.close(resolve)));
 
-    async function exercise(scope,first,second,{failures=2,active='primary',message=question,protocol='googleapis',archive=false,customer=false}={}) {
-        scenarios = {[primary]:first,[fallback]:second};
+    async function exercise(scope,first,second,{failures=2,active='primary',message=question,protocol='googleapis',archive=false,customer=false,third='',limit=3,rotation='extended',paused=''}={}) {
+        scenarios = {[primary]:first,[fallback]:second,third};
         calls = [];
         const {stdout} = await run('php',[fixture,scope,message,active,String(failures)],{
-            env:{...process.env,BAPX_TEST_MODE:'1',BAPX_FIXTURE_CUSTOMER:customer===true?'customer':customer||'',BAPX_AGENT_JOURNAL_TEST_DIR: archive ? journals : '',AI_API_KEY:'synthetic-only',AGENT_MODEL:primary,
+            env:{...process.env,OPENROUTER_API_KEY:third?'synthetic-openrouter-only':'',FIXTURE_LIMIT:String(limit),
+                FIXTURE_ROTATION:rotation,FIXTURE_PAUSED:paused,BAPX_TEST_MODE:'1',BAPX_FIXTURE_CUSTOMER:customer===true?'customer':customer||'',BAPX_AGENT_JOURNAL_TEST_DIR: archive ? journals : '',AI_API_KEY:'synthetic-only',AGENT_MODEL:primary,
                 BAPX_AI_ENDPOINT:'http://127.0.0.1:'+server.address().port+'/'+protocol},
             timeout:second === 'slowReply' ? 16000 : 10000,
         });
         const result = JSON.parse(stdout);
         assert.equal(result.audit.surface,scope);
-        assert.doesNotMatch(stdout,/Confidential fixture|synthetic-only|Unverified fixture text/);
+        assert.doesNotMatch(stdout,/Confidential fixture|synthetic-openrouter-only|synthetic-only|Unverified fixture text/);
         assert.doesNotMatch(JSON.stringify(result.audit),/Team coaching|Which programmes|Two days/);
         return result;
     }
@@ -148,6 +159,46 @@ test('chat failover counts verified answers and isolates each model exchange', a
             assert.equal(turn.body[scope==='admin'?'answer':'reply'],expected);
             assert.equal(turn.body.answer_model,primary);
             assert.equal(turn.restored.answer_model,primary);
+        }
+        for (const limit of [1,2]) {
+            const changed=await exercise(scope,'direct','lookup',{limit,failures:limit-1});
+            assert.equal(changed.body.answer_model,fallback);
+            assert.equal(changed.active,fallback);
+        }
+        const limited=await exercise(scope,'limited','lookup',{limit:10,failures:0});
+        assert.equal(limited.body.answer_model,fallback);
+        assert.deepEqual(calls,[[primary,'initial'],[fallback,'initial'],[fallback,'published_programmes']]);
+        assert.ok(limited.pauses[0]>=120 && limited.pauses[0]<=125);
+        const dated=await exercise(scope,'dated','lookup',{failures:0});
+        assert.ok(dated.pauses[0]>=145 && dated.pauses[0]<=150);
+        const threshold=await exercise(scope,'direct','direct',{third:'lookup',limit:1,failures:0});
+        assert.equal(threshold.body.answer_model,'openrouter/free');
+        assert.deepEqual(calls,[[primary,'initial'],[fallback,'initial'],'openrouter/free','openrouter/free']);
+        const skipped=await exercise(scope,'limited','lookup',{paused:'primary'});
+        assert.equal(skipped.body.answer_model,fallback);
+        assert.deepEqual(calls,[[fallback,'initial'],[fallback,'published_programmes']]);
+        const restored=await exercise(scope,'lookup','limited',{paused:'-primary'});
+        assert.equal(restored.body.answer_model,primary);
+        for (const failure of ['limited','outage']) {
+            const routed=await exercise(scope,failure,failure,{third:'lookup',failures:0,archive:true});
+            assert.equal(routed.status,200);
+            assert.equal(routed.body.answer_model,'openrouter/free');
+            assert.equal(routed.restored.answer_model,'openrouter/free');
+            assert.deepEqual(routed.body.sources,['/campaigns/coaching']);
+            assert.deepEqual(calls,[[primary,'initial'],[fallback,'initial'],'openrouter/free','openrouter/free']);
+        }
+        const exhausted=await exercise(scope,'limited','limited',{third:'limited',failures:0});
+        assert.equal(exhausted.status,error);
+        assert.ok(exhausted.pauses[2]>=85 && exhausted.pauses[2]<=90);
+        assert.deepEqual(calls,[[primary,'initial'],[fallback,'initial'],'openrouter/free']);
+        const paused=await exercise(scope,'limited','limited',{third:'lookup',paused:'primary,fallback,openrouter'});
+        assert.equal(paused.status,error);
+        assert.deepEqual(calls,[]);
+        assert.ok(!paused.body.answer && !paused.body.reply);
+        for (const rotation of ['off','gemma']) {
+            const restricted=await exercise(scope,'limited','limited',{third:'lookup',rotation});
+            assert.equal(restricted.status,error);
+            assert.deepEqual(calls,rotation==='off'?[[primary,'initial']]:[[primary,'initial'],[fallback,'initial']]);
         }
         const incomplete=await exercise(scope,'noFinish','greeting',{message:'Hello',failures:0});
         assert.equal(incomplete.status,error);

@@ -21,8 +21,8 @@ The reference files were read from that exact Git tree, not the moving local bra
 - app/Services/AiProviderHealthService.php (SHA-256
   74cbeda3afa176020abc92b2227c32397aea748c76fe9dc3dc4106eb7450b540):
   distinguishes provider observations and credential/model-scoped cooldowns
-  from business data or proof of health. Its provider-hold policy is a separate
-  remaining capability, not implemented by this change.
+  from business data or proof of health. Adapt HTTP 429 pauses to the native routing rows.
+  Broader provider health discovery remains separate.
 
 Compare OpenAI's Chat Completions function calling and Google Gemma native
 function declarations/response envelopes (manifest sources openai-chat,
@@ -36,8 +36,8 @@ business tool registry. The diagnostic uses the same private provider
 transport and continuation methods through ModelToolSet. ProviderProbeTools
 has no database, account, or business context; it exposes only the
 parameterless connection_probe function. No diagnostic changes the production
-three-failed-turn routing state. The saved Google primary's existing fallback
-is selectable explicitly; arbitrary model IDs or endpoint overrides are not.
+failure counters or pauses. Select only the saved model, the native Gemma
+alternate or a configured OpenRouter Free diagnostic.
 
 1. AdminController::testAi validates admin session and CSRF, then accepts
    the saved model choice and text/tools mode. CLI uses the same AiClient::probe.
@@ -64,8 +64,8 @@ Provider outage does not establish unsupported model capability.
 
 A diagnostic challenge and an ordinary chat answer have different acceptance
 criteria. Chat routes supply their final-answer checks to the shared client.
-Each model exchange is checked before the existing three-failure transition,
-including the single alternate attempt. A rejected answer increments the
+Check each exchange before applying the configured failure threshold.
+Use a fresh tool context for each alternate. A rejected answer increments the
 active model's counter even if transport returned HTTP 200. Keep the trace
 status, attach only a fixed rejection category and clear prior tool evidence
 on a switch. Direct greetings can pass without a lookup. A current programme
@@ -96,9 +96,34 @@ cause of an individual hosted 503 without the matching operational trace.
   tools diagnostics for each available model. Record actual trace outcomes;
   follow with release source verification and live agent questions separately.
 
-No provider settings are changed, no external dependency or database migration,
-no new shop functionality. Profile discovery, general cooldown/Retry-After
-routing, real provider recovery and complete agent evaluation remain separate.
+## Configurable rotation and quota recovery (#82)
+
+Use the native rea-wp-abilities-verify checks. The revision-protected
+Integrations form saves the policy in encrypted settings. Native Google
+31B starts the chain, then 26B, then optionally
+[OpenRouter Free](https://openrouter.ai/openrouter/free). Primary-only
+and Google-only modes restrict the chain. Other primary providers retain
+their own transport. Resolve the OpenRouter vault key at runtime or use
+the saved write-only key. Send it only to the fixed OpenRouter endpoint
+and request [data collection denial](https://openrouter.ai/docs/guides/routing/provider-selection).
+The router alias identifies the route. It cannot establish the underlying model.
+
+AiModelRouter tracks consecutive failures independently by chat, with a
+default of three and range 1–10. A verified answer clears the streak.
+A [429](https://openrouter.ai/docs/api/reference/errors-and-debugging)
+immediately skips the model for both chats. Use the longer of the configured
+pause (default 60 seconds, range 1–86400) and Retry-After (seconds or date,
+bounded to seven days). Restore eligibility at expiry. A 5xx or transport
+failure can try the next route immediately within the same budget. Never
+visit a route twice in a turn. Exhaustion returns an unavailable status.
+
+Optional counters and Unix expiry fields live in existing ai_model_state
+records. Initialize absent rows conditionally. On revision conflicts,
+invalidate stale reads and preserve concurrent pauses. Roll back routing
+by selecting Google only or primary only. No table migration is needed.
+Exercise tests/remote-collection-contract.cjs, tests/agent-failover.test.cjs,
+tests/fixtures/integration-secrets.php and tests/browser/owner-focus.cjs.
+Measure hosted recovery separately without deliberately exceeding production quotas.
 
 ## Conversational inference and failure follow-ups
 

@@ -7,6 +7,7 @@ final class SecretService {
     ];
     public const FORM_CREDENTIALS = [
         ...self::VERIFY_CREDENTIALS,
+        'openrouter_api_key'=>'OpenRouter API key',
         'google_client_id'=>'Google client ID', 'razorpay_test_key_id'=>'Razorpay test key ID',
         'razorpay_live_key_id'=>'Razorpay live key ID',
         'razorpay_test_key_secret'=>'Razorpay test key secret', 'razorpay_live_key_secret'=>'Razorpay live key secret',
@@ -23,6 +24,17 @@ final class SecretService {
 
     /** A blank write-only field leaves its saved value in place. Only named fields may be cleared. */
     public static function integrationChanges(array $values): array {
+        if (array_key_exists('ai_rotation', $values) && !in_array($values['ai_rotation'], ['off','gemma','extended'], true)) {
+            throw new \InvalidArgumentException('Choose a model rotation option.');
+        }
+        foreach (['ai_failure_limit'=>[1,10,'Failure count'], 'ai_cooldown_seconds'=>[1,86400,'Cooldown in seconds']] as $name=>[$min,$max,$label]) {
+            if (!array_key_exists($name,$values)) continue;
+            $value=$values[$name];
+            if (!is_string($value) || !ctype_digit($value) || (int)$value<$min || (int)$value>$max) {
+                throw new \InvalidArgumentException("$label must be a whole number from $min to $max.");
+            }
+            $values[$name]=(string)(int)$value;
+        }
         if (array_key_exists('api_endpoint', $values)) {
             $values['api_endpoint'] = self::validatedEndpoint($values['api_endpoint']);
         }
@@ -52,6 +64,9 @@ final class SecretService {
                     default=>'/^[!-~]{16,128}$/D',
                 };
                 if (!preg_match($pattern,$values[$key])) throw new \InvalidArgumentException("Check the $label.");
+            }
+            if ($key === 'openrouter_api_key' && $values[$key] !== '' && !preg_match('/^sk-or-[a-zA-Z0-9_-]{16,240}$/D', $values[$key])) {
+                throw new \InvalidArgumentException('Enter a valid OpenRouter API key.');
             }
             if ($key === 'ai_api_key') {
                 $values['agent_api_key'] = '';
@@ -220,7 +235,26 @@ final class SecretService {
         } elseif ($host === 'api.anthropic.com') {
             $provider = 'anthropic';
         }
-        return compact('provider', 'model', 'endpoint', 'apiKey') + ['configured' => $apiKey !== ''];
+        $rotation = $secrets['ai_rotation'] ?? 'extended';
+        return compact('provider', 'model', 'endpoint', 'apiKey') + [
+            'configured' => $apiKey !== '',
+            'rotation' => in_array($rotation,['gemma','extended'],true) ? $rotation : 'off',
+            'failureLimit' => max(1,min(10,(int)($secrets['ai_failure_limit'] ?? 3))),
+            'cooldown' => max(1,min(86400,(int)($secrets['ai_cooldown_seconds'] ?? 60))),
+            'openRouterReady' => self::openRouterKey($secrets) !== '',
+        ];
+    }
+
+    // Resolve the vault value only at runtime. Never copy it into saved settings.
+    public static function openRouterKey(array $secrets): string {
+        $env = trim((string)getenv('OPENROUTER_API_KEY'));
+        $key = $env !== '' ? $env : trim((string)($secrets['openrouter_api_key'] ?? ''));
+        return preg_match('/^[!-~]{16,256}$/D',$key) ? $key : '';
+    }
+
+    public function openRouterConfig(): array {
+        return ['provider'=>'openrouter', 'model'=>AiModelRouter::OPENROUTER,
+            'endpoint'=>'https://openrouter.ai/api/v1', 'apiKey'=>self::openRouterKey($this->all())];
     }
     private function decodeRecord(array $record): array {
         if (array_key_exists('iv', $record) || array_key_exists('ciphertext', $record)) {
