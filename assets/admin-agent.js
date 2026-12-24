@@ -761,7 +761,6 @@
         clear.disabled = true;
         status.textContent = 'Loading your conversation…';
         chat.request('history').then(turns => {
-            showConversation(turns.length > 0);
             for (const entry of turns) {
                 if (typeof entry.response.answer !== 'string' || !entry.response.answer.trim() || !isModelReply(entry.response.response_mode)) continue;
                 addRow('user', escapeHtml(entry.question).replace(/\n/g, '<br>'));
@@ -770,8 +769,9 @@
                 appendTrace(answer, entry.trace_id);
                 latestReply = answer;
             }
+            showConversation(Boolean(latestReply));
             if (latestReply) revealReply(latestReply);
-            status.textContent = turns.length ? 'Conversation restored. Ask again for fresh records.' : '';
+            status.textContent = latestReply ? 'Conversation restored. Ask again for fresh records.' : '';
         }).catch(() => {
             status.textContent = 'Could not load your conversation. Reload this page to reconnect.';
         }).finally(() => {

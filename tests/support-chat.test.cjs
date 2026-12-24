@@ -63,7 +63,7 @@ function boot({ storage = new Map(), fetch, hasTurns = false } = {}) {
         crypto: webcrypto,
     });
     return {
-        message, log, starter, storage, panel, launcher, send, summary,
+        message, log, starter, storage, panel, launcher, send, summary, clear,
         open: async () => { launcher.events.click(); await new Promise(resolve => setImmediate(resolve)); },
         submissions: () => submissions,
         submit: value => form.events.submit({ preventDefault() {}, submitter: { value } }),
@@ -190,6 +190,16 @@ test('retrieved text survives without a renderer, source paths are unique and st
         const receipt = rows.find(row => row.className === 'support-archive-receipt');
         assert.equal(receipt.dataset.saved, String(status === 'saved'));
     }
+});
+
+test('scripted history alone restores the empty support chat', async () => {
+    const chat = boot({hasTurns:true, fetch:async () => ({ok:true, json:async () => ({
+        conversation:'1'.repeat(32),
+        turns:[{question:'Old question', response:{response_mode:'verified_form', reply:'Legacy canned answer'}}],
+    })})});
+    await chat.open();
+    assert.equal(chat.clear.hidden, true);
+    assert.equal(chat.log.children.length, 0);
 });
 
 test('programme form sources use the verified same-site visitor handoff only', async () => {

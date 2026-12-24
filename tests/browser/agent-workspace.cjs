@@ -86,6 +86,7 @@ async function verify(browser,width) {
             if(action) {
                 const turns=action==='history' ? [{question:'Sample question',response:{answer:'Saved answer'+' Long line of synthetic history.'.repeat(600),
                     response_mode:'model_with_retrieval',sources:['/admin/contact-submissions','/logout']}}] : [];
+                if (turns.length && page.url().endsWith('#legacy')) turns[0].response.response_mode='verified_form';
                 sent.push(action);
                 return route.fulfill({json:{conversation:'a'.repeat(32),turns}});
             }
@@ -221,6 +222,11 @@ async function verify(browser,width) {
     for (const hash of ['#agent-guide','#agent-traces-title']) {
         assert.equal(await page.locator('#menu-agents a[href="/admin/agent-activity'+hash+'"]').count(),1);
     }
+    await page.goto(origin+'/admin/agent?mode=history#legacy');
+    await page.locator('#agent-clear:enabled').waitFor();
+    assert.ok(await page.locator('#agent-welcome').isVisible());
+    assert.ok(await page.locator('#agent-messages').isHidden());
+    assert.equal(await page.getByText('Saved answer',{exact:false}).count(),0);
     await page.goto(origin+'/admin/agent?mode=history');
     await page.getByText('Saved answer',{exact:false}).waitFor();
     assert.ok(await page.locator('#agent-welcome').isHidden());
@@ -274,7 +280,7 @@ async function verify(browser,width) {
     await input.press('Enter');
     await page.locator('.agent-retry').waitFor();
     assert.equal(await link.count(),0);
-    assert.deepEqual(sent,[therapy,'clear','history',therapy]);
+    assert.deepEqual(sent,[therapy,'clear','history','history',therapy]);
     assert.deepEqual(errors,[]);
     console.log('Workspace, private reports, palette, attachments, failure fallback, new chat, diagnostics, history and module gates passed',width);
     await page.close();

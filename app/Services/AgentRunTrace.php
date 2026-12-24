@@ -18,26 +18,29 @@ final class AgentRunTrace
         return $this->hasCompletedInference() ? $this->answerModel : null;
     }
 
-    /** Fixed operational labels only. No prompts, HTTP bodies, tool arguments or identifiers. */
+    // A long tool exchange can fill the audit trace before the final HTTP request.
+    private array $recentFailures = [];
+
     public function failureSummary(): string {
-        if ($this->hasCompletedInference()) return '';
-        $failures = [];
-        foreach ($this->steps as $step) {
-            if ($step['kind'] !== 'provider') continue;
-            $cause = match ($step['outcome']) {
-                'timeout' => 'Timed out',
-                'transport_error' => 'Connection failed',
-                'http_error' => match ($step['status']) {
-                    503 => 'Provider unavailable (503)',
-                    429 => 'Rate limit (429)',
-                    default => 'Provider request failed',
-                },
-                'unusable_response' => 'Response could not be verified',
-                default => '',
-            };
-            if ($cause !== '') $failures[] = $cause;
-        }
-        return implode(' → ', array_slice($failures, -2));
+        return $this->hasCompletedInference() ? '' : implode(' → ', $this->recentFailures);
+    }
+
+    /** Fixed labels only. Never retain provider bodies or identifiers. */
+    private function rememberFailure(int $status = 0): void {
+        $cause = match ($this->latestProviderOutcome) {
+            'timeout' => 'Timed out',
+            'transport_error' => 'Connection failed',
+            'http_error' => match ($status) {
+                503 => 'Provider unavailable (503)',
+                429 => 'Rate limit (429)',
+                default => 'Provider request failed',
+            },
+            'unusable_response' => 'Response could not be verified',
+            default => '',
+        };
+        if ($cause === '') return;
+        $this->recentFailures[] = $cause;
+        if (count($this->recentFailures) > 2) array_shift($this->recentFailures);
     }
 
     private ?int $lastProviderStep = null;
@@ -82,6 +85,7 @@ final class AgentRunTrace
             $status === 200 => 'http_ok',
             default => 'http_error',
         };
+        $this->rememberFailure($status);
         $this->add([
             'kind' => 'provider',
             'name' => in_array($provider, ['google', 'openai', 'anthropic'], true) ? $provider : 'compatible',
@@ -118,7 +122,10 @@ final class AgentRunTrace
 
     public function markProviderResponseUnusable(string $reason = ''): void
     {
-        if ($this->latestProviderOutcome==='http_ok') $this->latestProviderOutcome='unusable_response';
+        if ($this->latestProviderOutcome==='http_ok') {
+            $this->latestProviderOutcome='unusable_response';
+            $this->rememberFailure();
+        }
         $last = $this->lastProviderStep;
         if ($last !== null && $this->steps[$last]['kind'] === 'provider' && $this->steps[$last]['outcome'] === 'http_ok') {
             $this->steps[$last]['outcome'] = 'unusable_response';

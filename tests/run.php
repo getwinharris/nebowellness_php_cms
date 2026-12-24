@@ -3500,6 +3500,7 @@ $tests['chat failures carry only bounded operational context to the next inferen
         foreach (['support','admin'] as $scope) {
             $chat=new App\Services\AgentConversation($scope);
             $trace=new App\Services\AgentRunTrace();
+            for ($i=0; $i<16; $i++) $trace->tool('published_programmes','ok',microtime(true),'model');
             $trace->provider('google','private-model-name',503,0,microtime(true),true);
             $trace->beginInferenceAttempt();
             $trace->provider('google','private-model-name',0,28,microtime(true),true);
@@ -3601,6 +3602,14 @@ $tests['implementing agent owns the release and successful ticket archive is ide
     $chat->recordEvent(str_repeat('b',32),'Test ticket',$ticket,200,new \App\Services\AgentRunTrace());
     $chat->recordEvent(str_repeat('c',32),'Test ticket retry',$ticket,200,new \App\Services\AgentRunTrace());
     assertSame(1,count($chat->journal()['events']),'Successful retry does not duplicate archived ticket');
+    $failure=new \App\Services\AgentRunTrace();
+    $failure->provider('google','sample',503,0,microtime(true));
+    $chat->recordEvent(str_repeat('d',32),'Failed turn',['response_mode'=>'unavailable'],502,$failure);
+    assertTrue(str_contains($chat->promptContext(),'503'),'Failure available before ticket retry');
+    $chat->recordEvent(str_repeat('b',32),'Same ticket retry',$ticket,200,new \App\Services\AgentRunTrace());
+    $chat=new \App\Services\AgentConversation('support');
+    assertSame('', $chat->promptContext(),'A deduplicated receipt clears previous failure after reload');
+    assertSame(2,count($chat->journal()['events']),'Only original ticket and failed request archived');
     $chat->clear();
 };
 

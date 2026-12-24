@@ -380,8 +380,8 @@
                 log.append(turn);
             }
             chat.hasTurns = false;
-            clear.hidden = turns.length === 0;
-            arrangeTools(turns.length === 0);
+            clear.hidden = !latestReply;
+            arrangeTools(!latestReply);
             if (latestReply) revealReply(latestReply);
         }).finally(() => { loading = null; });
         return loading;
